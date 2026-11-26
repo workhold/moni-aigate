@@ -9244,3 +9244,36 @@ margin 分支合并 main（agent skills 配置 + magpie 研究文档）；manife
 - added `specs/043-circuit-health-attribution/tasks.md`
 
 </details>
+
+## 2026-11-26T18:16:34Z · 632c6cc7f8a1
+
+041-P1: direct-only test-only K3-Dynamic 商品。新增 internal/catalog/service_offer_disclosure.go（k3_dynamic_rules_v1 披露合同：发布与公开读取共用校验，branded_dynamic 发布约束：无auto/无降档/≥2候选/direct）、internal/billing 严格 reasoning 拒绝（offer 准入前置、零资金事实）、公开目录 PublicModel.dynamic_offer 只读披露字段、web PricingView 规则行渲染与 public-catalog 严格解析、phase1_browser_qa K3 fixture 播种与披露/回显/请求详情断言；模块图与请求链路新增 K3-Dynamic branded_dynamic 路由（复用 033 选择器与 P0 经济快照/复核不变量），无新表、无迁移、无权限模型变化；数据面入口经 loadOfferEconomicsTx/attachOfferCandidates/profit_offer_dispatch_guard 既有路径。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2680 个源文件；本次 16 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- added `docs/verification/041-p1-k3-dynamic.md`
+- modified `internal/billing/economics.go`
+- added `internal/billing/k3_dynamic_integration_test.go`
+- modified `internal/catalog/public_catalog.go`
+- modified `internal/catalog/service_offer.go`
+- added `internal/catalog/service_offer_disclosure.go`
+- added `internal/catalog/service_offer_disclosure_integration_test.go`
+- modified `internal/catalog/store.go`
+- modified `internal/routing/dynamic_test.go`
+- added `internal/server/k3_dynamic_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+- added `specs/041-profit-hybrid-platform/p1-k3-dynamic.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/public-catalog.ts`
+- modified `web/src/views/PricingView.vue`
+- modified `web/tests/public-catalog.test.mjs`
+
+</details>
+
+## 2026-11-26T18:17:26Z · 632c6cc7f8a1
+
+041-P1 README 语义复核：追加 P1 状态段/章节/能力表行（K3-Dynamic 披露合同、无降档发布约束、严格 reasoning 拒绝、公开 dynamic_offer、mock 候选边界），manifest 随正文同步。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2680 个源文件；本次 0 个源文件变化，架构正文变化：true。

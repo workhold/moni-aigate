@@ -118,6 +118,17 @@ func insertServiceOfferTx(ctx context.Context, tx pgx.Tx, actor, model, profileV
 			return ErrInvalid
 		}
 	}
+	if in.Kind == "branded_dynamic" {
+		// The public rule-line disclosure must already describe the exact
+		// candidate matrix this transaction just froze. Any mismatch fails the
+		// whole publish instead of shipping a partial public statement.
+		if _, err := validateK3DynamicDisclosure(ctx, tx, model, in.DisclosureVersionID, in.TaskPolicyVersionID, in.QualityPolicyVersionID, in.ExecutionPolicyVersionID, routePolicyID); err != nil {
+			if err == ErrInvalid {
+				return ErrInvalid
+			}
+			return err
+		}
+	}
 	sort.Strings(bindingIDs)
 	digest := sha256.Sum256([]byte(strings.Join(bindingIDs, "\n")))
 	id := uuid.NewString()

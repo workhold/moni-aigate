@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { catalogTimestamp, fetchPublicCatalog, parsePublicCatalogPage, parsePublicModel, parsePublication, publicCatalogPath, publicFilters, publicProtocols, publicationLabel, publicationWrite, PublicCatalogError } from '../src/public-catalog.ts'
+import { catalogTimestamp, fetchPublicCatalog, parsePublicCatalogPage, parsePublicModel, parsePublication, publicCatalogPath, publicFilters, publicProtocols, publicationLabel, publicationWrite, taskClassLabel, PublicCatalogError } from '../src/public-catalog.ts'
 import { ratePerMillionText } from '../src/metering-wire.ts'
 
 const id = '11111111-1111-4111-8111-111111111111', priceID = '22222222-2222-4222-8222-222222222222', schemaID = '33333333-3333-4333-8333-333333333333'
@@ -114,4 +114,37 @@ test('public route bypass precedes session load and layout is independent of pri
   assert.match(login, /to="\/pricing"/)
   const publicLayout = app.slice(app.indexOf('<div v-if="isAnonymousLayout'), app.indexOf('<div v-else-if'))
   assert.doesNotMatch(publicLayout, /session\.me|platformLinks|securityOpen|tenant-switch/)
+})
+
+const dynamicOffer = () => ({
+  product: 'k3-dynamic',
+  statement: '多模型动态服务：并非固定 K3；请求由下列已公布候选实际承载。',
+  scenario: 'coding_non_reasoning',
+  candidates: [
+    { upstream_model: 'deepseek-chat', label: 'DeepSeek Chat', note: '首选', primary: true },
+    { upstream_model: 'glm-4.7-air', label: 'GLM 4.7 Air', note: '备选', primary: false },
+  ],
+  rules: [
+    { when: '任务是「编码（非推理）」', target: 'deepseek-chat' },
+    { when: '首选候选熔断或不可用', target: 'glm-4.7-air' },
+  ],
+  quality_floor: { suite_version: 'suite-v1', metric: 'answer_score', direction: 'higher_is_better', threshold_micro: 800000 },
+  settlement: 'fixed_full_reservation', cache: 'disabled', max_outer_attempts: 1, degradation: 'none', reasoning: 'rejected',
+})
+
+test('dynamic offer disclosure keeps the rule-line contract and no private fields', () => {
+  const withOffer = { ...model(), public_name: 'k3-dynamic', dynamic_offer: dynamicOffer() }
+  assert.deepEqual(parsePublicModel(withOffer).dynamic_offer, dynamicOffer())
+  assert.equal(parsePublicModel(model()).dynamic_offer, undefined)
+  assert.equal(taskClassLabel('coding_non_reasoning'), '编码（非推理）')
+  for (const field of ['cost_upper', 'procurement_price', 'evidence_id', 'channel_id', 'deployment_revision']) assert.throws(() => parsePublicModel({ ...withOffer, dynamic_offer: { ...dynamicOffer(), [field]: 'private' } }))
+  for (const patch of [
+    { settlement: 'charged_usage' }, { cache: 'enabled' }, { max_outer_attempts: 2 }, { degradation: 'tier_changed' }, { reasoning: 'allowed' },
+    { scenario: 'negotiation' }, { statement: '' }, { statement: 'x'.repeat(501) }, { product: 'k4-dynamic' },
+  ]) assert.throws(() => parsePublicModel({ ...withOffer, dynamic_offer: { ...dynamicOffer(), ...patch } }))
+  assert.throws(() => parsePublicModel({ ...withOffer, dynamic_offer: { ...dynamicOffer(), candidates: dynamicOffer().candidates.slice(1) } }))
+  assert.throws(() => parsePublicModel({ ...withOffer, dynamic_offer: { ...dynamicOffer(), candidates: dynamicOffer().candidates.map(item => ({ ...item, primary: true })) } }))
+  assert.throws(() => parsePublicModel({ ...withOffer, dynamic_offer: { ...dynamicOffer(), rules: [{ when: '任务', target: 'qwen3-coder' }] } }))
+  assert.throws(() => parsePublicModel({ ...withOffer, dynamic_offer: { ...dynamicOffer(), quality_floor: { ...dynamicOffer().quality_floor, threshold_micro: 1000001 } } }))
+  assert.throws(() => parsePublicModel({ ...withOffer, dynamic_offer: { ...dynamicOffer(), quality_floor: { ...dynamicOffer().quality_floor, direction: 'descending' } } }))
 })

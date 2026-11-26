@@ -16,7 +16,27 @@ export interface PublicModel {
   capabilities: { streaming: boolean; tools: boolean; input_only: boolean; text_only: true }
   limits: { context_tokens: number; input_token_upper_bound: number; max_output_tokens: number; default_output_tokens: number }
   pricing: { status: 'available' | 'unavailable'; price_version_id: string | null; schema_id: string; schema_digest: string; variant_key: 'default'; currency: 'COIN'; rates: TextRetailRates | null; effective_at: string | null }
+  dynamic_offer?: DynamicOffer
 }
+// The customer-facing projection of an active dynamic product. Only the
+// immutable public disclosure is present: no procurement price, evidence
+// internals, credential, or channel identity.
+export interface DynamicOfferCandidate { upstream_model: string; label: string; note?: string; primary: boolean }
+export interface DynamicOfferRule { when: string; target: string }
+export interface DynamicOffer {
+  product: string; statement: string; scenario: PublicTaskClass
+  candidates: DynamicOfferCandidate[]; rules: DynamicOfferRule[]
+  quality_floor: { suite_version: string; metric: string; direction: 'higher_is_better' | 'lower_is_better'; threshold_micro: number }
+  settlement: 'fixed_full_reservation'; cache: 'disabled'; max_outer_attempts: 1
+  degradation: 'none'; reasoning: 'rejected'
+}
+export const publicTaskClasses = ['coding_non_reasoning', 'coding_reasoning', 'reasoning', 'tool_use', 'extraction', 'summarization', 'translation', 'general_chat', 'unknown'] as const
+export type PublicTaskClass = typeof publicTaskClasses[number]
+const scenarioLabels: Record<PublicTaskClass, string> = {
+  coding_non_reasoning: '编码（非推理）', coding_reasoning: '编码（推理）', reasoning: '推理', tool_use: '工具调用',
+  extraction: '抽取', summarization: '摘要', translation: '翻译', general_chat: '通用对话', unknown: '未知任务',
+}
+export function taskClassLabel(value: PublicTaskClass): string { return scenarioLabels[value] }
 export interface PublicCatalogPage { data: PublicModel[]; request_id: string; next_cursor: string; as_of: string }
 export interface ModelPublication { id: string; public_name: string; enabled: boolean; public_visible: boolean; public_revision: string }
 export interface PublicationRequest { readonly path: string; readonly method: 'PUT'; readonly body: { readonly expected_revision: string; readonly public_visible: boolean } }
@@ -53,8 +73,50 @@ function tokenLimit(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > 10000000) throw invalid()
   return value
 }
+function modelIdentifier(value: unknown): string {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(value)) throw invalid()
+  return value
+}
+function disclosureText(value: unknown, max: number): string {
+  if (typeof value !== 'string' || !value || bytes(value) > max || /^\s|\s$|\p{Cc}/u.test(value)) throw invalid()
+  return value
+}
+function optionalDisclosureText(value: unknown, max: number): string | undefined {
+  if (value === undefined) return undefined
+  return disclosureText(value, max)
+}
+function parseDynamicOffer(value: unknown, publicName: string): DynamicOffer {
+  const raw = object(value, ['product', 'statement', 'scenario', 'candidates', 'rules', 'quality_floor', 'settlement', 'cache', 'max_outer_attempts', 'degradation', 'reasoning'])
+  const product = name(raw.product)
+  if (product !== publicName) throw invalid()
+  const statement = disclosureText(raw.statement, 500)
+  if (!publicTaskClasses.includes(raw.scenario as PublicTaskClass)) throw invalid()
+  const scenario = raw.scenario as PublicTaskClass
+  if (!Array.isArray(raw.candidates) || raw.candidates.length < 2 || raw.candidates.length > 16) throw invalid()
+  const candidates: DynamicOfferCandidate[] = raw.candidates.map(item => {
+    const entry = object(item, ['upstream_model', 'label', 'note', 'primary'])
+    const candidate: DynamicOfferCandidate = { upstream_model: modelIdentifier(entry.upstream_model), label: disclosureText(entry.label, 60), primary: bool(entry.primary) }
+    const note = optionalDisclosureText(entry.note, 120)
+    return note === undefined ? candidate : { ...candidate, note }
+  })
+  if (new Set(candidates.map(item => item.upstream_model)).size !== candidates.length) throw invalid()
+  if (candidates.filter(item => item.primary).length !== 1) throw invalid()
+  if (!Array.isArray(raw.rules) || raw.rules.length < 1 || raw.rules.length > 16) throw invalid()
+  const rules: DynamicOfferRule[] = raw.rules.map(item => {
+    const entry = object(item, ['when', 'target'])
+    return { when: disclosureText(entry.when, 120), target: modelIdentifier(entry.target) }
+  })
+  const published = new Set(candidates.map(item => item.upstream_model))
+  if (rules.some(rule => !published.has(rule.target))) throw invalid()
+  const floor = object(raw.quality_floor, ['suite_version', 'metric', 'direction', 'threshold_micro'])
+  if (typeof floor.suite_version !== 'string' || !floor.suite_version || floor.suite_version.length > 80 || typeof floor.metric !== 'string' || !floor.metric || floor.metric.length > 80) throw invalid()
+  if (floor.direction !== 'higher_is_better' && floor.direction !== 'lower_is_better') throw invalid()
+  if (typeof floor.threshold_micro !== 'number' || !Number.isSafeInteger(floor.threshold_micro) || floor.threshold_micro < 0 || floor.threshold_micro > 1000000) throw invalid()
+  if (raw.settlement !== 'fixed_full_reservation' || raw.cache !== 'disabled' || raw.max_outer_attempts !== 1 || raw.degradation !== 'none' || raw.reasoning !== 'rejected') throw invalid()
+  return { product, statement, scenario, candidates, rules, quality_floor: { suite_version: floor.suite_version, metric: floor.metric, direction: floor.direction, threshold_micro: floor.threshold_micro }, settlement: 'fixed_full_reservation', cache: 'disabled', max_outer_attempts: 1, degradation: 'none', reasoning: 'rejected' }
+}
 export function parsePublicModel(value: unknown): PublicModel {
-  const raw = object(value, ['id', 'public_name', 'protocol', 'capabilities', 'limits', 'pricing'], ['aliases'])
+  const raw = object(value, ['id', 'public_name', 'protocol', 'capabilities', 'limits', 'pricing'], ['aliases', 'dynamic_offer'])
   const id = catalogID(raw.id), public_name = name(raw.public_name), kind = protocol(raw.protocol)
   let aliases: string[] | undefined
   if (raw.aliases !== undefined) {
@@ -83,7 +145,8 @@ export function parsePublicModel(value: unknown): PublicModel {
     if (inputOnly && !rateIsZero(rates, 'text_output_token')) throw invalid()
     pricing = { status: 'available', currency: 'COIN', price_version_id: catalogID(price.price_version_id), schema_id, schema_digest, variant_key: 'default', rates, effective_at: catalogTimestamp(price.effective_at) }
   }
-  return { id, public_name, ...(aliases === undefined ? {} : { aliases }), protocol: kind, capabilities: { ...capabilities, text_only: true }, limits, pricing }
+  const offer = raw.dynamic_offer === undefined ? undefined : parseDynamicOffer(raw.dynamic_offer, public_name)
+  return { id, public_name, ...(aliases === undefined ? {} : { aliases }), protocol: kind, capabilities: { ...capabilities, text_only: true }, limits, pricing, ...(offer === undefined ? {} : { dynamic_offer: offer }) }
 }
 function requestID(value: unknown): string {
   if (typeof value !== 'string' || !value || value.length > 200 || /[\s\p{Cc}]/u.test(value)) throw invalid()
