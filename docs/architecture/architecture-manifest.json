@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-11-26T18:17:26Z",
-  "review_reason": "041-P1 README 语义复核：追加 P1 状态段/章节/能力表行（K3-Dynamic 披露合同、无降档发布约束、严格 reasoning 拒绝、公开 dynamic_offer、mock 候选边界），manifest 随正文同步。",
-  "snapshot_sha256": "632c6cc7f8a18bf038668601227a99279e0e63e845f565524a90df64d3985cc0",
+  "reviewed_at": "2026-12-04T03:03:29Z",
+  "review_reason": "041-P1 K3-Dynamic 主体合入与交接：P1 代码/测试/前端/浏览器 QA 脚本随 fb45f38 入 main；本提交补交接文档与诊断附录、修正 tasks.md 完整 029 状态为未完成（用量上限中断）；临时诊断补丁与 k3probe 仅存档于附录不入产品代码；无结构或合同变化，P1 完整 029 仍未完成并在交接文档列为第一优先",
+  "snapshot_sha256": "e8087c2ebd3cd28791c48088b182dabd5807d7dfc4228792c52f1d3e3256e9d1",
   "architecture_sha256": "6e61b838544a8205b82cd16bca2c77a1cf0465a0158b699c9aa643a690f92bdd",
-  "history_sha256": "3b01a658b6d784a493ce155888bb6697dbc181cd5ae9d4ae770d57276c2c4d99",
+  "history_sha256": "438ddf2d781309351cb5e3ec6e4eb954f04707dfb648aea5f6ab5006636c3449",
   "files": [
     {
       "path": ".dockerignore",
@@ -328,8 +328,12 @@
       "sha256": "c40d2621ac27cfa3bc5cc8d45737404aa5fb1d5f25cdb178d1a03fed6ee1d10d"
     },
     {
+      "path": "docs/verification/041-p1-k3-dynamic-debug-appendix.md",
+      "sha256": "74f07c080935f880fa9c5bc728eecd526ba88e786d2214b0680d05ad54933a23"
+    },
+    {
       "path": "docs/verification/041-p1-k3-dynamic.md",
-      "sha256": "0599a90d2fa8ac84f01b6445e07868b05ba6339dddd4d82abc9790c36d597fc0"
+      "sha256": "a2f1c949ec1dd074f2ba4742bde603929df7de0f8555d1fc44a35b5d62a70ece"
     },
     {
       "path": "docs/verification/acceptance-container-runner.md",
@@ -8661,7 +8665,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "78724441680302c6f7a75fafbfb1c0a84fdc9905a71d1de63a76be6bd694a674"
+      "sha256": "11529bc7c5bcd2bb0e989b9e9e5d3e7aa67d5bd86f90b00d2120b357b7ca128d"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -9925,7 +9929,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "bb35499767e0b7c9a6be2cf184984ef99adb4b3ee3a81fb3d904e06ecccc829d"
+      "sha256": "24b23c8d17833f4431adba20f2d499061360c3ca6e4ee61018ae58ca4acdabf8"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",

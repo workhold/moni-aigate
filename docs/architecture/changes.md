@@ -9277,3 +9277,18 @@ margin 分支合并 main（agent skills 配置 + magpie 研究文档）；manife
 041-P1 README 语义复核：追加 P1 状态段/章节/能力表行（K3-Dynamic 披露合同、无降档发布约束、严格 reasoning 拒绝、公开 dynamic_offer、mock 候选边界），manifest 随正文同步。
 
 已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2680 个源文件；本次 0 个源文件变化，架构正文变化：true。
+
+## 2026-12-04T03:03:29Z · e8087c2ebd3c
+
+041-P1 K3-Dynamic 主体合入与交接：P1 代码/测试/前端/浏览器 QA 脚本随 fb45f38 入 main；本提交补交接文档与诊断附录、修正 tasks.md 完整 029 状态为未完成（用量上限中断）；临时诊断补丁与 k3probe 仅存档于附录不入产品代码；无结构或合同变化，P1 完整 029 仍未完成并在交接文档列为第一优先
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2681 个源文件；本次 4 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- added `docs/verification/041-p1-k3-dynamic-debug-appendix.md`
+- modified `docs/verification/041-p1-k3-dynamic.md`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+
+</details>

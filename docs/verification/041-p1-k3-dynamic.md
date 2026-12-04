@@ -21,7 +21,9 @@
 | 真实 HTTP 回显与拒绝 | `internal/server` `TestK3DynamicGatewayEchoAndStrictReasoning`：真实 Server/HTTP/mock 上游，`model=="k3-dynamic"` 回显、cost_first 选中更便宜首选、reasoning 参数 HTTP 400 零事实、degradation 恒 none、候选 expose_to_customer | PASS |
 | 前端 | 402 项 web 测试（新增 dynamic_offer 严格解析与私有字段拒绝）、TypeScript typecheck、production build；PricingView 规则行渲染 | PASS |
 
-早期失败及修复保留在会话工具记录：fixture 模型 profile 身份、channels 延迟 FK、任务候选排序、billing 夹具披露 product 与 public_name 不一致、候选凭据成员、成本上界超付款基准、unknown 报价时点、路由 priority 语义（数值大者胜）。任何中间失败都不是最终通过证据。
+早期失败及修复保留在会话工具记录：fixture 模型 profile 身份、channels 延迟 FK、任务候选排序、billing 夹具披露 product 与 public_name 不一致、候选凭据成员、成本上界超付款基准、unknown 报价时点、路由 priority 语义（数值大者胜）、浏览器 API 响应 data 包裹。任何中间失败都不是最终通过证据。
+
+基线差异记录：`colima-moni-acceptance-041` 专用库上，billing 四个 lost-commit 故障注入测试（cash_refund/tenant_pricing/voucher/wallet_opening 的 commit-unknown 类）在本分支与干净 main `bfa42434` 上同样失败（如 `wallet_opening_failed: wallet opening unavailable`），属既有环境敏感类，与本片变更无关；完整 029 的 go-race 在其标准环境单独取证。
 
 ## 汇总回归与完整验收
 
