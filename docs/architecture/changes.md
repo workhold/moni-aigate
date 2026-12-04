@@ -9292,3 +9292,15 @@ margin 分支合并 main（agent skills 配置 + magpie 研究文档）；manife
 - modified `specs/041-profit-hybrid-platform/tasks.md`
 
 </details>
+
+## 2026-12-04T04:00:19Z · 303f55b4e5a9
+
+CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity 先例改为 4 个顺序独立测试二进制，每个进程保持 -race/-p 1/-count=1/-timeout=10m 合同与完整测试集；根因是 041-P1 新增测试按发现序插入使全部 billing 分片重排、billing-0 超过单进程 10 分钟预算（PR #40 billing-0 包超时实证，PR #39 同分片 434.7s 基线）；不删除/放宽任何测试与断言，无业务代码变化
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2681 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `.github/workflows/ci.yml`
+
+</details>

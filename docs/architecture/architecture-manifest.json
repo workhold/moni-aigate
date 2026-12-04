@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-04T03:03:29Z",
-  "review_reason": "041-P1 K3-Dynamic 主体合入与交接：P1 代码/测试/前端/浏览器 QA 脚本随 fb45f38 入 main；本提交补交接文档与诊断附录、修正 tasks.md 完整 029 状态为未完成（用量上限中断）；临时诊断补丁与 k3probe 仅存档于附录不入产品代码；无结构或合同变化，P1 完整 029 仍未完成并在交接文档列为第一优先",
-  "snapshot_sha256": "e8087c2ebd3cd28791c48088b182dabd5807d7dfc4228792c52f1d3e3256e9d1",
+  "reviewed_at": "2026-12-04T04:00:19Z",
+  "review_reason": "CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity 先例改为 4 个顺序独立测试二进制，每个进程保持 -race/-p 1/-count=1/-timeout=10m 合同与完整测试集；根因是 041-P1 新增测试按发现序插入使全部 billing 分片重排、billing-0 超过单进程 10 分钟预算（PR #40 billing-0 包超时实证，PR #39 同分片 434.7s 基线）；不删除/放宽任何测试与断言，无业务代码变化",
+  "snapshot_sha256": "303f55b4e5a99d47537e25cb047992839b85b900af79d33a9a9b4fcc86bf7405",
   "architecture_sha256": "6e61b838544a8205b82cd16bca2c77a1cf0465a0158b699c9aa643a690f92bdd",
-  "history_sha256": "438ddf2d781309351cb5e3ec6e4eb954f04707dfb648aea5f6ab5006636c3449",
+  "history_sha256": "208063c0dbc9f6dd57090c16efeb4f0fed3d8456e6f3c1f630927f5f401201a1",
   "files": [
     {
       "path": ".dockerignore",
@@ -29,7 +29,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "5db931c4e9c8235983bf506d7d590755829edf943bb31837544f3c76e05d7c30"
+      "sha256": "ecd4a58b07a3916d982268d33a375c3fab0b3b336e722f1bc0a875e720e3e651"
     },
     {
       "path": ".gitignore",
