@@ -9304,3 +9304,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `.github/workflows/ci.yml`
 
 </details>
+
+## 2026-12-04T04:46:30Z · 1a306b91500a
+
+同步执行合同守护测试 ci_workflow_test.go 到 CI 分片拆分后的新结构：删除 run_filter=() 与整分片 expression 旧字面量锁，改为等强锁定 split 机械切分源、per-part expression、-race -p 1 -count=1 -timeout=10m 执行合同与 identity planner-part 执行；合同语义不变（执行必须机械派生自 planner 输出，禁止手维护测试清单），无业务代码变化
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2681 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/acceptance-shard-plan/ci_workflow_test.go`
+
+</details>

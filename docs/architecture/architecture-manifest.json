@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-04T04:00:19Z",
-  "review_reason": "CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity 先例改为 4 个顺序独立测试二进制，每个进程保持 -race/-p 1/-count=1/-timeout=10m 合同与完整测试集；根因是 041-P1 新增测试按发现序插入使全部 billing 分片重排、billing-0 超过单进程 10 分钟预算（PR #40 billing-0 包超时实证，PR #39 同分片 434.7s 基线）；不删除/放宽任何测试与断言，无业务代码变化",
-  "snapshot_sha256": "303f55b4e5a99d47537e25cb047992839b85b900af79d33a9a9b4fcc86bf7405",
+  "reviewed_at": "2026-12-04T04:46:30Z",
+  "review_reason": "同步执行合同守护测试 ci_workflow_test.go 到 CI 分片拆分后的新结构：删除 run_filter=() 与整分片 expression 旧字面量锁，改为等强锁定 split 机械切分源、per-part expression、-race -p 1 -count=1 -timeout=10m 执行合同与 identity planner-part 执行；合同语义不变（执行必须机械派生自 planner 输出，禁止手维护测试清单），无业务代码变化",
+  "snapshot_sha256": "1a306b91500a8825208407babec12f30132781cee021f03d577669d48e7add94",
   "architecture_sha256": "6e61b838544a8205b82cd16bca2c77a1cf0465a0158b699c9aa643a690f92bdd",
-  "history_sha256": "208063c0dbc9f6dd57090c16efeb4f0fed3d8456e6f3c1f630927f5f401201a1",
+  "history_sha256": "d26fc41cc51d3f8c373d681caed1356ef24b9103e42d8e9d88b4a235b617da11",
   "files": [
     {
       "path": ".dockerignore",
@@ -8309,7 +8309,7 @@
     },
     {
       "path": "scripts/acceptance-shard-plan/ci_workflow_test.go",
-      "sha256": "a453da3b4e84e7e5a1192d421ea82ef463cedd570b9a245e4b97f1449fd7e4ff"
+      "sha256": "1829884365fae499fc42867d082a4ac7eb21a80ad974b3c477988da7e280e000"
     },
     {
       "path": "scripts/acceptance-shard-plan/main.go",
