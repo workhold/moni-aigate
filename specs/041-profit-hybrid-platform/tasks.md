@@ -1,6 +1,6 @@
 # 041 实施任务与验收台账
 
-状态：R0 已通过 PR #32 合入；P0 聚焦经济基础已实现并完成本地专用环境验收。P1/P2/P3 仍未实施，不授予真实供应商、正式支付、external commercial 或生产资格。
+状态：R0 已通过 PR #32 合入；P0 聚焦经济基础已实现并完成本地专用环境验收（PR #33）。P1 已实现并通过专项 PG/HTTP/前端与 race 验证，完整 029 与最终 PR 见[P1 验证记录](../../docs/verification/041-p1-k3-dynamic.md)；P2/P3 仍未实施，不授予真实供应商、正式支付、external commercial 或生产资格。
 
 ## R0：总体设计
 
@@ -29,15 +29,17 @@
 - [x] 修正架构/032/033/038 历史状态，保留历史记录而不倒写证据。
 - [x] 完成专用 PostgreSQL、全仓 race、真实 main/HTTP、桌面/390px、独立生命周期和完整默认 serial-v1 029；41/41 PASS。详见[验证记录](../../docs/verification/041-p0-economic-foundation.md)。
 
-## P1：direct-only K3-Dynamic test-only（未实施）
+## P1：direct-only K3-Dynamic test-only（已实现，验收见验证记录）
 
-- [ ] 独立逻辑商品与不可变披露；fixed_full_reservation、ExecutionPolicy max_outer_attempts=1、max_relay_depth=0、cache_mode=disabled、coding_non_reasoning、无降档、严格 reasoning 拒绝。
-- [ ] 注册版本化场景质量证据；按 execution profile/deployment/pool scope 绑定并校验公开阈值，缺证/过期/撤回或低于阈值不进入候选。
-- [ ] direct/external 都在 sending 事务复核商品与证据有效期/撤回；外部还需生成前原子 pool fencing。
-- [ ] 首批 direct 候选具有已知 CNY 成本和同场景质量证据；DeepSeek 可作为首选。
-- [ ] 复用 033 cost_first/sticky/replay；成本、质量和利润硬过滤先于排序。
-- [ ] 响应回显商品 ID，客户请求详情显示实际服务模型/tier_changed。
-- [ ] 完成专库、真实 main、桌面/390px、回退/冲突/未知核查和适用完整 029。
+聚焦合同：[p1-k3-dynamic.md](p1-k3-dynamic.md)。
+
+- [x] 独立逻辑商品与不可变披露；fixed_full_reservation、ExecutionPolicy max_outer_attempts=1、max_relay_depth=0、cache_mode=disabled、coding_non_reasoning、无降档、严格 reasoning 拒绝。
+- [x] 注册版本化场景质量证据；按 execution profile/deployment scope 绑定并校验公开阈值，缺证/过期/撤回或低于阈值不进入候选。
+- [x] direct/external 都在 sending 事务复核商品与证据有效期/撤回（P0 `profit_offer_dispatch_guard` 复用）；外部生成前原子 pool fencing 不在本片，guard 以 direct-only 预留合同。
+- [x] 首批 direct 候选具有已知 CNY 成本和同场景质量证据；DeepSeek 为首选 mock/fixture 代表（备选 `glm-4.7-air`，全部本地 deterministic mock，不授予真实供应商资格）。
+- [x] 复用 033 cost_first/sticky/replay；成本、质量和利润硬过滤先于排序（专项单测与 PG 链路覆盖）。
+- [x] 响应回显商品 ID，客户请求详情显示实际服务模型/tier_changed（无降档结构下 tier_changed 恒不出现；物理模型按 `expose_to_customer` 披露）。
+- [ ] 完成专库、真实 main、桌面/390px、回退/冲突/未知核查和适用完整 029（未完成：实施会话 2026-11-27 因用量上限中断于环境诊断；继续步骤见交接文档 [docs/agents/handoff-2026-12-04.md](../../docs/agents/handoff-2026-12-04.md)）。
 
 ## P2：薄执行接缝与统一控制台（未实施）
 

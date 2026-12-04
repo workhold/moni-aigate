@@ -115,6 +115,8 @@ PR-2 侧栏收口按[导航子规格](../../specs/038-new-api-capability-migrati
 
 2026-11-24 [041-P0 经济基础](../../specs/041-profit-hybrid-platform/p0-economic-foundation.md)进入当前实现：[`current_016_profit_economics.sql`](../../migrations/current_016_profit_economics.sql)追加不可变 offer/task/quality/execution/economics/FX 版本、生命周期和请求经济快照；[`internal/economics`](../../internal/economics)提供微法币原币向量、精确保守 FX 与请求累计成本核。内部 `PublishServiceOffer` 只发布 direct test-active 商品，未注册商品/质量/FX 管理 HTTP；新请求在 Reserve 冻结束付款基准，在 RecordAttempt/PrepareDispatch 重算候选成本并复核累计门禁，发送前按 DB 时钟复核 offer/证据，收费分支可固定全额消费原 reservation。034.5 报表扩展净消费退款、退款币再消费、inner 成本和 provisional/账单确认/FX 折算标签。external commercial、真实供应商、正式支付、生产资格和通用多币种仍未开放。
 
+2026-11-27 [041-P1 direct-only K3-Dynamic](../../specs/041-profit-hybrid-platform/p1-k3-dynamic.md)进入当前实现：`internal/catalog` 以 `k3_dynamic_rules_v1` 规范披露校验 `branded_dynamic` 发布（候选集/primary/规则行/质量下限/执行政策与真实路由精确一致，无 auto、无降档、≥2 个 direct 候选），公开目录对 `test_active` offer 追加只读 `dynamic_offer` 披露并复用同一校验；Reserve 在写入任何快照/资金事实前按解析任务类拒绝 reasoning 参数（`reasoning_not_supported`），chat 协议白名单在解析层先行拒绝未收录参数。运行链路复用 033 cost_first/粘性/回放与 P0 经济快照、`profit_offer_dispatch_guard` sending 复核与 fixed_full 结算，硬过滤（质量证据/成本/毛利）先于排序。首批候选（`deepseek-chat` 首选、`glm-4.7-air` 备选）全部为本地 deterministic mock，不授予真实供应商资格；external commercial 继续拒绝，配置管理 HTTP 仍冻结到 P2。
+
 ```mermaid
 flowchart LR
     Customer[客户应用] --> Gateway[moni-aigate\n唯一公网入口]
@@ -780,6 +782,12 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 新表 APP 仅获必要 SELECT/INSERT，生命周期只有受控状态列 UPDATE；版本、快照、成本组件和撤回历史禁止改删，projection 无新表权限。后台恢复与报表没有模型执行权限。真实供应商、external commercial、生产及配置管理 UI 均不在本片资格范围。
 
+### 041-P1 K3-Dynamic 商品与规则行披露
+
+[聚焦合同](../../specs/041-profit-hybrid-platform/p1-k3-dynamic.md)在 P0 表上实现 direct-only、test-only 的 `branded_dynamic` 商品，零新增表、零迁移。发布侧 [`internal/catalog/service_offer_disclosure.go`](../../internal/catalog/service_offer_disclosure.go) 以单一 `k3_dynamic_rules_v1` 闭集校验披露文档与真实路由/政策的一致性（候选 upstream 集合精确相等、恰一 primary、规则行 target 必须是已公布候选、质量下限/结算/缓存/attempt 数与政策表逐值相等、statement 必须含「并非固定」），发布与公开读取共用同一权威，不一致失败关闭。`branded_dynamic` 发布要求无 auto、无降档、≥2 个同档 direct 候选；无降档由结构保证（同档候选+单 attempt），`tier_changed` 恒不出现。
+
+请求侧 [`internal/billing/economics.go`](../../internal/billing/economics.go) 在 offer 任务解析后、任何资金/快照写入前拒绝非推理场景的 reasoning 参数；[`internal/catalog/public_catalog.go`](../../internal/catalog/public_catalog.go) 对 `test_active` offer 的公开模型追加 `dynamic_offer` 只读投影（不含采购价、证据内部字段或渠道身份），撤回即消失。控制台 [`web/src/views/PricingView.vue`](../../web/src/views/PricingView.vue) 以规则行（声明/适用场景/候选承载顺序/公开质量下限/固定标签）渲染披露，前端严格解析新可选字段。候选选择继续走 [`internal/routing`](../../internal/routing) 的 cost_first/粘性/回放，证据/成本/毛利硬过滤先于排序；响应 `model` 回显商品名由既有 `RequestedName` 机制保证。
+
 ### 029/031 验收合同冻结与计数
 
 [029](../../specs/029-phase1-acceptance/spec.md) 与 [031](../../specs/031-deterministic-mock-upstream/spec.md) 已于 2026-11-15 评审冻结，技术内容不变，见[冻结评审记录](../design/freeze-review-029-031-2026-11-15.md)。当前清单为 41 个唯一验收 ID，后续终验必须在同一提交上覆盖专用 PostgreSQL、deterministic mock 和隔离浏览器（桌面+390px），逐项写 `docs/verification/phase1/<ID>.md` 与 `summary.json`。2026-11-16 已在提交 `2634329bb3befd52749a2c8afb08b3260b6180d1` 上完成 41/41 整单通过，第一阶段本地 MVP 正式验收完成并具备内测条件；真实供应商、正式支付商、生产 SLA、HA 和 032 仍不在本次认证范围。
@@ -1372,6 +1380,7 @@ T3初版的billing/PB→maintenancetrust依赖曾将固定catalog初始化带入
 | 成本感知自动路由 | 018 已实现，限定本地验收通过 | 最高优先级内保守 big.Int 比价、未知拒绝、两维采购单价上限，候选/attempt/sending 报价同步；[规格](../../specs/018-cost-aware-routing/spec.md)、[真实 PG/浏览器/预览证据](../verification/cost-aware-routing.md) |
 | 文本动态路由 | 033 已实现并完成本地完整 029；真实供应商与生产资格仍独立 | `current_015_phase3_dynamic_routing.sql`、物理模型、完整候选决策、auto、统计排序、粘性、最低毛利门禁和只读回放已进入当前代码；仅 Chat 接受 route 偏好，媒体/任务/Realtime 不参与。见[规格](../../specs/033-text-dynamic-routing/spec.md)与[验证](../verification/phase3-dynamic-routing.md)；P0 场景质量/现金经济基础见下项 |
 | 041-P0 经济基础 | direct test-only 内部接缝已实现；配置管理HTTP、真实供应商、external commercial与生产资格未开放 | 不可变 offer/task/quality/execution/economics/FX、Reserve 快照、fixed-full、单attempt、累计成本与统一贡献毛利报表；见[合同](../../specs/041-profit-hybrid-platform/p0-economic-foundation.md)、[迁移](../../migrations/current_016_profit_economics.sql)与[P0验证](../verification/041-p0-economic-foundation.md) |
+| 041-P1 K3-Dynamic | direct test-only 商品与公开披露已实现；配置管理HTTP、真实供应商、external commercial与生产资格未开放 | `k3_dynamic_rules_v1` 规则行披露发布/读取共用校验、branded_dynamic 无降档发布约束、严格 reasoning 拒绝、公开 `dynamic_offer` 字段与控制台规则行；见[合同](../../specs/041-profit-hybrid-platform/p1-k3-dynamic.md)与[P1验证](../verification/041-p1-k3-dynamic.md) |
 | 媒体/任务/Realtime 路由 | 不参与路由（前三阶段） | 单 profile、单 adapter；`media_*` 表无 channel/binding；与文本共享钱包与账务；媒体动态路由需另立 SDD，见[HLD 结构边界](../design/HLD.md#文本与媒体的结构边界和路由范围2026-11-10) |
 | 共享采购账户/预算 | 019已实现，限定本地验收通过 | [冻结合同](../../specs/019-procurement-accounts/contract.md)；跨渠道/Key/租户共享累计预算、逐attempt预占、未知占用和双人更正；周期硬预算已由023-B扩展；余额仅人工证据，供应商余额/账单自动同步待后续 |
 | 公开模型目录 | 020已实现，限定本地验收通过 | 默认私有、安全DTO、当前价、筛选/分页、独立准入与admin公开CAS；[020验证](../verification/public-catalog.md) |

@@ -33,6 +33,141 @@ import uuid
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 VIEWPORTS = (("desktop", 1440, 1000), ("mobile390", 390, 844))
 
+# 041-P1: the direct-only, test-only K3-Dynamic product is seeded as a database
+# fixture (management writes for offers are intentionally not exposed yet) and
+# then verified through the real public pricing page, real inference echo, and
+# the customer request detail. Fixture data is not management-API or
+# commercial-qualification evidence.
+K3_MODEL_NAME = "k3-dynamic"
+K3_PRIMARY_MODEL = "deepseek-chat"
+K3_SECONDARY_MODEL = "glm-4.7-air"
+
+
+def wire_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=123000).isoformat().replace("+00:00", "Z")
+
+
+def k3_psql(sql: str) -> None:
+    schema = os.environ.get("PHASE1_DATABASE_SCHEMA", "")
+    dsn = os.environ.get("TEST_DATABASE_URL", "")
+    if dsn != "postgres://moni_test@127.0.0.1:55439/moni_test?sslmode=disable":
+        raise RuntimeError("browser k3 fixture requires the dedicated 55439 database")
+    if schema and not re.fullmatch(r"phase1qa_[0-9]+_[0-9]+", schema):
+        raise RuntimeError("invalid isolated browser schema")
+    prefix = f'SET search_path TO "{schema}";\n' if schema else ""
+    subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-c", prefix + sql], text=True, check=True)
+
+
+def k3_disclosure_sql(ids: dict, model_id: str, tenant_id: str, price_id: str, binding_ids: list[str]) -> str:
+    # Runtime economics DTOs enforce canonical UUID identity on every policy,
+    # offer, and route reference; the fixture must satisfy the same contract as
+    # PublishServiceOffer.
+    digest = hashlib.sha256("\n".join(sorted(binding_ids)).encode()).hexdigest()
+    admin = "(SELECT id FROM users WHERE platform_role='admin' AND status='active' ORDER BY created_at LIMIT 1)"
+    return f"""INSERT INTO tenant_model_grants(tenant_id,model_id) VALUES('{tenant_id}','{model_id}');
+INSERT INTO fx_policy_versions(id,valuation_currency,source,quoted_at,valid_until,created_by)
+ VALUES('{ids['fx']}','CNY','phase1-k3-fixture',clock_timestamp()-interval '1 hour',clock_timestamp()+interval '24 hours',{admin});
+INSERT INTO task_policy_versions(id,logical_model_id,taxonomy_version,default_task_class,allowed_hints,class_candidates,unknown_action,created_by)
+ SELECT '{ids['task']}','{model_id}','task-v1','coding_non_reasoning','{{}}',
+  jsonb_build_object('coding_non_reasoning',jsonb_agg(b.physical_model_id ORDER BY b.physical_model_id),'unknown','[]'::jsonb),'deny',{admin}
+ FROM model_bindings b JOIN route_policy_versions p ON p.id=b.route_policy_version_id WHERE p.model_id='{model_id}' AND p.revision=1;
+INSERT INTO quality_policy_versions(id,logical_model_id,suite_version,metric,direction,threshold_micro,min_sample_count,min_confidence_lower_bound_micro,max_age_seconds,created_by)
+ VALUES('{ids['quality']}','{model_id}','suite-v1','answer_score','higher_is_better',800000,10,800000,86400,{admin});
+INSERT INTO execution_policy_versions(id,created_by) VALUES('{ids['execution']}',{admin});
+INSERT INTO economics_policy_versions(id,valuation_currency,fx_policy_version_id,min_margin_rate,created_by)
+ VALUES('{ids['economics']}','CNY','{ids['fx']}',0,{admin});
+INSERT INTO service_offer_documents(id,kind,body,created_by) VALUES('{ids['disclosure']}','disclosure',$j${{
+ "format":"k3_dynamic_rules_v1","product":"k3-dynamic",
+ "statement":"多模型动态服务：并非固定 K3；请求由下列已公布候选实际承载。",
+ "scenario":"coding_non_reasoning",
+ "candidates":[{{"upstream_model":"deepseek-chat","label":"DeepSeek Chat","note":"首选","primary":true}},{{"upstream_model":"glm-4.7-air","label":"GLM 4.7 Air","note":"备选","primary":false}}],
+ "rules":[{{"when":"任务是「编码（非推理）」","target":"deepseek-chat"}},{{"when":"首选候选熔断或不可用","target":"glm-4.7-air"}}],
+ "quality_floor":{{"suite_version":"suite-v1","metric":"answer_score","direction":"higher_is_better","threshold_micro":800000}},
+ "settlement":"fixed_full_reservation","cache":"disabled","max_outer_attempts":1,"degradation":"none","reasoning":"rejected"}}$j$::jsonb,{admin});
+INSERT INTO service_offer_documents(id,kind,body,created_by) VALUES('{ids['transparency']}','transparency','{{"actual_model":"disclosed-candidates"}}'::jsonb,{admin});
+INSERT INTO quality_evidence(id,physical_model_id,channel_id,channel_version_id,execution_profile_version,deployment_revision,model_revision,task_class,suite_version,rubric_version,judge_version,metric,protocol,tools_scope,language_scope,reasoning_scope,score_micro,uncertainty_micro,confidence_lower_bound_micro,sample_count,observed_at,valid_until,evidence_ref,approved_by,approved_at)
+ SELECT '{ids['evidence_a']}',b.physical_model_id,b.channel_id,b.channel_version_id,m.profile_version,'deployment-v1','model-v1','coding_non_reasoning','suite-v1','rubric-v1','judge-v1','answer_score','openai_chat','none','any','none',900000,0,900000,100,clock_timestamp()-interval '1 minute',clock_timestamp()+interval '1 hour','evidence:k3-browser-a',{admin},clock_timestamp()-interval '1 minute'
+ FROM model_bindings b JOIN route_policy_versions p ON p.id=b.route_policy_version_id JOIN models m ON m.id=p.model_id WHERE p.model_id='{model_id}' AND p.revision=1 AND b.upstream_model='deepseek-chat';
+INSERT INTO quality_evidence(id,physical_model_id,channel_id,channel_version_id,execution_profile_version,deployment_revision,model_revision,task_class,suite_version,rubric_version,judge_version,metric,protocol,tools_scope,language_scope,reasoning_scope,score_micro,uncertainty_micro,confidence_lower_bound_micro,sample_count,observed_at,valid_until,evidence_ref,approved_by,approved_at)
+ SELECT '{ids['evidence_b']}',b.physical_model_id,b.channel_id,b.channel_version_id,m.profile_version,'deployment-v1','model-v1','coding_non_reasoning','suite-v1','rubric-v1','judge-v1','answer_score','openai_chat','none','any','none',850000,0,850000,100,clock_timestamp()-interval '1 minute',clock_timestamp()+interval '1 hour','evidence:k3-browser-b',{admin},clock_timestamp()-interval '1 minute'
+ FROM model_bindings b JOIN route_policy_versions p ON p.id=b.route_policy_version_id JOIN models m ON m.id=p.model_id WHERE p.model_id='{model_id}' AND p.revision=1 AND b.upstream_model='glm-4.7-air';
+INSERT INTO route_policy_versions(id,model_id,revision,cost_mode,unknown_cost_policy,release_intent,scoring,stickiness,execution_policy_version_id)
+ VALUES('{ids['route2']}','{model_id}',2,'cost_first','deny','test_only','{{"auto":false,"allow_degradation":false}}','{{"enabled":true,"max_age_s":900,"break_on":["quality","cost","health"]}}','{ids['execution']}');
+INSERT INTO model_bindings(id,route_policy_version_id,channel_id,channel_version_id,upstream_model,physical_model_id,priority,weight,max_inflight,quality_evidence_id)
+ SELECT '{binding_ids[0]}','{ids['route2']}',b.channel_id,b.channel_version_id,b.upstream_model,b.physical_model_id,1,1,4,'{ids['evidence_a']}'
+ FROM model_bindings b JOIN route_policy_versions p ON p.id=b.route_policy_version_id WHERE p.model_id='{model_id}' AND p.revision=1 AND b.upstream_model='deepseek-chat';
+INSERT INTO model_bindings(id,route_policy_version_id,channel_id,channel_version_id,upstream_model,physical_model_id,priority,weight,max_inflight,quality_evidence_id)
+ SELECT '{binding_ids[1]}','{ids['route2']}',b.channel_id,b.channel_version_id,b.upstream_model,b.physical_model_id,1,1,4,'{ids['evidence_b']}'
+ FROM model_bindings b JOIN route_policy_versions p ON p.id=b.route_policy_version_id WHERE p.model_id='{model_id}' AND p.revision=1 AND b.upstream_model='glm-4.7-air';
+UPDATE models SET active_revision=2 WHERE id='{model_id}';
+INSERT INTO service_offer_versions(id,logical_model_id,kind,profile_version_id,price_version_id,route_policy_version_id,disclosure_version_id,task_policy_version_id,quality_policy_version_id,economics_version_id,transparency_policy_version_id,execution_policy_version_id,allowed_candidate_digest,savings_reference_version_id,approval_evidence_id,created_by)
+ VALUES('{ids['offer']}','{model_id}','branded_dynamic',(SELECT profile_version FROM models WHERE id='{model_id}'),'{price_id}','{ids['route2']}','{ids['disclosure']}','{ids['task']}','{ids['quality']}','{ids['economics']}','{ids['transparency']}','{ids['execution']}',decode('{digest}','hex'),NULL,'approval:k3-browser',{admin});
+INSERT INTO service_offer_states(offer_version_id,state,revision,updated_by) VALUES('{ids['offer']}','test_active',1,{admin});
+"""
+
+
+def k3_psql_value(sql: str) -> str:
+    schema = os.environ.get("PHASE1_DATABASE_SCHEMA", "")
+    dsn = os.environ.get("TEST_DATABASE_URL", "")
+    if dsn != "postgres://moni_test@127.0.0.1:55439/moni_test?sslmode=disable":
+        raise RuntimeError("browser k3 fixture requires the dedicated 55439 database")
+    prefix = f'SET search_path TO "{schema}";\n' if schema else ""
+    result = subprocess.run(["psql", dsn, "-At", "-v", "ON_ERROR_STOP=1", "-c", prefix + sql], text=True, check=True, capture_output=True)
+    return result.stdout.strip()
+
+
+def seed_k3_dynamic(browser: "Browser", tenant_id: str, group_id: str) -> dict:
+    # Idempotent: a previous attempt may have fully seeded the product. The
+    # disclosure SQL runs as one atomic psql script, so an existing model row
+    # always means a complete test_active offer.
+    for row in browser.api("/api/platform/models")["data"]:
+        if row.get("public_name") == K3_MODEL_NAME:
+            model_id = str(row["id"])
+            k3_psql(f"INSERT INTO tenant_model_grants(tenant_id,model_id) VALUES('{tenant_id}','{model_id}') ON CONFLICT DO NOTHING;")
+            return {"model_id": model_id, "offer_revision": int(row["active_revision"]), "primary": K3_PRIMARY_MODEL, "resumed": True}
+    # The cheaper disclosed primary must bind the healthy mock candidate (b);
+    # candidate a answers reject_429 by default and only the unused alternative
+    # may sit on it.
+    mapping = (("a", K3_SECONDARY_MODEL, "phase1-a-secret", "900000"), ("b", K3_PRIMARY_MODEL, "phase1-b-secret", "200000"))
+    channel_a = channel_b = ""
+    for candidate, upstream, secret, _ in mapping:
+        channel = browser.api("/api/platform/channels", "POST", {"name": f"mock-k3-{upstream}-{candidate}-{uuid.uuid4().hex[:8]}", "base_url": f"http://phase1-mock-upstream:8090/c/{candidate}/v1", "provider": "openai", "data_region": "global", "secret": secret, "allowed_cidrs": ["172.16.0.0/12"]})["data"]
+        if candidate == "a":
+            channel_a = str(channel["id"])
+        else:
+            channel_b = str(channel["id"])
+    profile = {"protocol": "openai_chat", "version": "prof-" + uuid.uuid4().hex, "model": K3_MODEL_NAME, "input_token_upper_bound": 100, "context_limit": 120, "output_limit": 20, "default_output_limit": 8, "output_limit_field": "max_tokens", "usage_semantics": "final"}
+    model = browser.api("/api/platform/models", "POST", {"public_name": K3_MODEL_NAME, "protocol": "openai_chat", "context_limit": 120, "output_limit": 20, "default_output_limit": 8, "input_token_upper_bound": 100, "profile": profile})["data"]
+    model_id = str(model["id"])
+    row = next(item for item in browser.api("/api/platform/models")["data"] if str(item["id"]) == model_id)
+    revision = int(row["active_revision"])
+    channel_list = browser.api("/api/platform/channels")["data"]
+    revisions = {str(item["id"]): int(item.get("management_revision", 0)) for item in channel_list}
+    bindings = [
+        {"channel_id": channel_b, "upstream_model": K3_PRIMARY_MODEL, "priority": 1, "weight": 1, "max_inflight": 4, "expose_to_customer": True},
+        {"channel_id": channel_a, "upstream_model": K3_SECONDARY_MODEL, "priority": 1, "weight": 1, "max_inflight": 4, "expose_to_customer": True},
+    ]
+    browser.api(f"/api/platform/models/{model_id}/bindings", "PUT", {"expected_revision": revision, "bindings": bindings, "cost_policy": {"mode": "manual", "unknown_cost_policy": "allow"}})
+    for channel_id, upstream, input_rate in ((channel_b, K3_PRIMARY_MODEL, "200000"), (channel_a, K3_SECONDARY_MODEL, "900000")):
+        time.sleep(0.6)
+        browser.api("/api/platform/cost-versions", "POST", {"operation_id": str(uuid.uuid4()), "channel_id": channel_id, "upstream_model": upstream, "schema_id": str(row["schema_id"]), "schema_digest": str(row["schema_digest"]), "variant_key": "default", "basis": "contract", "input_rate": input_rate, "output_rate": input_rate, "effective_at": wire_now(), "expected_channel_revision": str(revisions[channel_id])})
+    time.sleep(0.6)
+    price = browser.api("/api/platform/price-versions", "POST", {"operation_id": str(uuid.uuid4()), "model_id": model_id, "schema_id": str(row["schema_id"]), "schema_digest": str(row["schema_digest"]), "variant_key": "default", "input_rate": "1000000", "output_rate": "1000000", "effective_at": wire_now()})["data"]
+    default_price_id = str(price["result"]["id"])
+    # The tenant sits in a price group, so Reserve selects the compiled group
+    # version and the offer must pin exactly that version.
+    time.sleep(0.6)
+    compiled = browser.api(f"/api/platform/price-groups/{group_id}/price-versions/compile", "POST", {"operation_id": str(uuid.uuid4()), "multiplier": "1", "model_ids": [model_id], "effective_at": wire_now(), "expected_base_version_ids": {model_id: default_price_id}})["data"]
+    price_id = str(next(item for item in compiled["result"]["items"] if str(item["model_id"]) == model_id)["price_version_id"])
+    publication = browser.api(f"/api/platform/models/{model_id}/publication")["data"]
+    updated = browser.api(f"/api/platform/models/{model_id}/publication", "PUT", {"expected_revision": str(publication["public_revision"]), "public_visible": True})["data"]
+    if not updated.get("public_visible"):
+        raise RuntimeError("k3-dynamic public visibility did not take effect")
+    binding_ids = [str(uuid.uuid4()), str(uuid.uuid4())]
+    ids = {name: str(uuid.uuid4()) for name in ("fx", "task", "quality", "execution", "economics", "disclosure", "transparency", "evidence_a", "evidence_b", "route2", "offer")}
+    k3_psql(k3_disclosure_sql(ids, model_id, tenant_id, price_id, binding_ids))
+    return {"model_id": model_id, "offer_revision": 2, "primary": K3_PRIMARY_MODEL}
+
 
 class CDP:
     def __init__(self, url: str):
@@ -242,11 +377,26 @@ class Browser:
         for event in ('mousePressed', 'mouseReleased'):
             self.cdp.call('Input.dispatchMouseEvent', {'type': event, 'x': point['x'], 'y': point['y'], 'button': 'left', 'clickCount': 1})
 
+    def fill_login_form(self, email: str, password: str):
+        # The login form re-renders when the async capability probe resolves,
+        # which can detach a just-focused input and swallow CDP-inserted text.
+        # Read the values back and refill before submitting.
+        for attempt in range(3):
+            self.fill('input[type="email"]', email)
+            self.fill('input[type="password"]', password)
+            try:
+                ok = self.evaluate(f"(()=>{{const e=document.querySelector('input[type=\"email\"]'),p=document.querySelector('input[type=\"password\"]');return !!e&&!!p&&e.value==={json.dumps(email)}&&p.value.length==={len(password)}}})()")
+            except RuntimeError:
+                ok = False
+            if ok:
+                return
+            time.sleep(1)
+        raise RuntimeError("login form did not retain typed credentials")
+
     def login(self, email: str, password: str):
         self.pace_login()
         self.navigate("/login")
-        self.fill('input[type="email"]', email)
-        self.fill('input[type="password"]', password)
+        self.fill_login_form(email, password)
         self.click_text("登录工作空间")
         self.wait("!!document.querySelector('.app-shell')")
 
@@ -308,8 +458,7 @@ class Browser:
     def login_mfa(self, email: str, password: str, secret: str):
         self.pace_login()
         self.navigate("/login")
-        self.fill('input[type="email"]', email)
-        self.fill('input[type="password"]', password)
+        self.fill_login_form(email, password)
         self.click_text("登录工作空间")
         self.wait("!!document.querySelector('input[autocomplete=one-time-code]')")
         self.fill('input[autocomplete="one-time-code"]', self.fresh_totp(secret))
@@ -348,6 +497,68 @@ class Browser:
         screenshot = folder / f"chat-tools-{viewport}.png"
         self.screenshot(screenshot)
         return {"name": f"Chat SSE 双工具按 index 重组、tool_calls 终态、未执行与结算边界（{viewport}）", "request_id": observation["requestId"], "settlement_id": settlement_for_request(observation["requestId"]), "calls": observation["calls"], "viewport": viewport, "screenshot": str(screenshot.relative_to(self.output))}
+
+    def check_k3_pricing_disclosure(self, viewport: str) -> dict:
+        self.navigate("/pricing")
+        self.wait("document.body.innerText.includes('k3-dynamic') && document.body.innerText.includes('并非固定')")
+        observation = self.evaluate("(()=>({text:document.body.innerText,scrollWidth:document.documentElement.scrollWidth,bodyScrollWidth:document.body.scrollWidth,viewport:innerWidth}))()")
+        required = ["并非固定 K3", "适用场景：编码（非推理）", "当 任务是「编码（非推理）」", "DeepSeek Chat", "首选候选熔断或不可用", "GLM 4.7 Air", "公开质量下限", "≥ 0.80 answer_score", "无降档", "缓存关闭", "reasoning 参数拒绝", "固定全额结算"]
+        missing = [value for value in required if value not in observation["text"]]
+        if missing:
+            raise RuntimeError(f"k3 dynamic disclosure is incomplete on the pricing page: missing={missing}")
+        if observation["scrollWidth"] > observation["viewport"] or observation["bodyScrollWidth"] > observation["viewport"]:
+            raise RuntimeError(f"k3 dynamic disclosure has horizontal overflow: {observation}")
+        folder = self.output / "P1-CAT-01"
+        folder.mkdir(parents=True, exist_ok=True)
+        screenshot = folder / f"k3-disclosure-{viewport}.png"
+        self.screenshot(screenshot)
+        return {"name": f"k3-dynamic 商品页规则行披露：并非固定 K3、公开候选集、适用场景与质量下限（{viewport}）", "screenshot": str(screenshot.relative_to(self.output))}
+
+    def k3_dynamic_echo_and_request_detail(self) -> dict:
+        name = "phase1-browser-k3-" + uuid.uuid4().hex[:10]
+        self.navigate("/keys", "API 密钥")
+        self.click_text("创建密钥")
+        self.fill('input[placeholder="例如：生产环境服务"]', name)
+        self.click_text("允许全部已授权模型", ".el-checkbox")
+        self.click_text("创建并显示密钥")
+        self.wait("!!document.querySelector('.secret-display')")
+        api_key = self.text_value(".secret-display").strip()
+        if not api_key.startswith("mg_"):
+            raise RuntimeError("k3 one-time API key was not displayed")
+        self.click_text("已保存，关闭")
+        self.wait("!document.querySelector('.secret-display')")
+        # The key travels only through Input.insertText into the form field; the
+        # echo fetch reads it back from the DOM so it never enters an expression
+        # or the evidence JSON.
+        self.navigate("/playground", "API 联调")
+        self.fill('input[placeholder="粘贴当前租户的 API 密钥"]', api_key)
+        echo = self.evaluate("(async()=>{const input=document.querySelector('input[placeholder=\"粘贴当前租户的 API 密钥\"]');if(!input)return {status:0};const response=await fetch('/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+input.value},body:JSON.stringify({model:'k3-dynamic',messages:[{role:'user',content:'k3 dynamic echo'}],max_tokens:8,stream:false})});const payload=await response.json();return {status:response.status,model:payload.model,finish:payload.choices&&payload.choices[0]?payload.choices[0].finish_reason:'',code:payload.error&&payload.error.code||'',request:response.headers.get('X-Request-ID')||''}})()")
+        if not echo or echo.get("status") != 200 or echo.get("model") != "k3-dynamic" or echo.get("finish") != "stop" or not re.fullmatch(r"[0-9a-f-]{36}", echo.get("request", "")):
+            raise RuntimeError(f"k3 dynamic response did not echo the product id: {echo}")
+        settlement_id = settlement_for_request(echo["request"])
+        reason = k3_psql_value(f"SELECT reason FROM settlements WHERE id='{settlement_id}'")
+        if reason != "charged_fixed_full_reservation":
+            raise RuntimeError(f"k3 dynamic settlement mode mismatch: {reason}")
+        checks = {}
+        for viewport, width, height in VIEWPORTS:
+            self.viewport(width, height)
+            self.navigate("/requests?request_id=" + urllib.parse.quote(echo["request"]), "调用记录")
+            self.wait("document.body.innerText.includes('请求明细') && document.body.innerText.includes('已结算')", 30)
+            observation = self.evaluate("(()=>({text:document.body.innerText,scrollWidth:document.documentElement.scrollWidth,bodyScrollWidth:document.body.scrollWidth,viewport:innerWidth}))()")
+            if "k3-dynamic" not in observation["text"] or "服务档位" not in observation["text"] or "standard" not in observation["text"] or not re.search(r"服务档位[\s\S]{0,80}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", observation["text"]):
+                raise RuntimeError(f"k3 dynamic request detail omits the disclosed physical model or tier: {observation['text'][:400]}")
+            if observation["scrollWidth"] > observation["viewport"] or observation["bodyScrollWidth"] > observation["viewport"]:
+                raise RuntimeError(f"k3 dynamic request detail has horizontal overflow: {observation}")
+            folder = self.output / "P1-UI-01"
+            folder.mkdir(parents=True, exist_ok=True)
+            screenshot = folder / f"k3-request-detail-{viewport}.png"
+            self.screenshot(screenshot)
+            checks[viewport] = {"name": f"k3-dynamic 响应回显商品 ID、请求详情显示实际服务物理模型与服务档位（{viewport}）", "request_id": echo["request"], "settlement_id": settlement_id, "screenshot": str(screenshot.relative_to(self.output))}
+        self.navigate("/keys", "API 密钥")
+        self.click_row_action(name, "撤销")
+        self.click_text("确认撤销", ".el-message-box button")
+        self.wait(f"[...document.querySelectorAll('.el-table__row')].some(x=>x.innerText.includes({json.dumps(name)})&&x.innerText.includes('已撤销'))")
+        return {"echo": {"model": echo["model"], "finish": echo["finish"]}, "settlement_id": settlement_id, "settlement_reason": reason, "checks": checks}
 
     def create_key_use_playground_and_revoke(self, name: str, model: str) -> dict:
         self.navigate("/keys", "API 密钥")
@@ -646,7 +857,7 @@ def start_ui_mock(app_container: str, image: str) -> tuple[str, pathlib.Path]:
     network = sorted(networks)[0]
     config_dir = pathlib.Path(tempfile.mkdtemp(prefix="ui-mock-", dir="/Users/vchive/.cache/moni-phase1-browser"))
     config = config_dir / "config.json"
-    models = ["chat", "responses", "messages", "embeddings", "rerank", "gemini"]
+    models = ["chat", "responses", "messages", "embeddings", "rerank", "gemini", "deepseek-chat", "glm-4.7-air"]
     config.write_text(json.dumps({"candidates": {"a": {"secret": "phase1-a-secret", "models": models, "ttfb_ms": 1, "event_interval_ms": 1, "output_tokens": 8, "default_fault": "reject_429"}, "b": {"secret": "phase1-b-secret", "models": models, "ttfb_ms": 1, "event_interval_ms": 1, "output_tokens": 8, "default_fault": ""}}}), encoding="utf-8")
     config.chmod(0o600)
     container = "moni-phase1-ui-mock-" + uuid.uuid4().hex[:12]
@@ -946,10 +1157,12 @@ def run(args: argparse.Namespace) -> int:
     browser = Browser(args.base_url, output)
     mock_runtime = None
     try:
+        k3_fixture = None
         if accounts:
             browser.login("admin@example.com", admin_password)
             browser.reauth(admin_password)
             browser.publish_models([row["public_name"] for row in account_payload.get("models", [])])
+            k3_fixture = seed_k3_dynamic(browser, account_payload["tenant"]["id"], account_payload["tenant"]["price_group_id"])
             browser.logout()
         for viewport, width, height in VIEWPORTS:
             browser.viewport(width, height)
@@ -958,6 +1171,8 @@ def run(args: argparse.Namespace) -> int:
                 public_name = account_payload["models"][0]["public_name"]
                 browser.wait(f"document.body.innerText.includes({json.dumps(public_name)})")
                 checks.append({"name": "公开价格页展示已发布模型与当前价格", "model": public_name})
+            if k3_fixture:
+                checks.append(browser.check_k3_pricing_disclosure(viewport))
             evidence.record(browser, "P1-CAT-01", viewport, width, checks, args.final)
         browser.login("admin@example.com", admin_password)
         release_fixture = record_mock_release_evidence(browser, commit) if accounts else None
@@ -1017,10 +1232,11 @@ def run(args: argparse.Namespace) -> int:
             model_rows = account_payload.get("models", [])
             chat_model = next((row["public_name"] for row in model_rows if row.get("protocol") == "openai_chat"), "")
             playground = browser.create_key_use_playground_and_revoke("phase1-browser-" + uuid.uuid4().hex[:10], chat_model)
+            k3_playground = browser.k3_dynamic_echo_and_request_detail() if k3_fixture else None
             identity_actions = [{"name": "TOTP 已启用并用动态码重新登录；密码修改后再次通过 MFA；敏感操作再认证成功"}]
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
-                evidence.record(browser, "P1-UI-01", viewport, width, [*([playground] if viewport == "desktop" else []), playground["tool"][viewport], *[check_page(browser, path, expected) for path, expected in CUSTOMER_PAGES]], args.final)
+                evidence.record(browser, "P1-UI-01", viewport, width, [*([playground] if viewport == "desktop" else []), playground["tool"][viewport], *([k3_playground["checks"][viewport]] if k3_playground else []), *[check_page(browser, path, expected) for path, expected in CUSTOMER_PAGES]], args.final)
                 evidence.record(browser, "P1-ID-02", viewport, width, [*identity_actions, check_page(browser, "/security", "已启用")], args.final)
                 alias_checks = [check_page(browser, "/models", "模型与价格")]
                 for row in model_rows:

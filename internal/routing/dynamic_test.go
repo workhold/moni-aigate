@@ -531,3 +531,25 @@ func TestDynamicUnknownConsumptionDoesNotGainRetry(t *testing.T) {
 		t.Fatal("an arbitrary failure became retryable")
 	}
 }
+
+// 041-P1: scenario-evidence exclusions are hard filters that precede any
+// ordering. A cheaper candidate whose quality evidence failed the public floor
+// (what attachOfferCandidates freezes into Quality.ExclusionReason) can never
+// carry the request, and the priced alternative is selected.
+func TestDynamicScenarioEvidenceExclusionPrecedesCost(t *testing.T) {
+	cheaper := dynamicCandidate("cheap", "standard")
+	cheaper.Priority = 1
+	cheaper.CostQuote = testCostQuote("cheap", cheaper.Model, "quote-cheap", "contract", 1, 1)
+	cheaper.Quality = QualityEvidenceSnapshot{EvidenceID: "evidence-cheap", TaskClass: "coding_non_reasoning", ExclusionReason: "quality_below_floor"}
+	costly := dynamicCandidate("costly", "standard")
+	costly.Priority = 1
+	costly.CostQuote = testCostQuote("costly", costly.Model, "quote-costly", "contract", 10, 10)
+	costly.Quality = QualityEvidenceSnapshot{EvidenceID: "evidence-costly", TaskClass: "coding_non_reasoning"}
+	request := dynamicRequest()
+	request.TaskClass = "coding_non_reasoning"
+	plan, attempt := startDynamic(t, []Candidate{cheaper, costly}, DefaultDynamicPolicy(), request, 0)
+	defer attempt.Finish(Neutral)
+	if attempt.Candidate.BindingID != "binding-costly" || decisionReason(t, plan, "binding-cheap") != "quality_below_floor" {
+		t.Fatalf("excluded cheaper candidate carried the request: %+v", plan.LastDecision())
+	}
+}

@@ -14,9 +14,18 @@ func TestWorkflowRestoresExactPackageAndRunFilterExecution(t *testing.T) {
 	source := string(raw)
 	for _, required := range []string{
 		`mapfile -t packages < "$RUNNER_TEMP/ci-packages-$package_class.txt"`,
-		`run_filter=()`,
-		`expression="^($(paste -sd '|' "$RUNNER_TEMP/ci-tests-$GO_TEST_SHARD.txt"))$"`,
 		`go run ./scripts/acceptance-shard-plan --emit-legacy "$RUNNER_TEMP"`,
+		// Identity executes its planner-emitted partitions directly.
+		`expression="^($(paste -sd '|' "$RUNNER_TEMP/ci-tests-$package_class-$part.txt"))$"`,
+		// billing/server/attempt shards derive their run filters exclusively
+		// from the planner-emitted top-level test list: split that exact file
+		// mechanically, then rebuild one anchored alternation per part file.
+		// No hand-maintained test list may enter the workflow.
+		`split -n l/4 -d -a 1 "$RUNNER_TEMP/ci-tests-$GO_TEST_SHARD.txt" "$RUNNER_TEMP/ci-tests-$GO_TEST_SHARD-part-"`,
+		`expression="^($(paste -sd '|' "$part"))$"`,
+		// Every process keeps the frozen execution contract.
+		`go test -json -race -p 1 -count=1 -timeout=10m`,
+		`-run "$expression"`,
 	} {
 		if !strings.Contains(source, required) {
 			t.Errorf("workflow is missing exact execution contract %q", required)
