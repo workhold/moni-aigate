@@ -9402,3 +9402,18 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `internal/server/profit_economics_integration_test.go`
 
 </details>
+
+## 2026-12-07T11:48:26Z · fe1e087f7002
+
+收紧隔离支付 QA 的应用函数授权，仅给运行角色授予 invoker 函数的执行权，保留触发器和支付运行时的权限边界。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2693 个源文件；本次 4 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/payments/runtime_integration_test.go`
+- modified `internal/paymentsandboxqa/application.go`
+- modified `internal/paymentsandboxqa/install.go`
+- modified `specs/022-self-service-payments/b-runtime-contract.md`
+
+</details>

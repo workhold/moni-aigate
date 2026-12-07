@@ -54,12 +54,6 @@ func CreateApplication(ctx context.Context, adminDSN, privateRoot string) (_ *Ap
 		return nil, stage("application_upgrade")
 	}
 	schema := ident(e.Schemas["app"])
-	if _, err = owner.Exec(ctx, "REVOKE ALL ON ALL FUNCTIONS IN SCHEMA "+schema+" FROM PUBLIC"); err != nil {
-		return nil, stage("application_public_revoke")
-	}
-	if _, err = owner.Exec(ctx, "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA "+schema+" TO "+ident(e.Roles["app_runtime"])+","+ident(e.Roles["app_projector"])); err != nil {
-		return nil, stage("application_legacy_grant")
-	}
 	if operations.ProvisionFor(ctx, owner, e.Schemas["app"], e.Roles["app_runtime"], e.Roles["app_projector"]) != nil {
 		return nil, stage("application_provision")
 	}

@@ -87,10 +87,7 @@ func runtimePGFixture(t *testing.T, seed bool) *paymentRuntimeFixture {
 	if e = migrations.VerifyCurrent(ctx, f.owner); e != nil {
 		t.Fatal("upgrade actual QA APP to current migrations", e)
 	}
-	// Reapply the isolated QA namespace boundary after 020 creates new public
-	// invoker functions, then let ProvisionFor restore the exact payment matrix.
-	serviceExec(t, f.owner, ctx, "REVOKE ALL ON ALL FUNCTIONS IN SCHEMA "+pgx.Identifier{qa.Schemas["app"]}.Sanitize()+" FROM PUBLIC")
-	serviceExec(t, f.owner, ctx, "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA "+pgx.Identifier{qa.Schemas["app"]}.Sanitize()+" TO "+pgx.Identifier{qa.Roles["app_runtime"]}.Sanitize()+","+pgx.Identifier{qa.Roles["app_projector"]}.Sanitize())
+	// Restore the exact payment matrix after installing the isolated QA schema.
 	if e = operations.ProvisionFor(ctx, f.owner, qa.Schemas["app"], qa.Roles["app_runtime"], qa.Roles["app_projector"]); e != nil {
 		t.Fatal("provision current APP/projector", e)
 	}

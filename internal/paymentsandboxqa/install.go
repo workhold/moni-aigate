@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/moni-ai/moni-aigate/internal/operations"
 	"github.com/moni-ai/moni-aigate/internal/paymentsandboxschema"
@@ -47,7 +48,7 @@ func (e *Environment) install(ctx context.Context) error {
 			}
 		}
 		if c == "app" {
-			if _, err = a.Exec(ctx, "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA "+schema+" TO "+ident(e.Roles["app_runtime"])+","+ident(e.Roles["app_projector"])); err != nil {
+			if err = e.grantApplicationInvokerFunctions(ctx, a); err != nil {
 				return stage("application_execute")
 			}
 			continue
@@ -82,6 +83,28 @@ func (e *Environment) install(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+func (e *Environment) grantApplicationInvokerFunctions(ctx context.Context, p *pgxpool.Pool) error {
+	// Trigger-only definer functions must stay inaccessible to runtime roles.
+	rows, err := p.Query(ctx, `
+		SELECT pg_catalog.format('%I.%I(%s)', n.nspname, p.proname, pg_catalog.pg_get_function_identity_arguments(p.oid))
+		FROM pg_catalog.pg_proc p
+		JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+		WHERE n.nspname = $1 AND NOT p.prosecdef AND p.prokind <> 'p'
+	`, e.Schemas["app"])
+	if err != nil {
+		return err
+	}
+	functions, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	if len(functions) == 0 {
+		return fmt.Errorf("application schema has no invoker functions")
+	}
+	_, err = p.Exec(ctx, "GRANT EXECUTE ON FUNCTION "+strings.Join(functions, ",")+" TO "+ident(e.Roles["app_runtime"])+","+ident(e.Roles["app_projector"]))
+	return err
 }
 
 func insert(ctx context.Context, p *pgxpool.Pool, table string, fields map[string]any) error {

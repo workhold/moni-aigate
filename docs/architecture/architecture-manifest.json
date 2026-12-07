@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-07T10:48:02Z",
-  "review_reason": "029 经济夹具报价使用渠道锁内的数据库时钟，消除宿主机与专库时差造成的生效版本倒序；保留原业务断言，生产代码和架构链路无变化",
-  "snapshot_sha256": "336a1c7bfc7b053b5d2721122aafe5ce96a552a3b33373e0d643097eb1695222",
-  "architecture_sha256": "326356baffdb0ad1a238bae221c5145b281d235c20ca8395d12168b4165df069",
-  "history_sha256": "40d06b1b1982333c4feed08e050f40249d0f62c6641bfa46668f902a78664467",
+  "reviewed_at": "2026-12-07T11:48:26Z",
+  "review_reason": "收紧隔离支付 QA 的应用函数授权，仅给运行角色授予 invoker 函数的执行权，保留触发器和支付运行时的权限边界。",
+  "snapshot_sha256": "fe1e087f7002ddf81fc18033a22c6e9b7887d376105390a21969dcf61f265b2a",
+  "architecture_sha256": "aef916bc09e1fd6612f09275b19014e8b00034a4fa38c9c02b9d08ccf2fbcd6e",
+  "history_sha256": "900943cbd5861080dba6de22a4b4d8f3c3705350c78cffb1756926613db536a1",
   "files": [
     {
       "path": ".dockerignore",
@@ -5837,7 +5837,7 @@
     },
     {
       "path": "internal/payments/runtime_integration_test.go",
-      "sha256": "fd6a5b409f6d686b2940926bb0e28bf6913339987d5f41aef72f7779a0c78fe1"
+      "sha256": "c00451f00f282a3dd490326bb2e209dfe447bc651dbed07b8365767615143b24"
     },
     {
       "path": "internal/payments/runtime_load.go",
@@ -5905,7 +5905,7 @@
     },
     {
       "path": "internal/paymentsandboxqa/application.go",
-      "sha256": "cb0ce05a34565a9ff2f1868f71aa646fdc81fc591b044b354beb040c87dcd039"
+      "sha256": "cf81fea7f662751f314a97c7926632f6dd7d6e737fa1e8d131500f3075f4d28a"
     },
     {
       "path": "internal/paymentsandboxqa/application_funding.go",
@@ -5945,7 +5945,7 @@
     },
     {
       "path": "internal/paymentsandboxqa/install.go",
-      "sha256": "36113022d1976f94ec01f78c01bb4ae4baa94f1f6920c3f5ddbc2059c6ed1a6e"
+      "sha256": "e0f53e6e855c95a0ce5e55087a2ca593d2db03079fbf6d0176bc6291a4f9b837"
     },
     {
       "path": "internal/paymentsandboxqa/manifest.go",
@@ -9117,7 +9117,7 @@
     },
     {
       "path": "specs/022-self-service-payments/b-runtime-contract.md",
-      "sha256": "2fcdce04b9f6b1322978980bf93db8fcf38f5615e6f80931a5125271d8b4bf1e"
+      "sha256": "85f2fa436bd6dfa8b01bf2503da16402bd877cff3a2cb59773a309b39ffa3db1"
     },
     {
       "path": "specs/022-self-service-payments/b-sandbox-grants-prototype.sql",
