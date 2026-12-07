@@ -272,6 +272,8 @@ admin 管理 offer/task/quality/execution；finance_operator 制单经济/FX、f
 
 ## 8. ACL、故障与恢复
 
+质量证据的派发共享锁与撤回排他锁由既有两个触发器执行。为让 APP 在证据表仅有读写入权限时也能取得锁，触发器使用迁移所有者权限及已固定的 schema 搜索路径，APP 无证据 UPDATE/DELETE 和直接调用触发器的权限。派发继续在同事务中重查撤回、时效、范围和阈值。
+
 1. migration/owner 执行 DDL；APP 仅获得所需 SELECT/INSERT，service_offer_states 仅允许状态列受控 UPDATE；所有版本、snapshot、route decision、成本组件和撤回历史禁止 UPDATE/DELETE。projection/worker 不获新配置写权，worker 无模型生成权限。
 2. 任一授权、价格、offer、任务、质量、FX、成本或 Guard 失败均在供应商 I/O 前回滚；公开错误只含安全代码，不泄露 SQL、报价、凭据或正文。
 3. sending 提交后发生的撤回/过期不改写历史、不阻止原请求 finalization/settlement/refund。财务收尾不重新要求当前质量合格。

@@ -4,12 +4,14 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"sort"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/moni-ai/moni-aigate/internal/catalog"
 	"github.com/moni-ai/moni-aigate/internal/economics"
 	"github.com/moni-ai/moni-aigate/internal/routing"
@@ -215,6 +217,16 @@ func TestK3DynamicStrictReasoningRejectedBeforeFacts(t *testing.T) {
 func TestK3DynamicFixedFullChainOnPrimaryCandidate(t *testing.T) {
 	f := integration(t)
 	offer := publishK3DynamicOffer(t, f)
+	vectorReserveApplication(t, f)
+	var canUpdateEvidence, canDeleteEvidence, canExecuteDispatch, canExecuteWithdrawal bool
+	if err := f.store.pool.QueryRow(f.ctx, `SELECT has_any_column_privilege('quality_evidence','UPDATE'),
+		has_table_privilege('quality_evidence','DELETE'),has_function_privilege('profit_offer_dispatch_guard()','EXECUTE'),
+		has_function_privilege('quality_evidence_withdrawal_guard()','EXECUTE')`).Scan(
+		&canUpdateEvidence, &canDeleteEvidence, &canExecuteDispatch, &canExecuteWithdrawal,
+	); err != nil || canUpdateEvidence || canDeleteEvidence || canExecuteDispatch || canExecuteWithdrawal {
+		t.Fatalf("evidence or trigger privileges escaped: update=%v delete=%v dispatch=%v withdrawal=%v err=%v",
+			canUpdateEvidence, canDeleteEvidence, canExecuteDispatch, canExecuteWithdrawal, err)
+	}
 	in := f.input()
 	in.RouteRevision = offer.revision
 	reservation, err := f.store.Reserve(f.ctx, in)
@@ -254,11 +266,12 @@ func TestK3DynamicFixedFullChainOnPrimaryCandidate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.pool.Exec(f.ctx, `INSERT INTO quality_evidence_withdrawals(evidence_id,withdrawn_by,reason) VALUES($1,$2,'k3 withdraw test')`, offer.evidenceB, f.admin); err != nil {
+	if _, err = f.store.pool.Exec(f.ctx, `INSERT INTO quality_evidence_withdrawals(evidence_id,withdrawn_by,reason) VALUES($1,$2,'k3 withdraw test')`, offer.evidenceB, f.admin); err != nil {
 		t.Fatal(err)
 	}
-	if err = f.store.PrepareDispatch(f.ctx, DispatchInput{TenantID: f.tenant, AttemptID: attempt2.ID}); err == nil {
-		t.Fatal("withdrawn alternative evidence authorized dispatch")
+	var databaseError *pgconn.PgError
+	if err = f.store.PrepareDispatch(f.ctx, DispatchInput{TenantID: f.tenant, AttemptID: attempt2.ID}); !errors.As(err, &databaseError) || databaseError.Message != "quality evidence is not eligible" {
+		t.Fatalf("withdrawn evidence did not reach the dispatch guard: %v", err)
 	}
 	if _, err = f.store.Release(f.ctx, ReleaseInput{TenantID: f.tenant, RequestID: reservation2.RequestID, Reason: "no_delivery"}); err != nil {
 		t.Fatal(err)

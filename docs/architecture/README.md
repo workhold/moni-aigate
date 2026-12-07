@@ -794,6 +794,8 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 新表 APP 仅获必要 SELECT/INSERT，生命周期只有受控状态列 UPDATE；版本、快照、成本组件和撤回历史禁止改删，projection 无新表权限。后台恢复与报表没有模型执行权限。真实供应商、external commercial、生产及配置管理 UI 均不在本片资格范围。
 
+[质量证据锁迁移](../../migrations/current_019_profit_quality_evidence_locks.sql)让两个既有触发器在固定 schema 路径下以迁移所有者权限取得行锁，使受限 APP 能在派发时持共享锁复核证据，撤回则持排他锁；证据表对 APP 仍为不可变授权，撤回和派发的事务顺序沿用原合同。
+
 ### 041-P1 K3-Dynamic 商品与规则行披露
 
 [聚焦合同](../../specs/041-profit-hybrid-platform/p1-k3-dynamic.md)在 P0 表上实现 direct-only、test-only 的 `branded_dynamic` 商品，零新增表、零迁移。发布侧 [`internal/catalog/service_offer_disclosure.go`](../../internal/catalog/service_offer_disclosure.go) 以单一 `k3_dynamic_rules_v1` 闭集校验披露文档与真实路由/政策的一致性（候选 upstream 集合精确相等、恰一 primary、规则行 target 必须是已公布候选、质量下限/结算/缓存/attempt 数与政策表逐值相等、statement 必须含「并非固定」），发布与公开读取共用同一权威，不一致失败关闭。`branded_dynamic` 发布要求无 auto、无降档、≥2 个同档 direct 候选；无降档由结构保证（同档候选+单 attempt），`tier_changed` 恒不出现。

@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-07T10:13:56Z",
-  "review_reason": "029 验收脚本读取 K3 结算原值：psql 固定 quiet 与无本地配置，保留原等值断言；生产模块、资金链及架构无改动",
-  "snapshot_sha256": "b3df50ceb7656f5d9cbc8849d9646303ffabd5690c3d2ec680c19a838dfb3d55",
-  "architecture_sha256": "c0a714318d14b18a37f3afa7b0db9bb9549223bcc384636f2a473baa66e2c104",
-  "history_sha256": "cb3947a3e2bbfd1b540ab9c68bc4f989871fcfe601e7eb749e2f0b7973df4cc2",
+  "reviewed_at": "2026-12-07T10:27:46Z",
+  "review_reason": "029 实库发现 041 质量证据锁权限：固定迁移所有者触发器及不可变 APP 权限；保留派发和撤回并发语义，受限角色验收和历史迁移前缀同步",
+  "snapshot_sha256": "472b13906fb342f663b66597dba491c2ac5d5f6712fef5083eca4e94434fe459",
+  "architecture_sha256": "326356baffdb0ad1a238bae221c5145b281d235c20ca8395d12168b4165df069",
+  "history_sha256": "e30821402ce83065d8e3928969e84bb7ec439547872fae865a266f5262c00669",
   "files": [
     {
       "path": ".dockerignore",
@@ -3289,7 +3289,7 @@
     },
     {
       "path": "internal/billing/k3_dynamic_integration_test.go",
-      "sha256": "f1e1391cec15322f5408634a67fd1e812a72dccb2405a4e25f7154ff77e51b61"
+      "sha256": "f26743d0d17675faa24fb69b158386ec4fc6dcbb90423e5cedcd2b4bdb659d64"
     },
     {
       "path": "internal/billing/key_access_policy_integration_test.go",
@@ -8220,6 +8220,10 @@
       "sha256": "371a958faa583ebb142b8cbee3037c1c9861285087ac3dedc572aa9fbc51c1eb"
     },
     {
+      "path": "migrations/current_019_profit_quality_evidence_locks.sql",
+      "sha256": "7620b71ccce2892956529bf9e88dd9905142cb9c6a97690a18021471370d93d6"
+    },
+    {
       "path": "migrations/current_mvp.sql",
       "sha256": "c3aba37f5fa194bf6f66018e25d1124fe3fd2ab886969d4349d440e85d35381e"
     },
@@ -8249,7 +8253,7 @@
     },
     {
       "path": "migrations/phase3_dynamic_routing_postgres_test.go",
-      "sha256": "38ccbbba1938a6da95c5ebe088c6ee4bf25fc547d01fa57dc4ddea9ab8169f5f"
+      "sha256": "a6ee54d3be7efd57b56904afb7e970927449915cf04255e52f2be991dd8f617f"
     },
     {
       "path": "migrations/profit_economics_postgres_test.go",
@@ -9945,7 +9949,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p0-economic-foundation.md",
-      "sha256": "262afe04c4351b6c68be9d0c92dfb605eecb1df46840a2a9efc2a06557e0d2ff"
+      "sha256": "c47db8e3da0f3464625014f09cdf46d3136a206fa41a21ad69bc78214a69c5d5"
     },
     {
       "path": "specs/041-profit-hybrid-platform/p1-k3-dynamic.md",

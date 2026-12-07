@@ -9372,3 +9372,18 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `scripts/phase1_browser_qa.py`
 
 </details>
+
+## 2026-12-07T10:27:46Z · 472b13906fb3
+
+029 实库发现 041 质量证据锁权限：固定迁移所有者触发器及不可变 APP 权限；保留派发和撤回并发语义，受限角色验收和历史迁移前缀同步
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2693 个源文件；本次 4 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/k3_dynamic_integration_test.go`
+- added `migrations/current_019_profit_quality_evidence_locks.sql`
+- modified `migrations/phase3_dynamic_routing_postgres_test.go`
+- modified `specs/041-profit-hybrid-platform/p0-economic-foundation.md`
+
+</details>
