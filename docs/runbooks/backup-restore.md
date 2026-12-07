@@ -35,6 +35,8 @@ scripts/restore.sh /encrypted-backups/moni-20261030T052600Z /secure/recovered-ke
 
 目标存在业务关系时直接拒绝，不能用此命令就地覆盖在线库。先校验 bundle；完整提取 dump 的 SQL 后，把恢复、`recovery_gate.required=true`、新 epoch、清除旧提案及恢复审计放在同一 PostgreSQL 事务提交，失败不留下半个恢复库。只有完成后才生成新密钥文件及 `.recovery.env`（RECOVERY_MODE=true）。即使环境文件后续处理失败，数据库中的持久恢复锁仍生效。
 
+恢复事务同时收回 `profit_offer_dispatch_guard` 和 `quality_evidence_withdrawal_guard` 的默认 PUBLIC 执行权。备份省略源环境授权，应用和投影角色的授权仍由恢复后的角色 provision 重新配置。
+
 012的008迁移增加完整不可变凭据池及数据库创建封口。`channel_versions.credential_pool_creation_xid`由版本INSERT触发器无条件写当前事务stamp；成员INSERT同时检查当前顶层stamp及版本tuple创建事务归属。普通/active子事务检查当前backend持有的xmin事务锁，released savepoint另用MVCC可见tuple及完整子xid仍in-progress证明，不假定释放savepoint后仍持子锁。封口不能向已提交版本晚追加，即使恢复后历史stamp恰好与新事务号相等也不能借此追加；完整机制见[LLD §19.1](../design/LLD.md#191-数据身份与封口)。版本与成员的UPDATE/DELETE仍受不可变触发器保护；attempt、probe、目录发现的实际credential ID均以复合外键指向其冻结成员关系。
 
 现有`backup.sh`生成完整custom dump，`restore.sh`提取完整SQL到空库，并用`psql --single-transaction`执行。完整dump按pre-data→data→post-data恢复，池的INSERT封口及不可变触发器在post-data阶段创建，因此先装载历史stamp、版本与成员数据，再恢复约束/触发器。不要把脚本改成先在目标运行全部迁移、再逐表提交数据的流程，也不要为绕过封口而常规禁用触发器。

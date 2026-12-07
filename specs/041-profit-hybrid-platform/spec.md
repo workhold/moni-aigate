@@ -166,6 +166,8 @@ stock 下游缺字段时保持 missing/unknown 和 test-only，connector 不得�
 
 首发工作台：
 
+“供应与执行”先交付[上游网关接入](p2-gateway-onboarding.md)，将渠道创建、模型发现、隔离流式试调和路由草稿收在一个入口。下游管理写和商业发布仍按各自合同验收。
+
 1. **供应与执行**：Provider/Executor/Binding、物理模型、渠道/池版本、资格、成本、desired/observed/drift、发现和探测。
 2. **商品与路由**：商品/披露/售价、候选、质量、任务、auto/degradation、粘性、熔断/缓存、发布与回退、公开页预览。
 3. **请求与利润**：route decision、attempt/evidence、实际服务模型、usage/cost/finalization/settlement、节省和分币种贡献毛利。

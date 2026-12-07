@@ -9316,3 +9316,165 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `scripts/acceptance-shard-plan/ci_workflow_test.go`
 
 </details>
+
+## 2026-12-07T09:52:34Z · 6d5a43a3e205
+
+041-P2 管理员网关接入：复核同源管理、外部渠道版本、目录事实绑定的一次性流式试调及只读查询、已隔离的路由草稿；追加审计记录与权限，客户数据面和商业发布门禁保持原合同
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2692 个源文件；本次 33 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `.env.example`
+- modified `compose.yaml`
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `docs/runbooks/deployment.md`
+- added `docs/verification/041-p2-gateway-onboarding.md`
+- added `internal/catalog/gateway_onboarding.go`
+- modified `internal/catalog/release_evidence_integration_test.go`
+- modified `internal/catalog/store.go`
+- modified `internal/config/config.go`
+- modified `internal/config/config_test.go`
+- added `internal/operations/gateway_onboarding_integration_test.go`
+- modified `internal/operations/operations.go`
+- modified `internal/provider/client.go`
+- added `internal/provider/gateway_onboarding_test.go`
+- modified `internal/provider/request.go`
+- modified `internal/provider/usage.go`
+- modified `internal/server/catalog_handlers.go`
+- added `internal/server/gateway_onboarding.go`
+- added `internal/server/gateway_onboarding_integration_test.go`
+- modified `internal/server/server.go`
+- added `migrations/current_018_gateway_onboarding.sql`
+- added `specs/041-profit-hybrid-platform/p2-gateway-onboarding.md`
+- modified `specs/041-profit-hybrid-platform/spec.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/README.md`
+- added `web/src/components/GatewayOnboarding.vue`
+- modified `web/src/components/RouteEditor.vue`
+- added `web/src/gateway-onboarding.ts`
+- modified `web/src/route-revisions.ts`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/gateway-onboarding.test.mjs`
+- modified `web/tests/route-revisions.test.mjs`
+
+</details>
+
+## 2026-12-07T10:13:56Z · b3df50ceb765
+
+029 验收脚本读取 K3 结算原值：psql 固定 quiet 与无本地配置，保留原等值断言；生产模块、资金链及架构无改动
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2692 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+
+</details>
+
+## 2026-12-07T10:27:46Z · 472b13906fb3
+
+029 实库发现 041 质量证据锁权限：固定迁移所有者触发器及不可变 APP 权限；保留派发和撤回并发语义，受限角色验收和历史迁移前缀同步
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2693 个源文件；本次 4 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/k3_dynamic_integration_test.go`
+- added `migrations/current_019_profit_quality_evidence_locks.sql`
+- modified `migrations/phase3_dynamic_routing_postgres_test.go`
+- modified `specs/041-profit-hybrid-platform/p0-economic-foundation.md`
+
+</details>
+
+## 2026-12-07T10:48:02Z · 336a1c7bfc7b
+
+029 经济夹具报价使用渠道锁内的数据库时钟，消除宿主机与专库时差造成的生效版本倒序；保留原业务断言，生产代码和架构链路无变化
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2693 个源文件；本次 4 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/k3_dynamic_integration_test.go`
+- modified `internal/billing/profit_economics_integration_test.go`
+- modified `internal/server/k3_dynamic_integration_test.go`
+- modified `internal/server/profit_economics_integration_test.go`
+
+</details>
+
+## 2026-12-07T11:48:26Z · fe1e087f7002
+
+收紧隔离支付 QA 的应用函数授权，仅给运行角色授予 invoker 函数的执行权，保留触发器和支付运行时的权限边界。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2693 个源文件；本次 4 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/payments/runtime_integration_test.go`
+- modified `internal/paymentsandboxqa/application.go`
+- modified `internal/paymentsandboxqa/install.go`
+- modified `specs/022-self-service-payments/b-runtime-contract.md`
+
+</details>
+
+## 2026-12-07T12:06:25Z · 2abfd79c8efa
+
+钱包提交回包丢失测试等待原会话释放 PostgreSQL 服务锁后再取回原回执，生产流程和数据合同无变化。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2693 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/wallet_opening_integration_test.go`
+
+</details>
+
+## 2026-12-07T12:57:56Z · d98075ab24ba
+
+备份省略源环境授权；在恢复事务中重建质量证据触发器函数的 PUBLIC 撤权，并在真实 PostgreSQL 演练中于角色配置前核验。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2693 个源文件；本次 3 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/runbooks/backup-restore.md`
+- modified `scripts/backup-restore-drill.go`
+- modified `scripts/restore.sh`
+
+</details>
+
+## 2026-12-07T18:44:36Z · ef2880e5281d
+
+补齐管理员日常维护：路由版本核对与高级策略保留、同渠道多模型、客户地域与成员关联、财务制单入口和 UTC 运营设置。完整路由版本及后端资金授权继续作为写入权威。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2697 个源文件；本次 24 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/LLD.md`
+- modified `docs/verification/041-p2-gateway-onboarding.md`
+- modified `internal/billing/operator_settings.go`
+- modified `internal/catalog/cost_policy.go`
+- added `internal/catalog/route_edit.go`
+- modified `internal/catalog/service_offer.go`
+- modified `internal/catalog/service_offer_disclosure_integration_test.go`
+- modified `internal/catalog/store.go`
+- modified `internal/server/catalog_handlers.go`
+- modified `internal/server/operator_settings_integration_test.go`
+- modified `internal/server/queries.go`
+- modified `internal/server/release_evidence_integration_test.go`
+- added `internal/server/route_edit_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/001-commercial-mvp/contracts/console.md`
+- modified `specs/041-profit-hybrid-platform/p2-gateway-onboarding.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/components/RouteEditor.vue`
+- modified `web/src/cost-aware-routing.ts`
+- added `web/src/tenant-access.ts`
+- modified `web/src/views/MembersView.vue`
+- modified `web/src/views/PlatformView.vue`
+- modified `web/tests/cost-aware-routing.test.mjs`
+- added `web/tests/tenant-access.test.mjs`
+
+</details>

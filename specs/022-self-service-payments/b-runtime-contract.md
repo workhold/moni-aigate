@@ -10,6 +10,8 @@
 
 B0 新运行组件仅拟有 `internal/mockpsp`、`internal/paymentreceiver`、独立 `cmd/moni-payment-sandbox` 和 QA harness。mock 不导入 billing/server/payments/应用 migrations；receiver 不导入 mock 仓储或应用资金；harness可离线使用既有 migrations/ProvisionFor建立隔离的应用克隆。普通 `cmd/moni-aigate` 不识别 PSP/QA 配置或新增路由。
 
+应用克隆收回 PUBLIC 的函数执行权后，离线 QA 给 APP 与 projector 补充的执行授权仅覆盖 invoker 函数。仅由触发器调用的 definer 函数保持隔离。B3 装配沿用该 schema 边界，并由 `ProvisionFor` 恢复支付域的精确授权。
+
 冻结时将两组件相同的私有文件、catalog attestation和ownership机制集中到`internal/paymentruntime`，自有schema版本1的SQL与受审静态inventory集中到`internal/paymentsandboxschema`。这两个包不导入应用资金/迁移、不创建数据库资源，不提供owner DSN或任意可信配置构造器。组件仍有各自不可伪造RuntimeConfig。`paymentruntime.Load(ctx,path,component)`仅返回字段私有的Config；`Open(ctx,Config)`执行本稿完整启动证明并返回Runtime。Runtime只提供受审内部装配所需的Pool、Check、Close、Component、Environment、Keyring、ActiveKeyID、KeyWindow、Origin、CallbackURL、Done和常量时间TokenMatches；不新增直接DSN/token/nonce/原key accessor。Pool为现有pgxpool指针，只用于受审内部装配；这不是防止同进程代码读取自身连接配置的隔离边界。Done在ownership永久失效或Close时关闭，组件据此取消全部IO；Open的启动ctx不作为服务寿命。mock与receiver不能从对方配置得到合法运行对象。harness仅以离线管理员安装明确SQL/角色和生成私密manifest；服务启动绝不自动建库/DDL。
 
 ```go

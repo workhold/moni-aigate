@@ -13,6 +13,8 @@ test('route history parser has a strict safe projection and unique active/revisi
   const serverValid = parseRouteRevision({ ...revision(1), bindings: [{ ...revision(1).bindings[0], channel_name: ' relay ', upstream_model: ' supplier/model ' }] })
   assert.equal(serverValid.bindings[0].channel_name, ' relay ')
   assert.equal(serverValid.bindings[0].upstream_model, ' supplier/model ')
+  const externalGateway = parseRouteRevision({ ...revision(1), bindings: [{ ...revision(1).bindings[0], channel_kind: 'openai_compatible_gateway' }] })
+  assert.equal(externalGateway.bindings[0].channel_kind, 'openai_compatible_gateway')
   for (const invalid of [{ ...revision(1), secret: 'never' }, { ...revision(1), revision: 1.5 }, { ...revision(1), created_at: '2026-11-17' }, { ...revision(1), release_intent: 'qualified' }, { ...revision(1), bindings: [{ ...revision(1).bindings[0], base_url: 'https://private.invalid' }] }]) assert.throws(() => parseRouteRevision(invalid))
   assert.throws(() => parseRouteRevisionList([revision(1, true), { ...revision(1), id: routeID }], ''))
   assert.throws(() => parseRouteRevisionList([revision(1, true), { ...revision(2), active: true }], ''))

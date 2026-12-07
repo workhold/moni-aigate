@@ -130,6 +130,18 @@ flowchart LR
 
 ## 系统上下文与边界
 
+041-P2 的[管理员网关接入](../../specs/041-profit-hybrid-platform/p2-gateway-onboarding.md)在“上游渠道”复用渠道创建和模型发现，支持 New API 预设及通用 `openai_compatible_gateway`。管理员可从已发现的模型发起隔离 Chat SSE 试调，再将绑定带入私有测试模型的路由编辑器。试调功能须由部署者显式开启，状态和结果保存在独立只追加表；目录与试调通过均不改变客户目录、资金、运行时健康或商业资格。
+
+```mermaid
+flowchart LR
+    Admin[管理员 Vue 向导] -->|同源会话与再认证| Onboarding[渠道创建、目录发现、隔离试调]
+    Onboarding -->|授权服务 Key / 目录与一次 Chat SSE| External[New API / OpenAI-compatible 网关]
+    Onboarding -->|渠道版本、发现快照、探测意图与结果| PG[(aigate PostgreSQL)]
+    Admin -->|预填草稿| Editor[既有路由编辑器]
+```
+
+源码入口为[管理 API](../../internal/server/gateway_onboarding.go)、[探测事实](../../internal/catalog/gateway_onboarding.go)、[追加迁移](../../migrations/current_018_gateway_onboarding.sql)和[向导](../../web/src/components/GatewayOnboarding.vue)。客户请求和结算沿用原有链路。
+
 ```mermaid
 flowchart LR
     Visitor[匿名访客]
@@ -582,6 +594,8 @@ Acquire本身仍不发BEGIN。T1按[根冻结生命周期](../../specs/022-self-
 
 `moni-payment-sandbox`运行模拟器或接收器；它们保留独立装配。B3另将普通网关连接到同一专用mock API，使用新的APP/worker证明与独立受限worker；两种运行链路分别验收。离线QA使用专用127.0.0.1:55439/moni_test建三个随机schema：应用克隆、mock、receiver，及B0七个无membership的owner/runtime/projector角色；B3离线应用QA另增第八个真实worker LOGIN。mock/receiver各自实际LOGIN只读写自己的schema；它们不能访问应用资金或对方业务表，应用/投影角色也不能进入沙箱schema。离线installer会沿真实人工双审与投影建立非空资金基线，所有专项前后逐字段摘要比较；这不是在线PSP入账。
 
+离线支付 QA 初始化只给 APP 和投影角色授予应用 schema 内 invoker 函数的执行权。仅由触发器调用的 definer 函数继续禁止运行角色直调。B3 再通过 `ProvisionFor` 恢复支付域的精确授权矩阵。
+
 启动先验证私有文件、DSN、数据库/schema/角色OID、精确静态catalog inventory、最小权限、不可变marker/key摘要，再取得独占ownership；失败前不打开listener。运行时fresh Guard失败永久fence并取消服务。模拟器API与QA control分别认证并有独立准入；receiver仅接受固定路径的exact raw HMAC通知。签名密钥、nonce、token、DSN不进入日志或持久安全回执。关闭先取消并排空HTTP、事务与两个回调槽，再释放ownership。
 
 两个回调槽的进程内`ClaimDue + Prepare`预IO阶段由互斥锁串行，避免一个槽提交claim并释放gate后，另一个槽的迟到候选立即占用该事件Prepare gate。外部连接造成的真实gate竞争仍返回`ErrDeliveryDeferred`并保留原lease至到期，不重发同claim或提前释放；互斥锁在HTTP前释放，两个网络槽仍可并发发送。`TestPostgresCallbackRunnerClaimPrepareSerializesSlots`以owner-only fixture触发器确定性阻塞首个Prepare，并以`TryLock`证明互斥在实际Prepare期间未释放，释放后原deferred lease不变；`TestRepositoryDeliveryPGPrepareContentionPreservesLease`继续证明外部竞争不改原租约/attempt或制造IO证据。
@@ -782,6 +796,8 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 新表 APP 仅获必要 SELECT/INSERT，生命周期只有受控状态列 UPDATE；版本、快照、成本组件和撤回历史禁止改删，projection 无新表权限。后台恢复与报表没有模型执行权限。真实供应商、external commercial、生产及配置管理 UI 均不在本片资格范围。
 
+[质量证据锁迁移](../../migrations/current_019_profit_quality_evidence_locks.sql)让两个既有触发器在固定 schema 路径下以迁移所有者权限取得行锁，使受限 APP 能在派发时持共享锁复核证据，撤回则持排他锁；证据表对 APP 仍为不可变授权，撤回和派发的事务顺序沿用原合同。
+
 ### 041-P1 K3-Dynamic 商品与规则行披露
 
 [聚焦合同](../../specs/041-profit-hybrid-platform/p1-k3-dynamic.md)在 P0 表上实现 direct-only、test-only 的 `branded_dynamic` 商品，零新增表、零迁移。发布侧 [`internal/catalog/service_offer_disclosure.go`](../../internal/catalog/service_offer_disclosure.go) 以单一 `k3_dynamic_rules_v1` 闭集校验披露文档与真实路由/政策的一致性（候选 upstream 集合精确相等、恰一 primary、规则行 target 必须是已公布候选、质量下限/结算/缓存/attempt 数与政策表逐值相等、statement 必须含「并非固定」），发布与公开读取共用同一权威，不一致失败关闭。`branded_dynamic` 发布要求无 auto、无降档、≥2 个同档 direct 候选；无降档由结构保证（同档候选+单 attempt），`tier_changed` 恒不出现。
@@ -804,6 +820,8 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 上述实现的专项范围与未验收项必须随 [032 任务](../../specs/032-phase2-text-data-plane/tasks.md) 和 [专项验证记录](../verification/phase2/032-implementation.md) 一起阅读；真实供应商、生产资格和完整 029 最终回归不由局部测试替代。
 
 ### 018 采购单价门禁与成本感知路由
+
+常规路由编辑按活动版本保留熔断、缓存、粘性、质量和发布策略。模型锁及版本对比与发布在同一事务中，同一渠道可编辑不同上游模型的绑定。商品版本由其专用发布流程维护。[管理台维护合同](../../specs/041-profit-hybrid-platform/p2-gateway-onboarding.md#管理台维护)
 
 018 后端与控制台已实现并通过限定本地验收，实际范围见[018 验证记录](../verification/cost-aware-routing.md)。不可变路由策略新增 `cost_mode=manual|cost_first` 与 `unknown_cost_policy=allow|deny`；完整路由发布仍受模型 revision CAS 保护，每个 binding 可设置输入/输出两维 `max_*_cost_rate`。上限 `null` 表示该维不限，`"0"` 要求该维已知免费；API 费率采用十进制字符串，内部为 CNY 微元/百万计费 token。`cost_first` 必须拒绝未知成本；manual/allow 无上限保留旧行为。启用成本管控后，缺报价、缺任一维或 basis unknown 均被拒绝，不会把未知按零参与比较。
 
@@ -1311,6 +1329,8 @@ flowchart LR
 正常 worker 每 10 秒检查实例保护；非恢复模式下以5秒限时处理最多100个客户恢复任务，再独立以5秒限时处理最多100个采购遗留attempt，随后以独立角色、5 秒限时最多 50 批 × 200 条消费投影 outbox。worker 只推进持久事实和幂等财务状态。恢复模式提供业务只读与恢复授权接口，禁止派发、探测和后台资金恢复；重新开放付费流量须完成双人恢复授权并重启。离线投影重建切换 active projection，不改账本。[进程 worker](../../cmd/moni-aigate/main.go)、[恢复闸门](../../internal/operations/recovery.go)、[报表重建](../../internal/billing/rebuild.go)。
 
 备份需要数据库与解密/认证材料共同保护；只有数据库备份无法恢复上游凭据及 Key 校验。故障恢复依赖持久 evidence、唯一结算与补偿，不重发模型请求。[备份恢复手册](../runbooks/backup-restore.md)、[故障注入记录](../verification/mvp-failure-recovery.md)、[014 正常进程排空](../verification/mvp-release-qualification.md)。容器运行、真实网络分区和异地灾备仍需独立环境验收。
+
+离线恢复省略源环境的数据库授权。恢复事务收回质量证据触发器函数的默认 PUBLIC 执行权，并锁存恢复闸门。应用和投影权限在恢复后由角色 provision 重建。[恢复脚本](../../scripts/restore.sh)、[演练](../../scripts/backup-restore-drill.go)。
 
 <!-- architecture:status -->
 ## 后续实施的依赖与并行边界

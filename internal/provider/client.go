@@ -148,6 +148,7 @@ func (c *Client) Do(ctx context.Context, endpoint Endpoint, request *Request) (*
 		r.model = request.profile.Model
 	}
 	r.tracker.semantics = request.profile.UsageSemantics
+	r.tracker.allowRedundantCompletionText = request.gatewayOnboarding
 	r.idle = time.AfterFunc(c.options.IdleTimeout, func() { r.timeout("upstream_idle_timeout") })
 	if request.stream {
 		r.first = time.AfterFunc(c.options.FirstEventTimeout, func() { r.timeout("upstream_first_event_timeout") })

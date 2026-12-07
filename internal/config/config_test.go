@@ -79,6 +79,29 @@ func TestProviderTimeoutConfigurationIsValidatedAndApplied(t *testing.T) {
 	}
 }
 
+func TestGatewayOnboardingProbeOptIn(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://fixture/unused")
+	t.Setenv("MASTER_KEYS_JSON", "")
+	t.Setenv("MASTER_KEY_ID", "fixture")
+	t.Setenv("MASTER_KEY", base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))))
+	t.Setenv("AUTH_SECRET", base64.StdEncoding.EncodeToString([]byte(strings.Repeat("p", 32))))
+
+	t.Setenv("GATEWAY_ONBOARDING_PROBE_ENABLED", "")
+	defaults, err := Load()
+	if err != nil || defaults.GatewayOnboardingProbeEnabled {
+		t.Fatalf("probe must default off: enabled=%v err=%v", defaults.GatewayOnboardingProbeEnabled, err)
+	}
+	t.Setenv("GATEWAY_ONBOARDING_PROBE_ENABLED", "true")
+	enabled, err := Load()
+	if err != nil || !enabled.GatewayOnboardingProbeEnabled {
+		t.Fatalf("probe opt-in failed: enabled=%v err=%v", enabled.GatewayOnboardingProbeEnabled, err)
+	}
+	t.Setenv("GATEWAY_ONBOARDING_PROBE_ENABLED", "enabled")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "GATEWAY_ONBOARDING_PROBE_ENABLED") {
+		t.Fatalf("probe opt-in accepted non-boolean: %v", err)
+	}
+}
+
 func TestMediaProviderSafetyConfiguration(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://fixture/unused")
 	t.Setenv("MASTER_KEYS_JSON", "")

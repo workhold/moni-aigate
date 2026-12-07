@@ -163,6 +163,10 @@ PR-D 已实现最多两个 worker 的 14 片调度、双活动 cluster 的同名
 
 贡献毛利继续使用 034.5 reporting：消费退款按原边净额冲减，退款币再消费不重复确认现金，inner 成本进入原采购读模型；contract provisional/as-of、invoice 账单确认、原币和 FX 快照折算分别标识。该能力不表示真实供应商、生产或净利润验收。
 
+### 4.14 041-P2 上游网关接入首片
+
+041-P2 的[上游网关接入首片](../../specs/041-profit-hybrid-platform/p2-gateway-onboarding.md)按渠道版本保存 New API 和通用 OpenAI-compatible 网关。平台管理端串起连接、只读目录发现与隔离试调。网关试调产出独立证据，客户路由和商业发布继续走目录与发布门禁。
+
 ## 5. 技术选型与理由
 
 | 层 | 推荐选型 | 原因 / 约束 |

@@ -245,8 +245,15 @@ func TestReleaseEvidenceDatabaseGuardAndReadPagination(t *testing.T) {
 }
 
 func TestReleaseEvidenceExternalCommercialUnsupported(t *testing.T) {
+	for _, kind := range []string{"new_api", "openai_compatible_gateway"} {
+		t.Run(kind, func(t *testing.T) { assertExternalCommercialUnsupported(t, kind) })
+	}
+}
+
+func assertExternalCommercialUnsupported(t *testing.T, kind string) {
+	t.Helper()
 	f := credentialPoolDB(t, true)
-	external, err := f.store.SaveChannel(f.ctx, "pool-admin", "", catalog.ChannelInput{Name: "external-release", BaseURL: "https://example.com/v1", Secret: "external-release-secret", ChannelKind: "new_api"})
+	external, err := f.store.SaveChannel(f.ctx, "pool-admin", "", catalog.ChannelInput{Name: "external-release", BaseURL: "https://example.com/v1", Secret: "external-release-secret", ChannelKind: kind})
 	if err != nil {
 		t.Fatal(err)
 	}

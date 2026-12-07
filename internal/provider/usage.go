@@ -7,13 +7,18 @@ import (
 )
 
 type usageTracker struct {
-	value     Usage
-	seen      bool
-	complete  bool
-	semantics string
+	value                        Usage
+	seen                         bool
+	complete                     bool
+	semantics                    string
+	allowRedundantCompletionText bool
 }
 
 func parseUsage(raw []byte) (Usage, bool) {
+	return parseChatUsage(raw, false)
+}
+
+func parseChatUsage(raw []byte, allowRedundantCompletionText bool) (Usage, bool) {
 	u := Usage{Status: UsageMissing}
 	if len(raw) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 		return u, false
@@ -88,6 +93,13 @@ func parseUsage(raw []byte) (Usage, bool) {
 					cachedDetailPresent = true
 					cachedDetail = n
 				}
+			} else if allowRedundantCompletionText && key == "completion_tokens_details" && k == "text_tokens" {
+				text, textOK := integer(raw)
+				reasoning, reasoningOK := integer(details["reasoning_tokens"])
+				if !op || !textOK || !reasoningOK || text < 0 || reasoning < 0 || text > o || reasoning != o-text {
+					u.Status = UsageConflicting
+					return u, false
+				}
 			} else { // A nonzero unfamiliar dimension may carry a separate charge.
 				n, ok := integer(raw)
 				if !ok || n != 0 {
@@ -143,7 +155,7 @@ func knownChatUsageKey(k string) bool {
 }
 
 func (t *usageTracker) observe(raw []byte) Usage {
-	u, complete := parseUsage(raw)
+	u, complete := parseChatUsage(raw, t.allowRedundantCompletionText)
 	if u.Status == UsageMissing {
 		if t.seen {
 			return t.value

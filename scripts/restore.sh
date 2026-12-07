@@ -26,6 +26,19 @@ if [ "$relations" != 0 ]; then echo 'Recovery target must be a new empty databas
 "${PG_BINDIR:+${PG_BINDIR}/}pg_restore" --exit-on-error --no-owner --no-acl --file="$LOCK_WORKDIR/restore.sql" "$backup_dir/database.dump"
 cat >> "$LOCK_WORKDIR/restore.sql" <<'SQL'
 SET search_path TO public;
+-- The dump omits ACLs. Reinstate the trigger-only functions' PUBLIC
+-- revocations before the restored database becomes visible.
+DO $restore_acl$
+DECLARE
+    guard_name text;
+BEGIN
+    FOREACH guard_name IN ARRAY ARRAY['profit_offer_dispatch_guard', 'quality_evidence_withdrawal_guard'] LOOP
+        IF pg_catalog.to_regprocedure(pg_catalog.format('public.%I()',guard_name)) IS NOT NULL THEN
+            EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.%I() FROM PUBLIC',guard_name);
+        END IF;
+    END LOOP;
+END
+$restore_acl$;
 WITH latched AS (
  UPDATE recovery_gate SET required=true,epoch=epoch+1,proposal_id=NULL,requester=NULL,approver=NULL,
  evidence_ref=NULL,reason=NULL,proposed_at=NULL,approved_at=NULL,latched_at=clock_timestamp()

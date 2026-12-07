@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -131,6 +132,13 @@ func TestPostgresWalletOpeningUnknownCommitDoesNotPublishOrRepeat(t *testing.T) 
 	var originals, receipts int
 	if err = f.pool.QueryRow(f.ctx, `SELECT (SELECT count(*) FROM wallet_openings WHERE external_ref=$1),(SELECT count(*) FROM funding_receipts WHERE tenant_id=$2 AND source_kind='wallet_opening')`, in.ExternalRef, f.tenant).Scan(&originals, &receipts); err != nil || originals != 1 || receipts != 1 {
 		t.Fatal(originals, receipts, err)
+	}
+	// The client has observed the connection loss, but PostgreSQL may still
+	// be closing the original session that holds the service lock.
+	wait, cancel := context.WithTimeout(f.ctx, 5*time.Second)
+	defer cancel()
+	if _, err = f.pool.Exec(wait, `SELECT pg_advisory_xact_lock(782193402)`); err != nil {
+		t.Fatalf("wait for the original backend to release the service lock: %v", err)
 	}
 	// Explicit inspection of the original intent retrieves the committed
 	// receipt; the command never starts a second opening automatically.

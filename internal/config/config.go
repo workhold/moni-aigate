@@ -34,6 +34,8 @@ type Config struct {
 	ProviderTimeouts          provider.TimeoutConfig
 	MediaProviderProfile      string
 	MediaDeterministicMock    bool
+
+	GatewayOnboardingProbeEnabled bool
 }
 
 const (
@@ -78,6 +80,10 @@ func Load() (Config, error) {
 	c.OperationsAlertsEnabled, err = strconv.ParseBool(env("OPERATIONS_ALERTS_ENABLED", "false"))
 	if err != nil {
 		return c, errors.New("OPERATIONS_ALERTS_ENABLED must be a boolean")
+	}
+	c.GatewayOnboardingProbeEnabled, err = strconv.ParseBool(env("GATEWAY_ONBOARDING_PROBE_ENABLED", "false"))
+	if err != nil {
+		return c, errors.New("GATEWAY_ONBOARDING_PROBE_ENABLED must be a boolean")
 	}
 	c.MFAEnforcePlatform, err = strconv.ParseBool(env("MFA_ENFORCE_PLATFORM", "false"))
 	if err != nil {

@@ -229,6 +229,22 @@ func TestK3DynamicDisclosureValidatesAgainstRoute(t *testing.T) {
 	}
 }
 
+func TestRouteEditorRejectsActiveServiceOffer(t *testing.T) {
+	fixture := k3DB(t)
+	revision, _, err := fixture.publish(t, nil, routing.DynamicPolicy{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bindings := []catalog.BindingInput{{ChannelID: fixture.chA, UpstreamModel: k3UpstreamA, Weight: 2, MaxInflight: 4}}
+	if _, err = catalog.New(fixture.pool, nil).EditRouteBindings(fixture.ctx, fixture.admin, fixture.model, revision, bindings, routing.DefaultCostPolicy()); !errors.Is(err, catalog.ErrRouteEditManaged) {
+		t.Fatalf("active service offer was not rejected: %v", err)
+	}
+	var active, latest int64
+	if err = fixture.pool.QueryRow(fixture.ctx, `SELECT m.active_revision,(SELECT max(p.revision) FROM route_policy_versions p WHERE p.model_id=m.id) FROM models m WHERE m.id=$1`, fixture.model).Scan(&active, &latest); err != nil || active != revision || latest != revision {
+		t.Fatalf("rejected edit changed routing: active=%d latest=%d err=%v", active, latest, err)
+	}
+}
+
 func TestK3DynamicPublishRejectsDisclosureMismatch(t *testing.T) {
 	cases := []struct {
 		name   string

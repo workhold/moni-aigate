@@ -44,6 +44,7 @@ type operatorSettingScanner interface {
 func scanWalletOperatorSetting(row operatorSettingScanner) (WalletOperatorSetting, error) {
 	var setting WalletOperatorSetting
 	err := row.Scan(&setting.OperationID, &setting.Version, &setting.SingleOperator, &setting.Actor, &setting.Reason, &setting.CreatedAt)
+	setting.CreatedAt = setting.CreatedAt.UTC()
 	return setting, err
 }
 

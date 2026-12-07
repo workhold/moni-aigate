@@ -2,7 +2,7 @@ import { ApiError, request } from './api.ts'
 import { unknownCostWriteResult } from './cost-aware-routing.ts'
 
 export interface RouteRevisionBinding {
-  channel_id: string; channel_name: string; channel_kind: 'direct' | 'new_api' | 'sub2api'; integration_mode: 'external_relay' | 'embedded_adapter' | 'migrated_capability'
+  channel_id: string; channel_name: string; channel_kind: 'direct' | 'new_api' | 'sub2api' | 'openai_compatible_gateway'; integration_mode: 'external_relay' | 'embedded_adapter' | 'migrated_capability'
   channel_version_id: string; upstream_model: string; priority: number; weight: number; max_inflight: number
 }
 export interface RouteRevision {
@@ -47,7 +47,7 @@ function timestamp(value: unknown): string {
 function parseBinding(value: unknown): RouteRevisionBinding {
   const keys = ['channel_id', 'channel_name', 'channel_kind', 'integration_mode', 'channel_version_id', 'upstream_model', 'priority', 'weight', 'max_inflight']
   const raw = object(value, keys)
-  if (!['direct', 'new_api', 'sub2api'].includes(String(raw.channel_kind)) || !['external_relay', 'embedded_adapter', 'migrated_capability'].includes(String(raw.integration_mode))) throw invalid()
+  if (!['direct', 'new_api', 'sub2api', 'openai_compatible_gateway'].includes(String(raw.channel_kind)) || !['external_relay', 'embedded_adapter', 'migrated_capability'].includes(String(raw.integration_mode))) throw invalid()
   return { channel_id: id(raw.channel_id), channel_name: storedText(raw.channel_name, 200), channel_kind: raw.channel_kind as RouteRevisionBinding['channel_kind'], integration_mode: raw.integration_mode as RouteRevisionBinding['integration_mode'], channel_version_id: id(raw.channel_version_id), upstream_model: storedText(raw.upstream_model), priority: integer(raw.priority, -2147483648, 2147483647), weight: integer(raw.weight, 1, 1000000), max_inflight: integer(raw.max_inflight, 1, 1000) }
 }
 export function parseRouteRevision(value: unknown): RouteRevision {

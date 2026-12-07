@@ -468,6 +468,8 @@ sequenceDiagram
 
 公共错误响应是第三个独立出口，不能以“关闭日志/正文trace”代替：只输出本地错误码、通用消息、受控param和request_id；不透传供应商error body、URL、stack、headers或原始exception/status描述。上游headers不批量复制，响应仅允许本地Content-Type/Cache-Control/X-Request-ID及验证过的Retry-After等契约字段；Set-Cookie/Location/认证头/任意供应商调试头均不透传。客户端headers同样按名单构造，客户Key、Cookie、tenant header与内部运营凭据不能送往供应商。
 
+上游网关接入试调按[041-P2 子规格](../../specs/041-profit-hybrid-platform/p2-gateway-onboarding.md)执行。完成的 OpenAI 模型发现固定渠道版本、凭据和候选模型；同一发现和模型先以独立事务记探测意图，再最多派发一次，终态追加存放。重提只读原探测；没有终态时显示待核对。试调只返回终态和最终用量状态等诊断元数据，不参与客户账务或运行时路由健康。
+
 ### 9.2 第三阶段文本动态路由的历史合同缺口（已由 033 关闭）
 
 **2026-11-23 状态校正**：033 已冻结、实施并合入；物理模型、逐候选抽签/统计、完整无候选失败池和只读回放均已进入当前代码。以下清单仅保留原始设计动机，不再作为待实施事项；041 的场景质量和现金利润另见 §4.11。
@@ -759,6 +761,8 @@ Key桶不TTL驱逐；新Key超状态容量503，已记录Key继续。重启满�
 运行侧保留原锁序，Reserve读取当前预算/范围；RecordAttempt在已有锁之后单独复查Key范围/地域/到期，不能在共用收尾锁helper拒绝新策略。PrepareDispatch取得最后锁后使用新数据库时钟校验到期与deadline，sending提交后在途和资金收尾继续。三种编辑器独立CAS/unknown与版本合并，金额用精确字符串、日期保留原微秒，禁止自动重放未知写。完整合同见[017规格](../../specs/017-key-configuration/spec.md)。
 
 ## 25. 018 采购单价门禁、精确比价与报价同步
+
+控制台常规路由编辑通过 `preserve_existing_policy` 请求服务端按活动版本保留高级参数和现有绑定的元数据。路由切换仍由同一事务核对 `expected_revision`。同一渠道可配置不同上游模型；带商品合同的版本走商品发布流程。[041 管理台维护](../../specs/041-profit-hybrid-platform/p2-gateway-onboarding.md#管理台维护)
 
 2026-11-01实施合同，018实现完成并通过限定本地验收，状态及证据见[018清单](../../specs/018-cost-aware-routing/acceptance.md)与[执行记录](../verification/cost-aware-routing.md)。013迁移追加`route_policy_versions.cost_mode/unknown_cost_policy`和binding两维nullable BIGINT上限；旧版本默认manual/allow。完整路由版本CAS发布，策略和binding上限共同不可变，不新增可漂移的mutable策略。HTTP输入/输出单价上限与成本费率均为规范int64字符串或null，前端CNY转换使用字符串/BigInt。
 

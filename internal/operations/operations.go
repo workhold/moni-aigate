@@ -92,6 +92,16 @@ func ProvisionFor(ctx context.Context, p *pgxpool.Pool, schema, appRole, project
 			return e
 		}
 	}
+	var gatewayOnboarding bool
+	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='gateway_onboarding_probes')`, schema).Scan(&gatewayOnboarding); e != nil {
+		return e
+	}
+	if gatewayOnboarding {
+		probeTables := table("gateway_onboarding_probes") + "," + table("gateway_onboarding_probe_results")
+		if _, e = tx.Exec(ctx, fmt.Sprintf("REVOKE UPDATE,DELETE ON %s FROM %s; REVOKE ALL ON %s FROM %s,PUBLIC;", probeTables, qa, probeTables, qp)); e != nil {
+			return e
+		}
+	}
 	// Customer money changes only the balance, never account ownership or kind.
 	// The current payment/wallet ACL pass below also clears any old column grants.
 	_, e = tx.Exec(ctx, fmt.Sprintf(`REVOKE UPDATE,DELETE ON %s FROM %s;

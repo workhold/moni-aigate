@@ -10,17 +10,30 @@ import (
 )
 
 type Request struct {
-	Model           string
-	Stream          bool
-	IncludeUsage    bool
-	MaxOutputTokens int64
-	InputUpperBound int64
-	ProfileVersion  string
-	profile         Profile
-	fields          map[string]json.RawMessage
-	stream          bool
-	output          int64
-	retrieval       retrievalExpectation
+	Model             string
+	Stream            bool
+	IncludeUsage      bool
+	MaxOutputTokens   int64
+	InputUpperBound   int64
+	ProfileVersion    string
+	profile           Profile
+	fields            map[string]json.RawMessage
+	stream            bool
+	output            int64
+	retrieval         retrievalExpectation
+	gatewayOnboarding bool
+}
+
+func ParseGatewayOnboardingChat(raw []byte, profile Profile) (*Request, error) {
+	request, err := ParseChat(raw, profile)
+	if err != nil {
+		return nil, err
+	}
+	if !request.Stream || !request.IncludeUsage {
+		return nil, badRequest()
+	}
+	request.gatewayOnboarding = true
+	return request, nil
 }
 
 // ParseChat rejects unknown or ambiguous fields before any network or finance work.

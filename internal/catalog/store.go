@@ -150,11 +150,12 @@ type ChannelInput struct {
 	Enabled      *bool    `json:"enabled"`
 }
 
-// validChannelKind is the closed 035 channel topology set. An external
-// gateway channel is executed through the shared OpenAI-compatible relay
-// contract; a direct channel is aigate's own provider adapter.
 func validChannelKind(kind string) bool {
-	return kind == "" || kind == "direct" || kind == "new_api" || kind == "sub2api"
+	return kind == "" || kind == "direct" || isExternalGatewayKind(kind)
+}
+
+func isExternalGatewayKind(kind string) bool {
+	return kind == "new_api" || kind == "sub2api" || kind == "openai_compatible_gateway"
 }
 
 // integrationModeForKind derives the initial integration mode. Downstream
@@ -162,7 +163,7 @@ func validChannelKind(kind string) bool {
 // migration is a separate audited route-revision switch, never a silent
 // reinterpretation of an existing version.
 func integrationModeForKind(kind string) string {
-	if kind == "new_api" || kind == "sub2api" {
+	if isExternalGatewayKind(kind) {
 		return "external_relay"
 	}
 	return "embedded_adapter"
@@ -173,6 +174,16 @@ func validURL(raw string) bool {
 	return e == nil && u.Host != "" && u.User == nil && u.RawQuery == "" && u.Fragment == "" && (u.Scheme == "https" || u.Scheme == "http") && !strings.ContainsAny(raw, "\r\n")
 }
 func (s *Store) SaveChannel(ctx context.Context, actor, id string, in ChannelInput) (string, error) {
+	return s.saveChannel(ctx, actor, id, in, nil)
+}
+
+func (s *Store) SaveChannelWithVersion(ctx context.Context, actor, id string, in ChannelInput) (string, string, error) {
+	var version string
+	savedID, err := s.saveChannel(ctx, actor, id, in, &version)
+	return savedID, version, err
+}
+
+func (s *Store) saveChannel(ctx context.Context, actor, id string, in ChannelInput, savedVersion *string) (string, error) {
 	if in.Provider != "" && in.Provider != "openai" {
 		return "", ErrInvalid
 	}
@@ -306,22 +317,29 @@ func (s *Store) SaveChannel(ctx context.Context, actor, id string, in ChannelInp
 	if e = audit(ctx, tx, actor, "channel.version", id); e != nil {
 		return "", e
 	}
-	return id, tx.Commit(ctx)
+	if e = tx.Commit(ctx); e != nil {
+		return "", e
+	}
+	if savedVersion != nil {
+		*savedVersion = version
+	}
+	return id, nil
 }
 
 type BindingInput struct {
-	ChannelID         string                      `json:"channel_id"`
-	PhysicalModelID   string                      `json:"physical_model_id,omitempty"`
-	Capability        *routing.PhysicalCapability `json:"capability,omitempty"`
-	ExposeToCustomer  *bool                       `json:"expose_to_customer,omitempty"`
-	UpstreamModel     string                      `json:"upstream_model"`
-	Priority          int                         `json:"priority"`
-	Weight            int                         `json:"weight"`
-	MaxInflight       int                         `json:"max_inflight"`
-	MaxInputCostRate  *string                     `json:"max_input_cost_rate"`
-	MaxOutputCostRate *string                     `json:"max_output_cost_rate"`
-	ReleaseEvidenceID string                      `json:"release_evidence_id,omitempty"`
-	QualityEvidenceID string                      `json:"quality_evidence_id,omitempty"`
+	ChannelID                string                      `json:"channel_id"`
+	ExpectedChannelVersionID string                      `json:"expected_channel_version_id,omitempty"`
+	PhysicalModelID          string                      `json:"physical_model_id,omitempty"`
+	Capability               *routing.PhysicalCapability `json:"capability,omitempty"`
+	ExposeToCustomer         *bool                       `json:"expose_to_customer,omitempty"`
+	UpstreamModel            string                      `json:"upstream_model"`
+	Priority                 int                         `json:"priority"`
+	Weight                   int                         `json:"weight"`
+	MaxInflight              int                         `json:"max_inflight"`
+	MaxInputCostRate         *string                     `json:"max_input_cost_rate"`
+	MaxOutputCostRate        *string                     `json:"max_output_cost_rate"`
+	ReleaseEvidenceID        string                      `json:"release_evidence_id,omitempty"`
+	QualityEvidenceID        string                      `json:"quality_evidence_id,omitempty"`
 }
 
 func (s *Store) Publish(ctx context.Context, actor, model string, expected int64, bindings []BindingInput) (int64, error) {
@@ -361,10 +379,10 @@ func (s *Store) PublishDynamicWithDataPlanePolicy(ctx context.Context, actor, mo
 }
 
 func (s *Store) publishDynamic(ctx context.Context, actor, model string, expected int64, bindings []BindingInput, policy routing.DynamicPolicy, releaseIntent string, breaker routing.BreakerConfig, cacheTTL int) (int64, error) {
-	return s.publishDynamicOffer(ctx, actor, model, expected, bindings, policy, releaseIntent, breaker, cacheTTL, nil)
+	return s.publishDynamicOffer(ctx, actor, model, expected, bindings, policy, releaseIntent, breaker, cacheTTL, nil, false)
 }
 
-func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, expected int64, bindings []BindingInput, policy routing.DynamicPolicy, releaseIntent string, breaker routing.BreakerConfig, cacheTTL int, offer *ServiceOfferInput) (int64, error) {
+func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, expected int64, bindings []BindingInput, policy routing.DynamicPolicy, releaseIntent string, breaker routing.BreakerConfig, cacheTTL int, offer *ServiceOfferInput, preserveExisting bool) (int64, error) {
 	if releaseIntent != ReleaseTestOnly && releaseIntent != ReleaseCommercial {
 		return 0, ErrInvalid
 	}
@@ -387,7 +405,7 @@ func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, ex
 		}
 	}
 	sort.Slice(bindings, func(i, j int) bool { return bindings[i].ChannelID < bindings[j].ChannelID })
-	seen := map[string]bool{}
+	seen := map[routeBindingIdentity]bool{}
 	bindingIDs := []string{}
 	qualityTier := ""
 	tx, e := s.Pool.Begin(ctx)
@@ -406,7 +424,23 @@ func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, ex
 		return 0, ErrInvalid
 	}
 	if expected != revision {
+		if preserveExisting {
+			return 0, ErrRouteEditRevisionChanged
+		}
+		for _, binding := range bindings {
+			if binding.ExpectedChannelVersionID != "" {
+				return 0, ErrRouteEditRevisionChanged
+			}
+		}
 		return 0, ErrConflict
+	}
+	var previous routeEditSnapshot
+	if preserveExisting {
+		previous, e = routeEditBase(ctx, tx, model, revision, profileVersion, policy.CostPolicy)
+		if e != nil {
+			return 0, e
+		}
+		policy, releaseIntent, breaker, cacheTTL = previous.policy, previous.releaseIntent, previous.breaker, previous.cacheTTL
 	}
 	// Activation may legitimately point at an older revision. Allocate from
 	// immutable history while holding the model lock, never from that pointer.
@@ -415,10 +449,15 @@ func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, ex
 		return 0, e
 	}
 	policyID := uuid.NewString()
-	scoringJSON, _ := json.Marshal(policy.Scoring)
+	var scoringJSON any
 	var stickiness any
-	if policy.Stickiness != nil {
-		stickiness, _ = json.Marshal(policy.Stickiness)
+	if preserveExisting {
+		scoringJSON, stickiness = previous.scoringJSON, previous.stickinessJSON
+	} else {
+		scoringJSON, _ = json.Marshal(policy.Scoring)
+		if policy.Stickiness != nil {
+			stickiness, _ = json.Marshal(policy.Stickiness)
+		}
 	}
 	var qualityFloor any
 	if policy.QualityFloor != "" {
@@ -436,6 +475,25 @@ func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, ex
 		return 0, e
 	}
 	for _, b := range bindings {
+		if b.ExpectedChannelVersionID != "" && !canonicalPublicUUID(b.ExpectedChannelVersionID) {
+			return 0, ErrInvalid
+		}
+		identity := routeBindingIdentity{channel: b.ChannelID, upstream: b.UpstreamModel}
+		if seen[identity] || b.Weight <= 0 || b.Weight > 1_000_000 || b.MaxInflight <= 0 || b.MaxInflight > 1000 || b.UpstreamModel == "" {
+			return 0, ErrInvalid
+		}
+		seen[identity] = true
+		existing, retained := previous.bindings[identity]
+		if preserveExisting {
+			if b.PhysicalModelID != "" || b.Capability != nil || b.ExposeToCustomer != nil || b.ReleaseEvidenceID != "" || b.QualityEvidenceID != "" || (b.MaxInputCostRate == nil) != (b.MaxOutputCostRate == nil) {
+				return 0, ErrInvalid
+			}
+			if retained {
+				b.PhysicalModelID, b.ReleaseEvidenceID = existing.physicalID, existing.releaseEvidenceID
+			} else if releaseIntent == ReleaseCommercial {
+				return 0, ErrRouteEditQualification
+			}
+		}
 		maxInput, err := parseCostRate(b.MaxInputCostRate)
 		if err != nil {
 			return 0, err
@@ -446,6 +504,9 @@ func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, ex
 		}
 		physicalID, capability, err := ensurePhysicalModel(ctx, tx, model, profile, b)
 		if err != nil {
+			if retained && errors.Is(err, ErrInvalid) {
+				return 0, ErrRouteEditUnsupported
+			}
 			return 0, err
 		}
 		if !policy.Scoring.Auto {
@@ -455,14 +516,9 @@ func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, ex
 				return 0, ErrInvalid
 			}
 		}
-		key := b.ChannelID + "\x00" + physicalID
-		if seen[key] || b.Weight <= 0 || b.Weight > 1_000_000 || b.MaxInflight <= 0 || b.MaxInflight > 1000 || b.UpstreamModel == "" {
-			return 0, ErrInvalid
-		}
 		if profile.ProtocolName() == provider.ProtocolGemini && !provider.ValidGeminiModel(b.UpstreamModel) {
 			return 0, ErrInvalid
 		}
-		seen[key] = true
 		if offer == nil && b.QualityEvidenceID != "" || offer != nil && b.QualityEvidenceID == "" {
 			return 0, ErrInvalid
 		}
@@ -470,6 +526,17 @@ func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, ex
 		var enabled, quarantined bool
 		if e = tx.QueryRow(ctx, "SELECT c.current_version,c.enabled,c.quarantined,v.channel_kind FROM channels c JOIN channel_versions v ON v.id=c.current_version AND v.channel_id=c.id WHERE c.id=$1 FOR SHARE OF c", b.ChannelID).Scan(&ver, &enabled, &quarantined, &channelKind); e != nil {
 			return 0, e
+		}
+		if b.ExpectedChannelVersionID != "" && b.ExpectedChannelVersionID != ver {
+			return 0, ErrRouteEditChannelChanged
+		}
+		if retained && existing.channelVersionID != ver {
+			if releaseIntent == ReleaseCommercial {
+				return 0, ErrRouteEditQualification
+			}
+			if b.ExpectedChannelVersionID == "" {
+				return 0, ErrRouteEditChannelChanged
+			}
 		}
 		if offer != nil && channelKind != "direct" {
 			return 0, ErrInvalid

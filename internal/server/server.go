@@ -203,6 +203,8 @@ func (s *Server) Engine() *gin.Engine {
 	p.PUT("/channels/:id/credential-pool", s.updateCredentialPool)
 	p.DELETE("/channels/:id/credentials/:credentialID", s.revokeCredential)
 	p.POST("/channels/:id/probe", s.probe)
+	p.GET("/channels/:id/onboarding-probe", s.readGatewayOnboardingProbe)
+	p.POST("/channels/:id/onboarding-probe", s.gatewayOnboardingProbe)
 	p.POST("/channels/:id/discover-models", s.discoverModels)
 	p.GET("/channels/:id/model-discoveries", s.modelDiscoveries)
 	p.GET("/channels/:id/model-discoveries/:discoveryID", s.modelDiscovery)

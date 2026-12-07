@@ -11,18 +11,19 @@ import (
 )
 
 type RoutePublishInput struct {
-	Expected         int64                     `json:"expected_revision"`
-	Bindings         []BindingInput            `json:"bindings"`
-	CostPolicy       *routing.CostPolicy       `json:"cost_policy"`
-	ReleaseIntent    string                    `json:"release_intent,omitempty"`
-	Scoring          routing.ScoringPolicy     `json:"scoring"`
-	QualityFloor     string                    `json:"quality_floor,omitempty"`
-	MinMarginRate    *int64                    `json:"min_margin_rate,omitempty"`
-	Stickiness       *routing.StickinessPolicy `json:"stickiness,omitempty"`
-	FailureThreshold *int                      `json:"failure_threshold,omitempty"`
-	OpenMS           *int                      `json:"open_ms,omitempty"`
-	HalfOpenTokens   *int                      `json:"half_open_tokens,omitempty"`
-	CacheTTLSeconds  *int                      `json:"cache_ttl_seconds,omitempty"`
+	Expected               int64                     `json:"expected_revision"`
+	Bindings               []BindingInput            `json:"bindings"`
+	CostPolicy             *routing.CostPolicy       `json:"cost_policy"`
+	PreserveExistingPolicy bool                      `json:"preserve_existing_policy,omitempty"`
+	ReleaseIntent          string                    `json:"release_intent,omitempty"`
+	Scoring                routing.ScoringPolicy     `json:"scoring"`
+	QualityFloor           string                    `json:"quality_floor,omitempty"`
+	MinMarginRate          *int64                    `json:"min_margin_rate,omitempty"`
+	Stickiness             *routing.StickinessPolicy `json:"stickiness,omitempty"`
+	FailureThreshold       *int                      `json:"failure_threshold,omitempty"`
+	OpenMS                 *int                      `json:"open_ms,omitempty"`
+	HalfOpenTokens         *int                      `json:"half_open_tokens,omitempty"`
+	CacheTTLSeconds        *int                      `json:"cache_ttl_seconds,omitempty"`
 }
 
 func (in RoutePublishInput) DynamicPolicy() routing.DynamicPolicy {
@@ -44,7 +45,7 @@ func (in *RoutePublishInput) UnmarshalJSON(data []byte) error {
 	if raw, exists := fields["cost_policy"]; exists && bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 		return ErrInvalid
 	}
-	for _, name := range []string{"failure_threshold", "open_ms", "half_open_tokens", "cache_ttl_seconds"} {
+	for _, name := range []string{"failure_threshold", "open_ms", "half_open_tokens", "cache_ttl_seconds", "preserve_existing_policy"} {
 		if raw, exists := fields[name]; exists && bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 			return ErrInvalid
 		}
@@ -54,6 +55,16 @@ func (in *RoutePublishInput) UnmarshalJSON(data []byte) error {
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&value) != nil || decoder.Decode(new(any)) != io.EOF {
 		return ErrInvalid
+	}
+	if value.PreserveExistingPolicy {
+		if value.Expected <= 0 || value.CostPolicy == nil {
+			return ErrInvalid
+		}
+		for _, name := range []string{"release_intent", "scoring", "quality_floor", "min_margin_rate", "stickiness", "failure_threshold", "open_ms", "half_open_tokens", "cache_ttl_seconds"} {
+			if _, present := fields[name]; present {
+				return ErrInvalid
+			}
+		}
 	}
 	if value.CostPolicy != nil && routing.ValidateCostPolicy(*value.CostPolicy) != nil || RoutePublishInput(value).DynamicPolicy().Validate() != nil {
 		return ErrInvalid
