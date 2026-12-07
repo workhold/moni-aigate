@@ -9429,3 +9429,17 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `internal/billing/wallet_opening_integration_test.go`
 
 </details>
+
+## 2026-12-07T12:57:56Z · d98075ab24ba
+
+备份省略源环境授权；在恢复事务中重建质量证据触发器函数的 PUBLIC 撤权，并在真实 PostgreSQL 演练中于角色配置前核验。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2693 个源文件；本次 3 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/runbooks/backup-restore.md`
+- modified `scripts/backup-restore-drill.go`
+- modified `scripts/restore.sh`
+
+</details>

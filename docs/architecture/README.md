@@ -1328,6 +1328,8 @@ flowchart LR
 
 备份需要数据库与解密/认证材料共同保护；只有数据库备份无法恢复上游凭据及 Key 校验。故障恢复依赖持久 evidence、唯一结算与补偿，不重发模型请求。[备份恢复手册](../runbooks/backup-restore.md)、[故障注入记录](../verification/mvp-failure-recovery.md)、[014 正常进程排空](../verification/mvp-release-qualification.md)。容器运行、真实网络分区和异地灾备仍需独立环境验收。
 
+离线恢复省略源环境的数据库授权。恢复事务收回质量证据触发器函数的默认 PUBLIC 执行权，并锁存恢复闸门。应用和投影权限在恢复后由角色 provision 重建。[恢复脚本](../../scripts/restore.sh)、[演练](../../scripts/backup-restore-drill.go)。
+
 <!-- architecture:status -->
 ## 后续实施的依赖与并行边界
 

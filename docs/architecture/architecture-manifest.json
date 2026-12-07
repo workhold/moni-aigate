@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-07T12:06:25Z",
-  "review_reason": "钱包提交回包丢失测试等待原会话释放 PostgreSQL 服务锁后再取回原回执，生产流程和数据合同无变化。",
-  "snapshot_sha256": "2abfd79c8efa641913df2615ecbdd32e66001349d9d02336511366c651bca946",
-  "architecture_sha256": "aef916bc09e1fd6612f09275b19014e8b00034a4fa38c9c02b9d08ccf2fbcd6e",
-  "history_sha256": "a12712becb720b1855d683b02057f88b9fa760ecda53e5a8d1d5a49d7215c445",
+  "reviewed_at": "2026-12-07T12:57:56Z",
+  "review_reason": "备份省略源环境授权；在恢复事务中重建质量证据触发器函数的 PUBLIC 撤权，并在真实 PostgreSQL 演练中于角色配置前核验。",
+  "snapshot_sha256": "d98075ab24ba237297a7d7170e8b2b542cdaa270c166036605db297bc3b95ce9",
+  "architecture_sha256": "5eb6e9d36e3f2b097b80195c158353a5feb98e78c34b0bec30cc326832fa0d81",
+  "history_sha256": "03f8bd739859b1257db09c176c4a046c4910adca96c4501229df04008c07408b",
   "files": [
     {
       "path": ".dockerignore",
@@ -269,7 +269,7 @@
     },
     {
       "path": "docs/runbooks/backup-restore.md",
-      "sha256": "ae37c65c99488407b9ee19e4c516567c02d700e16d57331c0fc2794b777d037e"
+      "sha256": "49912ec5c13068cdbde94c2a9491649951e3a8601f84844fd42cc8c4a2f0ad42"
     },
     {
       "path": "docs/runbooks/current-mvp-verification.md",
@@ -8365,7 +8365,7 @@
     },
     {
       "path": "scripts/backup-restore-drill.go",
-      "sha256": "891a25901d41acc74471c1b8c3eba007d36cfea50d10a5e6b640247c602025e8"
+      "sha256": "3af0739b3024c08ef10d4eccbcbf507270f3357c9cdac30a92da4ac4b646dbce"
     },
     {
       "path": "scripts/backup.sh",
@@ -8777,7 +8777,7 @@
     },
     {
       "path": "scripts/restore.sh",
-      "sha256": "167d2690a46c15a457ec0a013549c7a040102b7f820324725199c43ded5673f3"
+      "sha256": "f86a2cdfb41acbad638e95b9cfc8ad0f3fd52e48f97a7f1e713f656da0e77b32"
     },
     {
       "path": "scripts/verification/payment-refund-v2-golden.py",

@@ -293,6 +293,19 @@ func drill() error {
 	if err = migrations.VerifyCurrent(ctx, target); err != nil {
 		return err
 	}
+	var triggerFunctionsPrivate bool
+	if err = target.QueryRow(ctx, `
+		SELECT count(*) = 2 AND bool_and(p.prosecdef AND NOT pg_catalog.has_function_privilege('public', p.oid, 'EXECUTE'))
+		FROM pg_catalog.pg_proc p
+		JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+		WHERE n.nspname = 'public' AND p.pronargs = 0
+		  AND p.proname IN ('profit_offer_dispatch_guard', 'quality_evidence_withdrawal_guard')
+	`).Scan(&triggerFunctionsPrivate); err != nil {
+		return fmt.Errorf("check restored trigger function grants: %w", err)
+	}
+	if !triggerFunctionsPrivate {
+		return fmt.Errorf("restored quality evidence trigger functions must deny PUBLIC execution")
+	}
 	restoredFacts, err := readBusinessFacts(ctx, target, tenant, credit.ID, r.RequestID, attempt.ID, settled.ID, refund.ID)
 	if err != nil {
 		return fmt.Errorf("restored business facts: %w", err)
