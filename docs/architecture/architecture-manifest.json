@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-07T10:27:46Z",
-  "review_reason": "029 实库发现 041 质量证据锁权限：固定迁移所有者触发器及不可变 APP 权限；保留派发和撤回并发语义，受限角色验收和历史迁移前缀同步",
-  "snapshot_sha256": "472b13906fb342f663b66597dba491c2ac5d5f6712fef5083eca4e94434fe459",
+  "reviewed_at": "2026-12-07T10:48:02Z",
+  "review_reason": "029 经济夹具报价使用渠道锁内的数据库时钟，消除宿主机与专库时差造成的生效版本倒序；保留原业务断言，生产代码和架构链路无变化",
+  "snapshot_sha256": "336a1c7bfc7b053b5d2721122aafe5ce96a552a3b33373e0d643097eb1695222",
   "architecture_sha256": "326356baffdb0ad1a238bae221c5145b281d235c20ca8395d12168b4165df069",
-  "history_sha256": "e30821402ce83065d8e3928969e84bb7ec439547872fae865a266f5262c00669",
+  "history_sha256": "40d06b1b1982333c4feed08e050f40249d0f62c6641bfa46668f902a78664467",
   "files": [
     {
       "path": ".dockerignore",
@@ -3289,7 +3289,7 @@
     },
     {
       "path": "internal/billing/k3_dynamic_integration_test.go",
-      "sha256": "f26743d0d17675faa24fb69b158386ec4fc6dcbb90423e5cedcd2b4bdb659d64"
+      "sha256": "6367af8eabf70f01058ed4970f8bb138289346069bef1647ec9b4b06d2f4033a"
     },
     {
       "path": "internal/billing/key_access_policy_integration_test.go",
@@ -3417,7 +3417,7 @@
     },
     {
       "path": "internal/billing/profit_economics_integration_test.go",
-      "sha256": "b9394dfc504aa9bd3d97320b56e85fd8848068031dcb68f8b8920a51eeca3e6f"
+      "sha256": "8af22e76f018e43cfe89be11f910f6228374a13295d29bff1b5771c2253b7a00"
     },
     {
       "path": "internal/billing/prospective.go",
@@ -7533,7 +7533,7 @@
     },
     {
       "path": "internal/server/k3_dynamic_integration_test.go",
-      "sha256": "c83fe050f806f2d36eb2df5bedfa756375e5291ede767f8d06ed8e10c29bfd30"
+      "sha256": "4dfa64e589178eab35a34fa8df393aa8eed7c63f237619b6f301db217872239b"
     },
     {
       "path": "internal/server/key_access_policy_integration_test.go",
@@ -7733,7 +7733,7 @@
     },
     {
       "path": "internal/server/profit_economics_integration_test.go",
-      "sha256": "08c862b5389309be57de719fc0fcf604223c94d34599e35b4887419d9c135df0"
+      "sha256": "f6a42a27adb379abf32408d3e0f088e88d94dc380dcd3d005b7661239f39aa70"
     },
     {
       "path": "internal/server/proxy_test.go",

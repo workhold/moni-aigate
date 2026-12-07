@@ -159,8 +159,8 @@ func publishK3DynamicOffer(t *testing.T, f *fixture) k3DynamicFixture {
 	// inside the fixture reservation's 120 micro-CNY payment basis so the
 	// frozen admission gate admits either candidate.
 	low, high := int64(200000), int64(900000)
-	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: f.channel, UpstreamModel: k3UpstreamA, ModelID: f.model, Actor: f.admin, Basis: "contract", Currency: "CNY", InputRate: &low, OutputRate: &low, EffectiveAt: now})
-	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: channelB, UpstreamModel: k3UpstreamB, ModelID: f.model, Actor: f.admin, Basis: "contract", Currency: "CNY", InputRate: &high, OutputRate: &high, EffectiveAt: now})
+	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: f.channel, UpstreamModel: k3UpstreamA, ModelID: f.model, Actor: f.admin, Basis: "contract", Currency: "CNY", InputRate: &low, OutputRate: &low})
+	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: channelB, UpstreamModel: k3UpstreamB, ModelID: f.model, Actor: f.admin, Basis: "contract", Currency: "CNY", InputRate: &high, OutputRate: &high})
 	return result
 }
 

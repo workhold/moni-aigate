@@ -64,7 +64,7 @@ func publishGatewayProfitOffer(t *testing.T, f *gatewayFixture) int64 {
 		t.Fatal(err)
 	}
 	low := int64(100000)
-	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: channel, UpstreamModel: "provider-model", ModelID: f.model, Actor: operator, Basis: "contract", InputRate: &low, OutputRate: &low, EffectiveAt: now})
+	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: channel, UpstreamModel: "provider-model", ModelID: f.model, Actor: operator, Basis: "contract", InputRate: &low, OutputRate: &low})
 	return revision
 }
 

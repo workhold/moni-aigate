@@ -9387,3 +9387,18 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `specs/041-profit-hybrid-platform/p0-economic-foundation.md`
 
 </details>
+
+## 2026-12-07T10:48:02Z · 336a1c7bfc7b
+
+029 经济夹具报价使用渠道锁内的数据库时钟，消除宿主机与专库时差造成的生效版本倒序；保留原业务断言，生产代码和架构链路无变化
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2693 个源文件；本次 4 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/k3_dynamic_integration_test.go`
+- modified `internal/billing/profit_economics_integration_test.go`
+- modified `internal/server/k3_dynamic_integration_test.go`
+- modified `internal/server/profit_economics_integration_test.go`
+
+</details>

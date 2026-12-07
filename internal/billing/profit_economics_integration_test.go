@@ -82,7 +82,7 @@ func publishProfitOfferConfigured(t *testing.T, f *fixture, valuationCurrency st
 		t.Fatal(err)
 	}
 	low := int64(100000)
-	costVersionID := meterquote.PublishCost(t, f.ctx, f.pool, meterquote.CostPrice{ChannelID: f.channel, UpstreamModel: "upstream", ModelID: f.model, Actor: f.admin, Basis: "contract", Currency: valuationCurrency, InputRate: &low, OutputRate: &low, EffectiveAt: now})
+	costVersionID := meterquote.PublishCost(t, f.ctx, f.pool, meterquote.CostPrice{ChannelID: f.channel, UpstreamModel: "upstream", ModelID: f.model, Actor: f.admin, Basis: "contract", Currency: valuationCurrency, InputRate: &low, OutputRate: &low})
 	var storedCurrency string
 	if err = f.pool.QueryRow(f.ctx, `SELECT currency FROM cost_versions WHERE id=$1`, costVersionID).Scan(&storedCurrency); err != nil || storedCurrency != valuationCurrency {
 		t.Fatalf("stored cost currency=%s want=%s err=%v", storedCurrency, valuationCurrency, err)

@@ -120,8 +120,8 @@ func publishGatewayK3Offer(t *testing.T, f *gatewayFixture) int64 {
 		}
 	}
 	low, high := int64(200000), int64(900000)
-	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: channel, UpstreamModel: "deepseek-chat", ModelID: model, Actor: operator, Basis: "contract", Currency: "CNY", InputRate: &low, OutputRate: &low, EffectiveAt: now})
-	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: channel, UpstreamModel: "glm-4.7-air", ModelID: model, Actor: operator, Basis: "contract", Currency: "CNY", InputRate: &high, OutputRate: &high, EffectiveAt: now})
+	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: channel, UpstreamModel: "deepseek-chat", ModelID: model, Actor: operator, Basis: "contract", Currency: "CNY", InputRate: &low, OutputRate: &low})
+	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: channel, UpstreamModel: "glm-4.7-air", ModelID: model, Actor: operator, Basis: "contract", Currency: "CNY", InputRate: &high, OutputRate: &high})
 	offer := catalog.ServiceOfferInput{Kind: "branded_dynamic", PriceVersionID: price, DisclosureVersionID: disclosureID, TaskPolicyVersionID: ids["task"], QualityPolicyVersionID: ids["quality"], EconomicsVersionID: ids["economics"], TransparencyPolicyVersionID: ids["transparency"], ExecutionPolicyVersionID: ids["execution"], ApprovalEvidenceID: "approval:k3-gateway"}
 	policy := routing.DefaultDynamicPolicy()
 	policy.CostPolicy.Mode = "cost_first"
