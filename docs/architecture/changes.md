@@ -9316,3 +9316,47 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `scripts/acceptance-shard-plan/ci_workflow_test.go`
 
 </details>
+
+## 2026-12-07T09:52:34Z · 6d5a43a3e205
+
+041-P2 管理员网关接入：复核同源管理、外部渠道版本、目录事实绑定的一次性流式试调及只读查询、已隔离的路由草稿；追加审计记录与权限，客户数据面和商业发布门禁保持原合同
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2692 个源文件；本次 33 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `.env.example`
+- modified `compose.yaml`
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `docs/runbooks/deployment.md`
+- added `docs/verification/041-p2-gateway-onboarding.md`
+- added `internal/catalog/gateway_onboarding.go`
+- modified `internal/catalog/release_evidence_integration_test.go`
+- modified `internal/catalog/store.go`
+- modified `internal/config/config.go`
+- modified `internal/config/config_test.go`
+- added `internal/operations/gateway_onboarding_integration_test.go`
+- modified `internal/operations/operations.go`
+- modified `internal/provider/client.go`
+- added `internal/provider/gateway_onboarding_test.go`
+- modified `internal/provider/request.go`
+- modified `internal/provider/usage.go`
+- modified `internal/server/catalog_handlers.go`
+- added `internal/server/gateway_onboarding.go`
+- added `internal/server/gateway_onboarding_integration_test.go`
+- modified `internal/server/server.go`
+- added `migrations/current_018_gateway_onboarding.sql`
+- added `specs/041-profit-hybrid-platform/p2-gateway-onboarding.md`
+- modified `specs/041-profit-hybrid-platform/spec.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/README.md`
+- added `web/src/components/GatewayOnboarding.vue`
+- modified `web/src/components/RouteEditor.vue`
+- added `web/src/gateway-onboarding.ts`
+- modified `web/src/route-revisions.ts`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/gateway-onboarding.test.mjs`
+- modified `web/tests/route-revisions.test.mjs`
+
+</details>

@@ -7,8 +7,10 @@ import { session, isAdmin } from '../session'
 import { createKeyAccessScope, keyAccessContext } from '../key-access-policy'
 import { acceptRouteWrite, parseCostChannel, parseRouteView, readConfigurationRows, routeDrafts, routeWrite, routeWriteJournal } from '../cost-aware-routing'
 import type { BindingDraft, CostChannel, CostPolicy, RouteView, RouteWrite, WriteReview } from '../cost-aware-routing'
+import { gatewayDraftMatches, gatewayRouteTarget, parseGatewayChannel } from '../gateway-onboarding'
+import type { GatewayBindingDraft } from '../gateway-onboarding'
 
-const props = defineProps<{ modelValue: boolean; model: Record<string, unknown> | null }>()
+const props = defineProps<{ modelValue: boolean; model: Record<string, unknown> | null; gatewayDraft?: GatewayBindingDraft | null }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean]; saved: [] }>()
 const context = computed(() => keyAccessContext(session.me?.user.id, session.me?.tenant?.id, session.me?.user.platform_role))
 const scope = createKeyAccessScope()
@@ -34,9 +36,18 @@ async function read(inspection = false) {
     if (!raw) throw new Error('当前模型已不存在或无读取权限。')
     const current = parseRouteView(raw, id), choices = allChannels.map(row => parseCostChannel(row))
     if (!scope.accepts(ticket)) return
+    const gatewayDraft = props.gatewayDraft
+    if (gatewayDraft) {
+      if (!gatewayRouteTarget(raw)) throw new Error('测试模型状态或绑定已变化，请重新选择审核目标。')
+      const gateway = allChannels.find(row => row && typeof row === 'object' && (row as Record<string, unknown>).id === gatewayDraft.channel_id)
+      if (!gateway || !gatewayDraftMatches(parseGatewayChannel(gateway), gatewayDraft)) throw new Error('试调的渠道版本已变化或不可用，请重新试调。')
+    }
     channels.value = choices
     if (review.value && inspection) review.value = routeWriteJournal.observe(actor, id, current)
-    else if (!review.value) apply(current)
+    else if (!review.value) {
+      apply(current)
+      if (gatewayDraft) drafts.value.push({ channel_id: gatewayDraft.channel_id, upstream_model: gatewayDraft.upstream_model, priority: 0, weight: 1, max_inflight: 1, max_input_cost_rate: '', max_output_cost_rate: '' })
+    }
   } catch (e) { if (scope.accepts(ticket)) error.value = errorText(e) }
   finally { if (scope.accepts(ticket)) loading.value = false }
 }
@@ -82,6 +93,7 @@ onBeforeUnmount(reset)
 <template>
   <el-dialog v-model="visible" :title="`${view?.public_name || model?.public_name || ''} · 路由配置`" width="1060px" destroy-on-close :close-on-click-modal="false">
     <p class="dialog-description">先按授权、地域、健康、容量与单价上限过滤，保留最高优先级，再按策略分配。成本优先比较当前请求输入硬上界与输出上限对应的采购分数，同价仍按权重选择。</p>
+    <el-alert v-if="gatewayDraft" title="已带入外部网关的模型映射草稿。请审核测试模型、渠道及策略，再单独发布测试路由。" type="warning" :closable="false" show-icon style="margin-bottom:14px" />
     <el-alert title="此处控制登记采购单价，不代表供应商余额、累计采购预算或实际最低账单；客户售价独立。需要全渠道比价时，请把优先级设为相同值。" type="info" :closable="false" show-icon />
     <el-alert v-if="previousUnknown" title="本页曾有发布结果不明。只读结果不能证明原请求归因；以下新编辑独立发布，不会自动重放原命令。" type="warning" :closable="false" style="margin-top:14px" />
     <el-alert v-if="review?.mode === 'unknown'" title="原发布结果不明，已禁止重发。请先只读核查当前路由，再审核并显式开始新编辑。" type="warning" :closable="false" style="margin-top:14px" />

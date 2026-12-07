@@ -468,6 +468,8 @@ sequenceDiagram
 
 公共错误响应是第三个独立出口，不能以“关闭日志/正文trace”代替：只输出本地错误码、通用消息、受控param和request_id；不透传供应商error body、URL、stack、headers或原始exception/status描述。上游headers不批量复制，响应仅允许本地Content-Type/Cache-Control/X-Request-ID及验证过的Retry-After等契约字段；Set-Cookie/Location/认证头/任意供应商调试头均不透传。客户端headers同样按名单构造，客户Key、Cookie、tenant header与内部运营凭据不能送往供应商。
 
+上游网关接入试调按[041-P2 子规格](../../specs/041-profit-hybrid-platform/p2-gateway-onboarding.md)执行。完成的 OpenAI 模型发现固定渠道版本、凭据和候选模型；同一发现和模型先以独立事务记探测意图，再最多派发一次，终态追加存放。重提只读原探测；没有终态时显示待核对。试调只返回终态和最终用量状态等诊断元数据，不参与客户账务或运行时路由健康。
+
 ### 9.2 第三阶段文本动态路由的历史合同缺口（已由 033 关闭）
 
 **2026-11-23 状态校正**：033 已冻结、实施并合入；物理模型、逐候选抽签/统计、完整无候选失败池和只读回放均已进入当前代码。以下清单仅保留原始设计动机，不再作为待实施事项；041 的场景质量和现金利润另见 §4.11。

@@ -6,6 +6,7 @@ import { Plus, Refresh, Search, InfoFilled } from '@element-plus/icons-vue'
 import PageHeader from '../components/PageHeader.vue'
 import ErrorNotice from '../components/ErrorNotice.vue'
 import ChannelDiscovery from '../components/ChannelDiscovery.vue'
+import GatewayOnboarding from '../components/GatewayOnboarding.vue'
 import CredentialPool from '../components/CredentialPool.vue'
 import ChannelOperations from '../components/ChannelOperations.vue'
 import RouteEditor from '../components/RouteEditor.vue'
@@ -26,6 +27,8 @@ import { parsePriceVersion } from '../pricing'
 import { parseCostVersion } from '../cost-aware-routing'
 import { parseTextRetailQuantitiesWire } from '../metering-wire'
 import type { DiscoveryChannel } from '../discovery'
+import { gatewayKind, gatewayKinds, parseGatewayChannel } from '../gateway-onboarding'
+import type { GatewayBindingDraft, GatewayChannel, GatewayRouteTarget } from '../gateway-onboarding'
 import { parseWalletOperatorSettings } from '../wallet-operator-settings'
 import { createChannelOperationsScope, selectedChannelOperationTargets } from '../channel-operations'
 import type { ChannelOperationAction, ChannelOperationTarget } from '../channel-operations'
@@ -117,6 +120,26 @@ const publicationModel = ref<{ id: string; public_name: string } | null>(null), 
 const aliasModel = ref<{ id: string; public_name: string } | null>(null), aliasOpen = ref(false)
 const platformContext = computed(() => keyAccessContext(session.me?.user.id, session.me?.tenant?.id, session.me?.user.platform_role))
 const discoveryChannel = ref<DiscoveryChannel | null>(null); const discoveryOpen = ref(false)
+const gatewayOpen = ref(false), existingGateway = ref<GatewayChannel | null>(null)
+const gatewayDraft = ref<GatewayBindingDraft | null>(null)
+function openGateway(row?: Row) {
+  if (!isAdmin.value || resource.value !== 'channels') return
+  try {
+    existingGateway.value = row ? parseGatewayChannel(row) : null
+    gatewayOpen.value = true
+  } catch (e) { ElMessage.error(errorText(e)) }
+}
+function reviewGatewayDraft(target: GatewayRouteTarget, draft: GatewayBindingDraft) {
+  if (!isAdmin.value || resource.value !== 'channels') return
+  gatewayDraft.value = draft
+  routeModel.value = { ...target }
+  routeOpen.value = true
+}
+function channelKindLabel(kind: unknown) {
+  if (kind === 'sub2api') return 'Sub2API'
+  if (kind === 'direct') return '直连'
+  return gatewayKinds.find(option => option.id === kind)?.title ?? '未知渠道类型'
+}
 const releaseOpen = ref(false)
 const releaseChannel = ref<{ id: string; name: string } | null>(null)
 const releaseModel = ref<{ id: string; public_name: string } | null>(null)
@@ -281,7 +304,7 @@ function editMember(row: Row) {
   const fs = memberFields.filter(f => !['email', 'password'].includes(f.key)).concat({ key: 'status', title: '成员状态', kind: 'select', initial: 'active', options: [{ label: '启用', value: 'active' }, { label: '停用', value: 'suspended' }] })
   openForm('修改成员权限', fs, `/platform/tenants/${encodeURIComponent(String(memberTenant.value.id))}/members/${encodeURIComponent(String(row.user_id || row.id))}`, 'PATCH', { role: String(row.role), status: String(row.status), allow_all_models: !!row.allow_all_models, model_ids: (row.model_ids || []) as string[] })
 }
-function editRoute(row: Row) { if (isAdmin.value) { routeModel.value = row; routeOpen.value = true } }
+function editRoute(row: Row) { if (isAdmin.value) { gatewayDraft.value = null; routeModel.value = row; routeOpen.value = true } }
 function showRouteHistory(row: Row) { if (isAdmin.value) { historyModel.value = row; historyOpen.value = true } }
 function editPublication(row: Row) { if (isAdmin.value) { publicationModel.value = { id: String(row.id), public_name: String(row.public_name) }; publicationOpen.value = true } }
 function editAliases(row: Row) { if (isAdmin.value) { aliasModel.value = { id: String(row.id), public_name: String(row.public_name) }; aliasOpen.value = true } }
@@ -303,22 +326,28 @@ function formatDetail(value: unknown): string { return typeof value === 'object'
 async function next() { const page = nextCursor.value; cursors.value.push(page); await load(page) }
 async function previous() { cursors.value.pop(); await load() }
 watch([resource, platformContext], () => { listScope.reset(); clearChannelSelection(); operationsOpen.value = false; discoveryOpen.value = false; discoveryChannel.value = null; releaseOpen.value = false; releaseChannel.value = null; releaseModel.value = null; credentialOpen.value = false; credentialChannel.value = null; routeOpen.value = false; routeModel.value = null; historyOpen.value = false; historyModel.value = null; publicationOpen.value = false; publicationModel.value = null; aliasOpen.value = false; aliasModel.value = null; costOpen.value = false; dialog.value = false; values.value = {}; reconciliationSchemaID.value = ''; rows.value = []; search.value = ''; cursors.value = []; lookups.value = { tenants: [], models: [], channels: [] }; void load(); void lookup(); void loadWalletOperator() }, { flush: 'sync' })
+watch([resource, platformContext], () => { gatewayOpen.value = false; existingGateway.value = null; gatewayDraft.value = null }, { flush: 'sync' })
 onMounted(() => { void load(); void lookup(); void loadWalletOperator() })
 onBeforeUnmount(() => listScope.reset())
 </script>
 
 <template>
   <template v-if="config">
-    <PageHeader :eyebrow="config.eyebrow" :title="config.title" :description="config.description"><el-button :icon="Refresh" :loading="loading" @click="load(); loadWalletOperator()">刷新</el-button><el-button v-if="(config.fields || resource === 'cost-versions' || resource === 'prices') && (isAdmin || (config.finance && canCreateCurrentFinance))" type="primary" :icon="Plus" @click="create">{{ config.createTitle }}</el-button></PageHeader>
+    <PageHeader :eyebrow="config.eyebrow" :title="config.title" :description="config.description">
+      <el-button :icon="Refresh" :loading="loading" @click="load(); loadWalletOperator()">刷新</el-button>
+      <el-button v-if="(config.fields || resource === 'cost-versions' || resource === 'prices') && (isAdmin || (config.finance && canCreateCurrentFinance))" :type="resource === 'channels' ? 'default' : 'primary'" :icon="Plus" @click="create">{{ config.createTitle }}</el-button>
+      <el-button v-if="resource === 'channels' && isAdmin" type="primary" :icon="Plus" @click="openGateway()">接入上游网关</el-button>
+    </PageHeader>
     <ErrorNotice :message="error" @retry="load()" />
     <section class="panel"><div class="filters"><el-input v-model="search" placeholder="搜索当前页记录" :prefix-icon="Search" clearable /><span class="muted small-text">当前页 {{ rows.length }} 条</span><template v-if="resource === 'channels' && isAdmin"><span class="muted small-text">已选 {{ selectedChannelIDs.length }} 个（仅当前页）</span><el-button :disabled="loading || !selectedChannelIDs.length" @click="openChannelOperation('enable')">批量启用</el-button><el-button :disabled="loading || !selectedChannelIDs.length" @click="openChannelOperation('disable')">批量停用</el-button><el-button @click="openChannelOperationHistory">批量回执</el-button></template></div>
       <el-table ref="channelTable" v-loading="loading" :data="filtered" row-key="id" empty-text="暂无记录。完成相关业务操作后，数据将显示在这里。" @selection-change="channelSelectionChanged">
         <el-table-column v-if="resource === 'channels' && isAdmin" type="selection" width="44" :reserve-selection="false" :selectable="() => !loading" />
         <el-table-column v-for="column in config.columns" :key="column.key" :label="column.title" :width="column.width" :min-width="column.minWidth || 120"><template #default="{ row }"><span v-if="column.type === 'coin'">{{ coin(cell(row, column.key)) }}</span><span v-else-if="column.type === 'money'">{{ money(cell(row, column.key)) }}</span><span v-else-if="column.type === 'date'">{{ time(cell(row, column.key)) }}</span><el-tag v-else-if="column.type === 'status'" :type="tagType(cell(row, column.key))">{{ label(cell(row, column.key)) }}</el-tag><el-tag v-else-if="column.type === 'bool'" :type="cell(row, column.key) ? (column.key === 'quarantined' ? 'danger' : 'success') : 'info'">{{ cell(row, column.key) ? '是' : '否' }}</el-tag><span v-else-if="column.type === 'id'" class="mono" :title="String(cell(row, column.key) || '')">{{ shortId(cell(row, column.key)) }}</span><span v-else-if="column.type === 'integer'">{{ integer(cell(row, column.key)) }}</span><span v-else>{{ cell(row, column.key) ?? '—' }}</span></template></el-table-column>
         <el-table-column v-if="resource === 'catalog'" label="公开目录" min-width="180"><template #default="{ row }"><el-tag :type="row.public_visible === true && row.enabled === true ? 'success' : 'info'">{{ rowPublicationLabel(row) }}</el-tag></template></el-table-column>
-        <el-table-column label="操作" :width="resource === 'channels' ? 440 : resource === 'tenants' ? 350 : resource === 'catalog' ? 400 : resource === 'reconciliations' ? 225 : 100" fixed="right"><template #default="{ row }"><div class="list-action">
+        <el-table-column v-if="resource === 'channels'" label="渠道类型" min-width="150"><template #default="{ row }">{{ channelKindLabel(row.channel_kind) }}</template></el-table-column>
+        <el-table-column label="操作" :width="resource === 'channels' ? 520 : resource === 'tenants' ? 350 : resource === 'catalog' ? 400 : resource === 'reconciliations' ? 225 : 100" fixed="right"><template #default="{ row }"><div class="list-action">
           <template v-if="resource === 'tenants'"><el-button link type="primary" @click="loadMembers(row)">成员</el-button><el-button link type="primary" @click="editGrant(row)">授权</el-button><router-link :to="{ path: '/platform/price-groups', query: { tenant: String(row.id) } }" class="tenant-pricing-link">定价</router-link><router-link :to="{ path: '/platform/periodic-budget', query: { tenant: String(row.id) } }" class="tenant-pricing-link">周期预算</router-link><el-button link :type="row.status === 'active' ? 'danger' : 'primary'" @click="toggle(row)">{{ row.status === 'active' ? '暂停' : '启用' }}</el-button></template>
-          <template v-else-if="resource === 'channels'"><el-button link type="primary" @click="editChannel(row)">更新</el-button><el-button v-if="isAdmin" link type="primary" @click="showChannelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="manageCredentials(row)">凭据池</el-button><el-button link type="primary" @click="probe(row)">探测</el-button><el-button v-if="isAdmin" link type="primary" @click="discoverModels(row)">发现模型</el-button><el-button link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
+          <template v-else-if="resource === 'channels'"><el-button link type="primary" @click="editChannel(row)">更新</el-button><el-button v-if="isAdmin" link type="primary" @click="showChannelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="manageCredentials(row)">凭据池</el-button><el-button link type="primary" @click="probe(row)">探测</el-button><el-button v-if="isAdmin" link type="primary" @click="discoverModels(row)">发现模型</el-button><el-button v-if="isAdmin && gatewayKind(row.channel_kind)" link type="primary" @click="openGateway(row)">接入试调</el-button><el-button link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
           <template v-else-if="resource === 'catalog'"><el-button link type="primary" @click="editRoute(row)">路由</el-button><el-button v-if="isAdmin" link type="primary" @click="showRouteHistory(row)">历史</el-button><el-button v-if="isAdmin" link type="primary" @click="showModelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="editAliases(row)">别名</el-button><el-button v-if="isAdmin" link type="primary" @click="editPublication(row)">公开设置</el-button><el-button link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
           <template v-else-if="resource === 'wallet-requests'"><el-button v-if="row.state === 'open' && canCreateWalletFinance" link type="warning" @click="rejectWalletRequest(row)">拒绝并关闭</el-button><el-button link type="primary" @click="showDetail(row)">明细</el-button></template>
           <template v-else-if="['credits','refunds'].includes(resource)"><el-button v-if="canApprove(row)" link type="primary" @click="approve(row)">{{ resource === 'refunds' ? '批准退款' : '审批入账' }}</el-button><span v-else-if="['pending','pending_approval'].includes(String(row.state || row.status))" class="muted small-text">待其他账号审批</span><el-button v-else link type="primary" @click="showDetail(row)">明细</el-button></template>
@@ -329,13 +358,14 @@ onBeforeUnmount(() => listScope.reset())
     </section><p v-if="config.note" class="section-note"><el-icon><InfoFilled /></el-icon>{{ config.note }}</p>
   </template>
   <el-empty v-else description="没有这个管理页面" />
-  <RouteEditor v-model="routeOpen" :model="routeModel" @saved="load()" />
+  <RouteEditor v-model="routeOpen" :model="routeModel" :gateway-draft="gatewayDraft" @saved="load()" />
   <RouteRevisions v-model="historyOpen" :model="historyModel" @saved="load()" />
   <ModelAliases v-model="aliasOpen" :model="aliasModel" />
   <ModelPublicationEditor v-model="publicationOpen" :model="publicationModel" @saved="load()" />
   <CostEditor v-model="costOpen" @saved="load()" />
   <PricingWriter v-model="priceOpen" kind="default_price.publish" @changed="load()" />
   <ChannelDiscovery v-model="discoveryOpen" :channel="discoveryChannel" />
+  <GatewayOnboarding v-if="resource === 'channels' && isAdmin" v-model="gatewayOpen" :existing="existingGateway" @changed="load('')" @review="reviewGatewayDraft" />
   <ReleaseQualification v-model="releaseOpen" :channel="releaseChannel" :model="releaseModel" />
   <CredentialPool v-model="credentialOpen" :channel="credentialChannel" @saved="load()" />
   <ChannelOperations v-model="operationsOpen" :mode="operationsMode" :action="operationsAction" :targets="operationsTargets" :selection-epoch="selectionEpoch" :names="operationsNames" @applied="channelOperationApplied" />

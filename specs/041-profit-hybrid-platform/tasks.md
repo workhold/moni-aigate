@@ -41,8 +41,9 @@
 - [x] 响应回显商品 ID，客户请求详情显示实际服务模型/tier_changed（无降档结构下 tier_changed 恒不出现；物理模型按 `expose_to_customer` 披露）。
 - [ ] 完成专库、真实 main、桌面/390px、回退/冲突/未知核查和适用完整 029（未完成：实施会话 2026-11-27 因用量上限中断于环境诊断；继续步骤见交接文档 [docs/agents/handoff-2026-12-04.md](../../docs/agents/handoff-2026-12-04.md)）。
 
-## P2：薄执行接缝与统一控制台（未实施）
+## P2：薄执行接缝与统一控制台（分片实施）
 
+- [x] 上游网关接入首片，支持 New API 与通用 OpenAI 兼容渠道的管理员连接、目录发现、独立试调和路由草稿。[子规格](p2-gateway-onboarding.md) · [验收](../../docs/verification/041-p2-gateway-onboarding.md)
 - [ ] ExecutionAdapter 不改变现有选择/首事件/取消/重试结果，ExecutionEvidence 只追加原 attempt。
 - [ ] 完成供应与执行、商品与路由、请求与利润三个工作台。
 - [ ] AdminConnector 先只读 Capabilities/ReadSnapshot/BuildChangePlan； unmanaged 默认不写。

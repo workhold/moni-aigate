@@ -150,11 +150,12 @@ type ChannelInput struct {
 	Enabled      *bool    `json:"enabled"`
 }
 
-// validChannelKind is the closed 035 channel topology set. An external
-// gateway channel is executed through the shared OpenAI-compatible relay
-// contract; a direct channel is aigate's own provider adapter.
 func validChannelKind(kind string) bool {
-	return kind == "" || kind == "direct" || kind == "new_api" || kind == "sub2api"
+	return kind == "" || kind == "direct" || isExternalGatewayKind(kind)
+}
+
+func isExternalGatewayKind(kind string) bool {
+	return kind == "new_api" || kind == "sub2api" || kind == "openai_compatible_gateway"
 }
 
 // integrationModeForKind derives the initial integration mode. Downstream
@@ -162,7 +163,7 @@ func validChannelKind(kind string) bool {
 // migration is a separate audited route-revision switch, never a silent
 // reinterpretation of an existing version.
 func integrationModeForKind(kind string) string {
-	if kind == "new_api" || kind == "sub2api" {
+	if isExternalGatewayKind(kind) {
 		return "external_relay"
 	}
 	return "embedded_adapter"
@@ -173,6 +174,16 @@ func validURL(raw string) bool {
 	return e == nil && u.Host != "" && u.User == nil && u.RawQuery == "" && u.Fragment == "" && (u.Scheme == "https" || u.Scheme == "http") && !strings.ContainsAny(raw, "\r\n")
 }
 func (s *Store) SaveChannel(ctx context.Context, actor, id string, in ChannelInput) (string, error) {
+	return s.saveChannel(ctx, actor, id, in, nil)
+}
+
+func (s *Store) SaveChannelWithVersion(ctx context.Context, actor, id string, in ChannelInput) (string, string, error) {
+	var version string
+	savedID, err := s.saveChannel(ctx, actor, id, in, &version)
+	return savedID, version, err
+}
+
+func (s *Store) saveChannel(ctx context.Context, actor, id string, in ChannelInput, savedVersion *string) (string, error) {
 	if in.Provider != "" && in.Provider != "openai" {
 		return "", ErrInvalid
 	}
@@ -306,7 +317,13 @@ func (s *Store) SaveChannel(ctx context.Context, actor, id string, in ChannelInp
 	if e = audit(ctx, tx, actor, "channel.version", id); e != nil {
 		return "", e
 	}
-	return id, tx.Commit(ctx)
+	if e = tx.Commit(ctx); e != nil {
+		return "", e
+	}
+	if savedVersion != nil {
+		*savedVersion = version
+	}
+	return id, nil
 }
 
 type BindingInput struct {

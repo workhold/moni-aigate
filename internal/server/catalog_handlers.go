@@ -64,12 +64,12 @@ func (s *Server) saveChannel(c *gin.Context, id string) {
 			return
 		}
 	}
-	id, e := s.Catalog.SaveChannel(c.Request.Context(), sessionOf(c).User.ID, id, in)
+	id, version, e := s.Catalog.SaveChannelWithVersion(c.Request.Context(), sessionOf(c).User.ID, id, in)
 	if e != nil {
 		s.error(c, e)
 		return
 	}
-	s.ok(c, gin.H{"id": id, "requires_route_publish": true})
+	s.ok(c, gin.H{"id": id, "channel_version_id": version, "requires_route_publish": true})
 }
 func (s *Server) createChannel(c *gin.Context) { s.saveChannel(c, "") }
 func (s *Server) updateChannel(c *gin.Context) { s.saveChannel(c, c.Param("id")) }
