@@ -9443,3 +9443,38 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `scripts/restore.sh`
 
 </details>
+
+## 2026-12-07T18:44:36Z · ef2880e5281d
+
+补齐管理员日常维护：路由版本核对与高级策略保留、同渠道多模型、客户地域与成员关联、财务制单入口和 UTC 运营设置。完整路由版本及后端资金授权继续作为写入权威。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2697 个源文件；本次 24 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/LLD.md`
+- modified `docs/verification/041-p2-gateway-onboarding.md`
+- modified `internal/billing/operator_settings.go`
+- modified `internal/catalog/cost_policy.go`
+- added `internal/catalog/route_edit.go`
+- modified `internal/catalog/service_offer.go`
+- modified `internal/catalog/service_offer_disclosure_integration_test.go`
+- modified `internal/catalog/store.go`
+- modified `internal/server/catalog_handlers.go`
+- modified `internal/server/operator_settings_integration_test.go`
+- modified `internal/server/queries.go`
+- modified `internal/server/release_evidence_integration_test.go`
+- added `internal/server/route_edit_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/001-commercial-mvp/contracts/console.md`
+- modified `specs/041-profit-hybrid-platform/p2-gateway-onboarding.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/components/RouteEditor.vue`
+- modified `web/src/cost-aware-routing.ts`
+- added `web/src/tenant-access.ts`
+- modified `web/src/views/MembersView.vue`
+- modified `web/src/views/PlatformView.vue`
+- modified `web/tests/cost-aware-routing.test.mjs`
+- added `web/tests/tenant-access.test.mjs`
+
+</details>

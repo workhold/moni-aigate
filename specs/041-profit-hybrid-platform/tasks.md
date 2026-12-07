@@ -44,6 +44,7 @@
 ## P2：薄执行接缝与统一控制台（分片实施）
 
 - [x] 上游网关接入首片，支持 New API 与通用 OpenAI 兼容渠道的管理员连接、目录发现、独立试调和路由草稿。[子规格](p2-gateway-onboarding.md) · [验收](../../docs/verification/041-p2-gateway-onboarding.md)
+- [x] 管理台支持同渠道多上游模型的路由编辑，按活动版本保留高级策略，商品路由使用专用发布流程。已补客户地域授权、关联已有成员与财务制单按钮的权限展示。[维护合同](p2-gateway-onboarding.md#管理台维护) · [验收](../../docs/verification/041-p2-gateway-onboarding.md#管理台维护验收)
 - [ ] ExecutionAdapter 不改变现有选择/首事件/取消/重试结果，ExecutionEvidence 只追加原 attempt。
 - [ ] 完成供应与执行、商品与路由、请求与利润三个工作台。
 - [ ] AdminConnector 先只读 Capabilities/ReadSnapshot/BuildChangePlan； unmanaged 默认不写。

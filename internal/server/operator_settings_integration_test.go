@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/moni-ai/moni-aigate/internal/billing"
@@ -89,6 +90,11 @@ func TestHTTPWalletOperatorSettingsAndAdminFinance(t *testing.T) {
 	var view billing.WalletOperatorSettingsView
 	if err := json.Unmarshal(authData(t, viewResponse), &view); err != nil || view.Current.Version != 2 || view.Current.SingleOperator || len(view.Versions) != 2 {
 		t.Fatalf("operator history: %+v %v", view, err)
+	}
+	for _, setting := range view.Versions {
+		if setting.CreatedAt.IsZero() || setting.CreatedAt.Location() != time.UTC {
+			t.Fatalf("operator settings timestamp is not canonical UTC: %s", setting.CreatedAt.Format(time.RFC3339Nano))
+		}
 	}
 	var audits int
 	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM audit_events WHERE action='wallet.operator_settings.updated'`).Scan(&audits); err != nil || audits != 1 {

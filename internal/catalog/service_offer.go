@@ -32,7 +32,7 @@ type ServiceOfferInput struct {
 // existing model-lock/CAS transaction. Commercial and external writes are not
 // part of P0.
 func (s *Store) PublishServiceOffer(ctx context.Context, actor, model string, expected int64, bindings []BindingInput, policy routing.DynamicPolicy, breaker routing.BreakerConfig, offer ServiceOfferInput) (int64, string, error) {
-	revision, err := s.publishDynamicOffer(ctx, actor, model, expected, bindings, policy, ReleaseTestOnly, breaker, 0, &offer)
+	revision, err := s.publishDynamicOffer(ctx, actor, model, expected, bindings, policy, ReleaseTestOnly, breaker, 0, &offer, false)
 	if err != nil {
 		return 0, "", err
 	}

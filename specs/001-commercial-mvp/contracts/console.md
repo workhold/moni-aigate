@@ -40,7 +40,7 @@ MFA 绑定页明确说明动态验证码由 Google Authenticator、Microsoft Aut
 | GET /keys | 数组 `{id,name,prefix,scopes:string[],lifetime_limit?,spent,held,expires_at?,revoked_at?,created_at?}` |
 | POST /keys | `{name,scopes:string[],lifetime_limit:string|null,expires_at:string|null}` -> `{key|secret, ...元数据}`，明文只显示一次 |
 | DELETE /keys/{id} | 撤销，不删除资金历史 |
-| GET/POST /members | owner读取本租户成员；创建请求 `{email,password,role:"member"|"billing_viewer",allow_all_models,model_ids}`，仅委派自身有效授权 |
+| GET/POST /members | owner读取本租户成员；新增请求包含 `email,role,allow_all_models,model_ids`，仅委派自身有效授权；只有新账号填写初始密码 |
 | PATCH /members/{user_id} | owner修改成员 `{role,status,allow_all_models,model_ids}`，不能自降权/自停用；所有者增设由平台处理 |
 | GET /requests?cursor= | 数组 `{id,model_name?,model_id,status,billing_status,charged_amount?,reserved_amount?,input_tokens?,output_tokens?,created_at,settlement_id?}` |
 | GET /requests/{id} | 请求标准字段及安全明细，不显示渠道秘密/原始正文 |
@@ -52,9 +52,9 @@ MFA 绑定页明确说明动态验证码由 Google Authenticator、Microsoft Aut
 |---|---|
 | GET /platform/tenants | 数组 `{id,name,status,owner_email?}` |
 | POST /platform/tenants | `{name,email,password}`，邀请创建 owner，初始密码一次安全交付 |
-| PATCH /platform/tenants/{id} | `{status,model_ids?}`；grant空数组明确拒绝 |
+| PATCH /platform/tenants/{id} | `{status?,model_ids?,allowed_regions?}`；模型授权空数组明确拒绝，地域标签沿用服务端的精确匹配规则 |
 | GET /platform/tenants/{id}/members | 数组 `{user_id,email,role,status,model_ids?}` |
-| POST /platform/tenants/{id}/members | `{email,password,role,model_ids:string[]}` |
+| POST /platform/tenants/{id}/members | `{email,role,allow_all_models,model_ids:string[]}`；只有新账号填写初始密码 |
 | PATCH /platform/tenants/{id}/members/{user_id} | `{role,status,model_ids:string[]}` |
 | GET /platform/channels | 数组 `{id,name,base_url,provider,data_region,status,revision?,allowed_cidrs?}`，永不返回 secret |
 | POST /platform/channels | `{name,base_url,secret,provider:"openai",data_region,allowed_cidrs:string[]}` |
@@ -63,7 +63,7 @@ MFA 绑定页明确说明动态验证码由 Google Authenticator、Microsoft Aut
 | GET /platform/models | 数组 `{id,public_name,context_limit,output_limit,default_output_limit,enabled,revision,bindings:[...]}` |
 | POST /platform/models | `{public_name,context_limit,output_limit,default_output_limit,supports_tools:boolean}` |
 | PATCH /platform/models/{id} | `{enabled}` |
-| PUT /platform/models/{id}/bindings | `{expected_revision,bindings:[{channel_id,upstream_model,priority,weight,max_inflight}]}` |
+| PUT /platform/models/{id}/bindings | 发布不可变路由版本，控制台编辑通过 `preserve_existing_policy` 保留现有高级策略与绑定元数据。[控制台编辑合同](../../041-profit-hybrid-platform/p2-gateway-onboarding.md#管理台维护) |
 | POST /platform/price-versions | `{model_id,input_rate,output_rate,effective_at}`；单价微元/百万Token |
 | GET /platform/cost-versions?cursor= | admin：数组 `{id,channel_id,channel_name,upstream_model,input_rate:string|null,output_rate:string|null,basis,effective_at,created_at}` |
 | POST /platform/cost-versions | admin+近期再认证：`{channel_id,upstream_model,input_rate:string|null,output_rate:string|null,basis:"contract"|"invoice"|"unknown",effective_at}`；成本单价微元/百万Token，unknown保存null，合同/账单必须显式给单价 |
@@ -82,6 +82,8 @@ MFA 绑定页明确说明动态验证码由 Google Authenticator、Microsoft Aut
 | GET /platform/audit?cursor= | 数组 `{id,actor,action,target,tenant_scope?,created_at,sanitized_diff?}` |
 
 报表是全生命周期累计，金额可超过 JavaScript 安全整数，保持十进制字符串。`projection_pending > 0` 明示报表延迟，钱包仍来自同步账本。平台“已知供应商成本”仅为已知部分，未知尝试另计；不计算或展示确认毛利。成本金额为空、状态为unknown或未识别时显示“待核对”，不把缺失成本显示成0。成本版本是追加历史，不修改已有尝试的成本快照；成本更正不改变客户收费或钱包余额。
+
+「客户与成员」可读取并修改客户的模型及地域授权。平台管理员和租户所有者的添加成员表单可显式选择关联已有账号，按邮箱关联原身份，不提交或修改该账号密码。「人工核款」和「消费退款」的创建入口面向财务制单角色，开启钱包单人运营后管理员也可制单。后端继续检查当前角色和设置。
 
 ## 恢复核对
 

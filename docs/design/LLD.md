@@ -762,6 +762,8 @@ Key桶不TTL驱逐；新Key超状态容量503，已记录Key继续。重启满�
 
 ## 25. 018 采购单价门禁、精确比价与报价同步
 
+控制台常规路由编辑通过 `preserve_existing_policy` 请求服务端按活动版本保留高级参数和现有绑定的元数据。路由切换仍由同一事务核对 `expected_revision`。同一渠道可配置不同上游模型；带商品合同的版本走商品发布流程。[041 管理台维护](../../specs/041-profit-hybrid-platform/p2-gateway-onboarding.md#管理台维护)
+
 2026-11-01实施合同，018实现完成并通过限定本地验收，状态及证据见[018清单](../../specs/018-cost-aware-routing/acceptance.md)与[执行记录](../verification/cost-aware-routing.md)。013迁移追加`route_policy_versions.cost_mode/unknown_cost_policy`和binding两维nullable BIGINT上限；旧版本默认manual/allow。完整路由版本CAS发布，策略和binding上限共同不可变，不新增可漂移的mutable策略。HTTP输入/输出单价上限与成本费率均为规范int64字符串或null，前端CNY转换使用字符串/BigInt。
 
 成本管控条件为cost_first、unknown=deny或任一cap非null。管控候选须有contract/invoice且两维完整的非负报价；已知0合法。两维分别比较cap，0上限与无上限不同。最高priority池内按`S=boundIn*rateIn+boundOut*rateOut`无损大整数比较，先不除百万、不舍入；仅最小S参与原渠道权重，再选成员。manual排序保持。健康/容量失败可使更低priority或更高成本候选成为新的可选池，不跳过硬限制，不因池大小提高渠道概率。

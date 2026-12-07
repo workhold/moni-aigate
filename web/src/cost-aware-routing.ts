@@ -6,14 +6,15 @@ import type { TextSupplierRates } from './pricing.ts'
 
 export interface CostPolicy { mode: 'manual' | 'cost_first'; unknown_cost_policy: 'allow' | 'deny' }
 export interface CostBinding { channel_id: string; upstream_model: string; priority: number; weight: number; max_inflight: number; max_input_cost_rate: string | null; max_output_cost_rate: string | null }
-export interface RouteView { id: string; public_name: string; active_revision: number; cost_policy: CostPolicy; bindings: CostBinding[] }
+interface RouteViewBinding extends CostBinding { channel_version_id?: string }
+export interface RouteView { id: string; public_name: string; active_revision: number; service_offer_managed: boolean; cost_policy: CostPolicy; bindings: RouteViewBinding[] }
 export interface BindingDraft extends Omit<CostBinding, 'max_input_cost_rate' | 'max_output_cost_rate'> { max_input_cost_rate: string; max_output_cost_rate: string }
-export interface CostChannel { id: string; name: string; management_revision: string; enabled: boolean }
+export interface CostChannel { id: string; name: string; management_revision: string; enabled: boolean; current_version?: string }
 export interface CostDomain { schema_id: string; schema_digest: string; variant_key: 'default' }
 export interface CostSchemaChoice extends CostDomain { public_name: string }
 export interface CostDraft extends CostDomain { upstream_model: string; basis: 'unknown' | 'contract' | 'invoice'; input_rate: string; output_rate: string; effective_at: string }
 export interface CostVersion extends CostDomain { id: string; channel_id: string; channel_revision: string; upstream_model: string; currency: 'CNY'; basis: CostDraft['basis']; rates: TextSupplierRates | null; effective_at: string; created_at: string }
-export interface RouteWrite { path: string; method: 'PUT'; body: { expected_revision: number; cost_policy: CostPolicy; bindings: CostBinding[] } }
+export interface RouteWrite { path: string; method: 'PUT'; body: { expected_revision: number; preserve_existing_policy?: true; cost_policy: CostPolicy; bindings: Array<CostBinding & { expected_channel_version_id?: string }> } }
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('采购配置响应格式无效。')
@@ -48,25 +49,52 @@ function binding(value: unknown): CostBinding {
   if (typeof model !== 'string' || !model.trim() || model.trim() !== model || /\p{Cc}/u.test(model) || new TextEncoder().encode(model).length > 200) throw new Error('请填写精确上游模型名称（最多 200 字节）。')
   return { channel_id: identity(raw.channel_id), upstream_model: model, priority: integer(raw.priority, -2147483648, 2147483647), weight: integer(raw.weight, 1, 1000000), max_inflight: integer(raw.max_inflight, 1, 1000), max_input_cost_rate: rate(raw.max_input_cost_rate ?? null), max_output_cost_rate: rate(raw.max_output_cost_rate ?? null) }
 }
+const routeBindingKey = ({ channel_id, upstream_model }: Pick<CostBinding, 'channel_id' | 'upstream_model'>) => JSON.stringify([channel_id, upstream_model])
+function uniqueRouteBindings(bindings: CostBinding[]): boolean { return new Set(bindings.map(routeBindingKey)).size === bindings.length }
+
 export function parseRouteView(value: unknown, expectedID?: string): RouteView {
   const raw = record(value), id = identity(raw.id)
   if (expectedID && id !== expectedID) throw new Error('读到了不同模型的路由。')
   if (typeof raw.public_name !== 'string' || !Array.isArray(raw.bindings) || raw.bindings.length > 1000) throw new Error('模型路由响应无效。')
-  const bindings = raw.bindings.map(binding)
-  if (new Set(bindings.map(b => b.channel_id)).size !== bindings.length) throw new Error('路由包含重复渠道。')
-  return { id, public_name: raw.public_name, active_revision: integer(raw.active_revision ?? raw.revision, 0, Number.MAX_SAFE_INTEGER), cost_policy: costPolicy(raw.cost_policy ?? { mode: 'manual', unknown_cost_policy: 'allow' }), bindings }
+  if (raw.service_offer_managed !== undefined && typeof raw.service_offer_managed !== 'boolean') throw new Error('商品路由状态不可识别。')
+  const bindings = raw.bindings.map(item => {
+    const source = record(item), parsed = binding(source)
+    return source.channel_version_id === undefined ? parsed : { ...parsed, channel_version_id: identity(source.channel_version_id) }
+  })
+  if (!uniqueRouteBindings(bindings)) throw new Error('路由包含重复的渠道与上游模型组合。')
+  return { id, public_name: raw.public_name, active_revision: integer(raw.active_revision ?? raw.revision, 0, Number.MAX_SAFE_INTEGER), service_offer_managed: raw.service_offer_managed === true, cost_policy: costPolicy(raw.cost_policy ?? { mode: 'manual', unknown_cost_policy: 'allow' }), bindings }
 }
-export function routeDrafts(view: RouteView): BindingDraft[] { return view.bindings.map(b => ({ ...b, max_input_cost_rate: costRateToCny(b.max_input_cost_rate), max_output_cost_rate: costRateToCny(b.max_output_cost_rate) })) }
+export function routeDrafts(view: RouteView): BindingDraft[] {
+  return view.bindings.map(({ channel_version_id, ...item }) => ({ ...item, max_input_cost_rate: costRateToCny(item.max_input_cost_rate), max_output_cost_rate: costRateToCny(item.max_output_cost_rate) }))
+}
+export function routeChannelVersionChanges(view: RouteView, drafts: BindingDraft[], currentVersions: ReadonlyMap<string, string>) {
+  const published = new Map(view.bindings.map(item => [routeBindingKey(item), item.channel_version_id]))
+  return drafts.flatMap(item => {
+    const before = published.get(routeBindingKey({ ...item, upstream_model: item.upstream_model.trim() }))
+    const after = currentVersions.get(item.channel_id)
+    return before && after && before !== after ? [{ channel_id: item.channel_id, upstream_model: item.upstream_model.trim(), before, after }] : []
+  })
+}
 function freeze<T>(value: T): T {
   if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value) }
   return value
 }
-export function routeWrite(view: RouteView, policy: CostPolicy, drafts: BindingDraft[]): RouteWrite {
+export function routeWrite(view: RouteView, policy: CostPolicy, drafts: BindingDraft[], channelVersions?: ReadonlyMap<string, string>): RouteWrite {
   const canonical = parseRouteView(view)
-  if (!drafts.length || drafts.length > 1000) throw new Error('完整路由池须有 1 至 1000 个渠道；停服请停用模型。')
+  if (canonical.service_offer_managed) throw new Error('此路由由商品发布管理，请通过商品发布流程更新。')
+  if (!drafts.length || drafts.length > 1000) throw new Error('完整路由池须有 1 至 1000 条绑定；停服请停用模型。')
   const bindings = drafts.map(draft => binding({ ...draft, upstream_model: draft.upstream_model.trim(), max_input_cost_rate: draft.max_input_cost_rate.trim() ? cnyToMicro(draft.max_input_cost_rate) : null, max_output_cost_rate: draft.max_output_cost_rate.trim() ? cnyToMicro(draft.max_output_cost_rate) : null }))
-  if (new Set(bindings.map(b => b.channel_id)).size !== bindings.length) throw new Error('同一模型每个渠道只能绑定一次。')
-  return freeze({ path: `/platform/models/${encodeURIComponent(canonical.id)}/bindings`, method: 'PUT', body: { expected_revision: canonical.active_revision, cost_policy: costPolicy(policy), bindings } })
+  if (!uniqueRouteBindings(bindings)) throw new Error('同一渠道与上游模型的组合只能绑定一次。')
+  const body: RouteWrite['body'] = {
+    expected_revision: canonical.active_revision, cost_policy: costPolicy(policy),
+    bindings: channelVersions ? bindings.map(item => {
+      const version = channelVersions.get(item.channel_id)
+      if (!version) throw new Error('未确认所选渠道的当前版本，请重新读取路由。')
+      return { ...item, expected_channel_version_id: identity(version) }
+    }) : bindings,
+  }
+  if (canonical.active_revision > 0) body.preserve_existing_policy = true
+  return freeze({ path: `/platform/models/${encodeURIComponent(canonical.id)}/bindings`, method: 'PUT', body })
 }
 export function acceptRouteWrite(operation: RouteWrite, value: unknown): void {
   const raw = record(value)
@@ -78,7 +106,10 @@ export function parseCostChannel(value: unknown, expectedID?: string): CostChann
   const raw = record(value), id = identity(raw.id)
   if (expectedID && id !== expectedID) throw new Error('读到了不同渠道。')
   if (typeof raw.name !== 'string' || typeof raw.enabled !== 'boolean') throw new Error('渠道元数据无效。')
-  return { id, name: raw.name, enabled: raw.enabled, management_revision: channelManagementRevision(raw.management_revision) }
+  return {
+    id, name: raw.name, enabled: raw.enabled, management_revision: channelManagementRevision(raw.management_revision),
+    ...(raw.current_version === undefined ? {} : { current_version: identity(raw.current_version) }),
+  }
 }
 export function parseCostDomain(value: unknown): CostDomain {
   const raw = record(value)
@@ -104,7 +135,8 @@ export interface WriteReview<V, O> { mode: 'submitting' | 'conflict' | 'unknown'
 export function unknownCostWriteResult(error: unknown): boolean { return !(error instanceof ApiError) || error.status === 0 || error.status >= 500 || error.status === 408 || error.code === 'invalid_response' }
 // A tab-local journal survives closing an editor and changing pages. It holds
 // safe metadata only. A GET is an observation, never proof of an old command.
-export function createCostWriteJournal<V, O>(revision: (view: V) => bigint, same: (a: V, b: V) => boolean) {
+export function createCostWriteJournal<V, O>(revision: (view: V) => bigint, same: (a: V, b: V) => boolean,
+  isConflict = (error: ApiError) => error.status === 409) {
   // Vue refs expose nested proxies. Rebuild the safe JSON metadata tree before
   // retaining it; structuredClone rejects a Proxy even when its fields are safe.
   function copy<T>(value: T): T {
@@ -128,7 +160,7 @@ export function createCostWriteJournal<V, O>(revision: (view: V) => bigint, same
     fail(context: string, target: string, error: unknown) {
       const item = entries.get(key(context, target))
       if (!item || item.mode !== 'submitting') return
-      if (error instanceof ApiError && error.status === 409) item.mode = 'conflict'
+      if (error instanceof ApiError && isConflict(error)) item.mode = 'conflict'
       else if (unknownCostWriteResult(error)) { item.mode = 'unknown'; uncertain.add(key(context, target)) }
       else entries.delete(key(context, target))
     },
@@ -150,7 +182,11 @@ export function createCostWriteJournal<V, O>(revision: (view: V) => bigint, same
     },
   }
 }
-export const routeWriteJournal = createCostWriteJournal<RouteView, RouteWrite>(v => BigInt(v.active_revision), (a, b) => JSON.stringify(parseRouteView(a)) === JSON.stringify(parseRouteView(b)))
+export const routeWriteJournal = createCostWriteJournal<RouteView, RouteWrite>(
+  view => BigInt(view.active_revision),
+  (left, right) => JSON.stringify(parseRouteView(left)) === JSON.stringify(parseRouteView(right)),
+  error => error.status === 409 && (error.code === 'conflict' || error.code === 'route_edit_channel_changed'),
+)
 
 export async function readConfigurationRows(path: '/platform/models' | '/platform/channels' | '/platform/cost-versions', active: () => boolean = () => true): Promise<unknown[]> {
   const rows: unknown[] = [], cursors = new Set<string>()

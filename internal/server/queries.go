@@ -175,7 +175,20 @@ func (s *Server) platformModels(c *gin.Context) {
 	}
 	for _, m := range v {
 		revision, _ := strconv.ParseInt(fmt.Sprint(m["active_revision"]), 10, 64)
-		bindings, e := s.query(c.Request.Context(), `SELECT b.channel_id,b.upstream_model,b.priority,b.weight,b.max_inflight,(SELECT ((numerator::numeric*1000000)/denominator)::text FROM binding_cost_rate_limits WHERE binding_id=b.id AND dimension='text_input_token') AS max_input_cost_rate,(SELECT ((numerator::numeric*1000000)/denominator)::text FROM binding_cost_rate_limits WHERE binding_id=b.id AND dimension='text_output_token') AS max_output_cost_rate FROM model_bindings b JOIN route_policy_versions p ON p.id=b.route_policy_version_id WHERE p.model_id=$1 AND p.revision=$2 ORDER BY b.channel_id`, m["id"], revision)
+		bindings, e := s.query(c.Request.Context(), `SELECT b.channel_id,b.channel_version_id,b.upstream_model,b.priority,b.weight,b.max_inflight,
+			caps.max_input_cost_rate,caps.max_output_cost_rate
+			FROM model_bindings b JOIN route_policy_versions p ON p.id=b.route_policy_version_id
+			LEFT JOIN LATERAL (
+				SELECT max(rate) FILTER(WHERE dimension='text_input_token') AS max_input_cost_rate,
+					max(rate) FILTER(WHERE dimension='text_output_token') AS max_output_cost_rate
+				FROM (
+					SELECT dimension,CASE WHEN mod(numerator::numeric*1000000,denominator)=0
+						THEN div(numerator::numeric*1000000,denominator)::text
+						ELSE (numerator::numeric*1000000)::text||'/'||denominator::text END AS rate
+					FROM binding_cost_rate_limits WHERE binding_id=b.id
+				) limits
+			) caps ON true
+			WHERE p.model_id=$1 AND p.revision=$2 ORDER BY b.channel_id COLLATE "C",b.upstream_model COLLATE "C"`, m["id"], revision)
 		if e != nil {
 			s.error(c, e)
 			return
@@ -183,7 +196,10 @@ func (s *Server) platformModels(c *gin.Context) {
 		m["bindings"] = bindings
 		var mode, unknown string
 		var failureThreshold, openMS, halfOpenTokens, cacheTTL int
-		e = s.Pool.QueryRow(c.Request.Context(), `SELECT cost_mode,unknown_cost_policy,failure_threshold,open_ms,half_open_tokens,cache_ttl_seconds FROM route_policy_versions WHERE model_id=$1 AND revision=$2`, m["id"], revision).Scan(&mode, &unknown, &failureThreshold, &openMS, &halfOpenTokens, &cacheTTL)
+		var serviceOfferManaged bool
+		e = s.Pool.QueryRow(c.Request.Context(), `SELECT p.cost_mode,p.unknown_cost_policy,p.failure_threshold,p.open_ms,p.half_open_tokens,p.cache_ttl_seconds,
+			p.execution_policy_version_id IS NOT NULL OR EXISTS(SELECT 1 FROM service_offer_versions o WHERE o.route_policy_version_id=p.id)
+			FROM route_policy_versions p WHERE p.model_id=$1 AND p.revision=$2`, m["id"], revision).Scan(&mode, &unknown, &failureThreshold, &openMS, &halfOpenTokens, &cacheTTL, &serviceOfferManaged)
 		if errors.Is(e, pgx.ErrNoRows) {
 			mode, unknown = "manual", "allow"
 		} else if e != nil {
@@ -195,6 +211,7 @@ func (s *Server) platformModels(c *gin.Context) {
 		m["open_ms"] = openMS
 		m["half_open_tokens"] = halfOpenTokens
 		m["cache_ttl_seconds"] = cacheTTL
+		m["service_offer_managed"] = serviceOfferManaged
 	}
 	s.ok(c, v)
 }

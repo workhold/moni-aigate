@@ -32,12 +32,14 @@ import type { GatewayBindingDraft, GatewayChannel, GatewayRouteTarget } from '..
 import { parseWalletOperatorSettings } from '../wallet-operator-settings'
 import { createChannelOperationsScope, selectedChannelOperationTargets } from '../channel-operations'
 import type { ChannelOperationAction, ChannelOperationTarget } from '../channel-operations'
+import { memberAccountInput, tenantGrantPatch } from '../tenant-access'
+import type { MemberAccountMode, TenantGrantDraft } from '../tenant-access'
 import channelDefaults from '../channel-defaults.json'
 
 type Row = Record<string, unknown>
 type InputValues = Record<string, string | number | boolean | string[] | null | undefined>
 type FieldKind = 'text' | 'password' | 'money' | 'integer' | 'select' | 'multi' | 'date' | 'textarea' | 'check'
-interface Field { key: string; title: string; kind?: FieldKind; required?: boolean; hint?: string; placeholder?: string; source?: 'tenants' | 'models' | 'channels'; options?: { label: string; value: string }[]; initial?: string | number | boolean | string[]; min?: number }
+interface Field { key: string; title: string; kind?: FieldKind; required?: boolean; hint?: string; placeholder?: string; source?: 'tenants' | 'models' | 'channels'; options?: { label: string; value: string }[]; initial?: string | number | boolean | string[]; min?: number; allowCreate?: boolean }
 interface Column { key: string; title: string; type?: 'money' | 'coin' | 'date' | 'status' | 'id' | 'bool' | 'integer'; width?: number; minWidth?: number }
 interface Config { title: string; eyebrow: string; description: string; endpoint: string; columns: Column[]; fields?: Field[]; createTitle?: string; note?: string; finance?: boolean }
 const route = useRoute(); const resource = computed(() => String(route.params.resource))
@@ -88,6 +90,8 @@ watch(search, clearChannelSelection, { flush: 'sync' })
 watch(isAdmin, () => { clearChannelSelection(); operationsOpen.value = false; listScope.reset() })
 const dialog = ref(false); const dialogTitle = ref(''); const fields = ref<Field[]>([]); const values = ref<InputValues>({}); const savePath = ref(''); const saveMethod = ref('POST'); const saving = ref(false); const formError = ref('')
 const reconciliationSchemaID = ref('')
+const memberAccountMode = ref<MemberAccountMode | null>(null)
+const originalTenantGrant = ref<TenantGrantDraft | null>(null)
 const modelForm = computed(() => savePath.value === '/platform/models')
 const inputOnlyModel = computed(() => modelForm.value && !!protocolInfo(values.value.protocol)?.inputOnly)
 const geminiModel = computed(() => modelForm.value && values.value.protocol === 'gemini_generate_content')
@@ -207,6 +211,8 @@ async function lookup() {
 }
 function options(field: Field) { return field.options || (field.source ? lookups.value[field.source].map(row => ({ label: String(row.public_name || row.name || row.id), value: String(row.id) })) : []) }
 function openForm(title: string, inputFields: Field[], path: string, method = 'POST', initial?: InputValues) {
+  memberAccountMode.value = null
+  originalTenantGrant.value = null
   dialogTitle.value = title; fields.value = inputFields; savePath.value = path; saveMethod.value = method; formError.value = ''
   values.value = Object.fromEntries(inputFields.map(f => [f.key, initial?.[f.key] ?? f.initial ?? (f.kind === 'multi' ? [] : f.kind === 'check' ? false : f.kind === 'integer' && !f.required ? undefined : '')]))
   dialog.value = true
@@ -218,10 +224,24 @@ function create() {
   openForm(config.value.createTitle || '新建', config.value.fields, config.value.endpoint)
 }
 async function save() {
+  if (saving.value) return
   saving.value = true; formError.value = ''
   try {
-    const body: Record<string, unknown> = {}
-    for (const field of visibleFields.value) {
+    const original = originalTenantGrant.value
+    const memberAccount = memberAccountMode.value
+    const body: Record<string, unknown> = original ? tenantGrantPatch(original, {
+      model_ids: values.value.model_ids as string[],
+      allowed_regions: values.value.allowed_regions as string[],
+    }) : {}
+    if (original && !Object.keys(body).length) {
+      dialog.value = false
+      return
+    }
+    if (memberAccount) {
+      Object.assign(body, memberAccountInput(memberAccount, String(values.value.email ?? ''), String(values.value.password ?? '')))
+    }
+    for (const field of original ? [] : visibleFields.value) {
+      if (memberAccount && (field.key === 'email' || field.key === 'password')) continue
       const raw = values.value[field.key]
       if (field.required && (raw === '' || raw === undefined || raw === null || (Array.isArray(raw) && !raw.length))) throw new Error(`请填写${field.title}。`)
       if (field.kind === 'money' && (raw === '' || raw === undefined || raw === null)) continue
@@ -291,17 +311,57 @@ function canApprove(row: Row) {
   }
   return isApprover.value && pending && String(row.requester || row.requester_id || '') !== session.me?.user.id
 }
-function editGrant(row: Row) { openForm('客户模型授权', [{ key: 'model_ids', title: '授权模型', kind: 'multi', source: 'models', initial: [], hint: '空集合明确拒绝所有模型。授权收回后会阻止后续派发。' }], `/platform/tenants/${encodeURIComponent(String(row.id))}`, 'PATCH', { model_ids: (row.model_ids || []) as string[] }) }
-async function loadMembers(row: Row) {
-  memberTenant.value = row; membersOpen.value = true; membersBusy.value = true; membersError.value = ''
-  try { members.value = (await request<Row[]>(`/platform/tenants/${encodeURIComponent(String(row.id))}/members`)).data || [] }
-  catch (e) { membersError.value = errorText(e) } finally { membersBusy.value = false }
+function editGrant(row: Row) {
+  if (!isAdmin.value) return
+  if (!Array.isArray(row.model_ids) || !Array.isArray(row.allowed_regions) || ![...row.model_ids, ...row.allowed_regions].every(value => typeof value === 'string')) {
+    ElMessage.error('客户授权读取不完整，请刷新后再试。')
+    return
+  }
+  const modelIDs = row.model_ids as string[]
+  const regions = row.allowed_regions as string[]
+  const regionOptions = [
+    { value: 'global', label: 'global（精确标签）' },
+    { value: '*', label: '*（全部地域）' },
+    ...[...new Set(regions)].filter(tag => tag !== 'global' && tag !== '*').map(tag => ({ value: tag, label: tag || '历史空标签' })),
+  ]
+  openForm('客户模型与地域授权', [
+    { key: 'model_ids', title: '授权模型', kind: 'multi', source: 'models', hint: '空集合拒绝所有模型。收回授权会阻止后续派发。' },
+    { key: 'allowed_regions', title: '允许地域', kind: 'multi', allowCreate: true, options: regionOptions, placeholder: '选择地域，或输入精确标签并按回车', hint: '标签须与渠道地域完全一致。* 须单独填写。清空后拒绝所有地域。调用仍须满足 API 密钥的地域限制。' },
+  ], `/platform/tenants/${encodeURIComponent(String(row.id))}`, 'PATCH', { model_ids: [...modelIDs], allowed_regions: [...regions] })
+  originalTenantGrant.value = { model_ids: [...modelIDs], allowed_regions: [...regions] }
 }
-const memberFields: Field[] = [{ key: 'email', title: '成员邮箱', required: true }, { key: 'password', title: '新成员初始密码', kind: 'password', required: true }, { key: 'role', title: '角色', kind: 'select', required: true, initial: 'member', options: [{ label: '所有者', value: 'owner' }, { label: '成员', value: 'member' }, { label: '账单查看者', value: 'billing_viewer' }] }, { key: 'allow_all_models', title: '允许全部租户已授权模型', kind: 'check', initial: false }, { key: 'model_ids', title: '指定模型', kind: 'multi', source: 'models', initial: [], hint: '未勾选全部且指定模型为空时，无模型调用权限。' }]
-function createMember() { if (memberTenant.value) openForm('添加客户成员', memberFields, `/platform/tenants/${encodeURIComponent(String(memberTenant.value.id))}/members`) }
+async function loadMembers(row: Row) {
+  if (!isAdmin.value || resource.value !== 'tenants') return
+  const ticket = listScope.ticket('members')
+  if (memberTenant.value?.id !== row.id) members.value = []
+  memberTenant.value = row; membersOpen.value = true; membersBusy.value = true; membersError.value = ''
+  try {
+    const response = await request<Row[]>(`/platform/tenants/${encodeURIComponent(String(row.id))}/members`)
+    if (listScope.accepts(ticket)) members.value = response.data || []
+  } catch (e) { if (listScope.accepts(ticket)) membersError.value = errorText(e) }
+  finally { if (listScope.accepts(ticket)) membersBusy.value = false }
+}
+const memberFields: Field[] = [
+  { key: 'role', title: '角色', kind: 'select', required: true, initial: 'member', options: [{ label: '所有者', value: 'owner' }, { label: '成员', value: 'member' }, { label: '账单查看者', value: 'billing_viewer' }] },
+  { key: 'allow_all_models', title: '允许全部租户已授权模型', kind: 'check', initial: false },
+  { key: 'model_ids', title: '指定模型', kind: 'multi', source: 'models', initial: [], hint: '未勾选全部且指定模型为空时，无模型调用权限。' },
+]
+function createMember(mode: MemberAccountMode) {
+  if (!memberTenant.value || !isAdmin.value) return
+  const email: Field = { key: 'email', title: '成员邮箱', required: true }
+  const inputFields = [email]
+  if (mode === 'existing') {
+    email.hint = '填写成员已注册的邮箱。成员继续使用原账号登录。'
+  } else {
+    inputFields.push({ key: 'password', title: '新成员初始密码', kind: 'password', required: true, hint: '12 至 72 字节。仅在邮箱尚无账号时用于创建账号，请通过安全渠道单独交付。' })
+  }
+  const title = mode === 'existing' ? '关联已有账号' : '添加新账号'
+  openForm(title, [...inputFields, ...memberFields], `/platform/tenants/${encodeURIComponent(String(memberTenant.value.id))}/members`)
+  memberAccountMode.value = mode
+}
 function editMember(row: Row) {
-  if (!memberTenant.value) return
-  const fs = memberFields.filter(f => !['email', 'password'].includes(f.key)).concat({ key: 'status', title: '成员状态', kind: 'select', initial: 'active', options: [{ label: '启用', value: 'active' }, { label: '停用', value: 'suspended' }] })
+  if (!memberTenant.value || !isAdmin.value) return
+  const fs = memberFields.concat({ key: 'status', title: '成员状态', kind: 'select', initial: 'active', options: [{ label: '启用', value: 'active' }, { label: '停用', value: 'suspended' }] })
   openForm('修改成员权限', fs, `/platform/tenants/${encodeURIComponent(String(memberTenant.value.id))}/members/${encodeURIComponent(String(row.user_id || row.id))}`, 'PATCH', { role: String(row.role), status: String(row.status), allow_all_models: !!row.allow_all_models, model_ids: (row.model_ids || []) as string[] })
 }
 function editRoute(row: Row) { if (isAdmin.value) { gatewayDraft.value = null; routeModel.value = row; routeOpen.value = true } }
@@ -327,6 +387,13 @@ async function next() { const page = nextCursor.value; cursors.value.push(page);
 async function previous() { cursors.value.pop(); await load() }
 watch([resource, platformContext], () => { listScope.reset(); clearChannelSelection(); operationsOpen.value = false; discoveryOpen.value = false; discoveryChannel.value = null; releaseOpen.value = false; releaseChannel.value = null; releaseModel.value = null; credentialOpen.value = false; credentialChannel.value = null; routeOpen.value = false; routeModel.value = null; historyOpen.value = false; historyModel.value = null; publicationOpen.value = false; publicationModel.value = null; aliasOpen.value = false; aliasModel.value = null; costOpen.value = false; dialog.value = false; values.value = {}; reconciliationSchemaID.value = ''; rows.value = []; search.value = ''; cursors.value = []; lookups.value = { tenants: [], models: [], channels: [] }; void load(); void lookup(); void loadWalletOperator() }, { flush: 'sync' })
 watch([resource, platformContext], () => { gatewayOpen.value = false; existingGateway.value = null; gatewayDraft.value = null }, { flush: 'sync' })
+watch([resource, platformContext], () => {
+  membersOpen.value = false
+  memberTenant.value = null
+  members.value = []
+  membersBusy.value = false
+  membersError.value = ''
+}, { flush: 'sync' })
 onMounted(() => { void load(); void lookup(); void loadWalletOperator() })
 onBeforeUnmount(() => listScope.reset())
 </script>
@@ -335,7 +402,7 @@ onBeforeUnmount(() => listScope.reset())
   <template v-if="config">
     <PageHeader :eyebrow="config.eyebrow" :title="config.title" :description="config.description">
       <el-button :icon="Refresh" :loading="loading" @click="load(); loadWalletOperator()">刷新</el-button>
-      <el-button v-if="(config.fields || resource === 'cost-versions' || resource === 'prices') && (isAdmin || (config.finance && canCreateCurrentFinance))" :type="resource === 'channels' ? 'default' : 'primary'" :icon="Plus" @click="create">{{ config.createTitle }}</el-button>
+      <el-button v-if="(config.fields || resource === 'cost-versions' || resource === 'prices') && (config.finance ? canCreateCurrentFinance : isAdmin)" :type="resource === 'channels' ? 'default' : 'primary'" :icon="Plus" @click="create">{{ config.createTitle }}</el-button>
       <el-button v-if="resource === 'channels' && isAdmin" type="primary" :icon="Plus" @click="openGateway()">接入上游网关</el-button>
     </PageHeader>
     <ErrorNotice :message="error" @retry="load()" />
@@ -375,13 +442,19 @@ onBeforeUnmount(() => listScope.reset())
     <el-alert v-if="geminiModel" title="Gemini 当前仅支持无状态纯文本 JSON / SSE，函数工具固定关闭。渠道基础 URL 使用供应商的版本路径，如 /v1beta。" type="info" :closable="false" style="margin-bottom:20px" />
     <el-form label-position="top" @submit.prevent="save"><el-form-item v-for="field in visibleFields" :key="field.key" :label="field.title" :required="field.required">
       <el-checkbox v-if="field.kind === 'check'" v-model="values[field.key]">{{ field.title }}</el-checkbox>
-      <el-select v-else-if="field.kind === 'select' || field.kind === 'multi'" v-model="values[field.key]" :multiple="field.kind === 'multi'" filterable :placeholder="field.placeholder || '请选择'" style="width:100%"><el-option v-for="option in options(field)" :key="option.value" :label="option.label" :value="option.value" /></el-select>
+      <el-select v-else-if="field.kind === 'select' || field.kind === 'multi'" v-model="values[field.key]" :multiple="field.kind === 'multi'" filterable :allow-create="field.allowCreate" :default-first-option="field.allowCreate" :placeholder="field.placeholder || '请选择'" style="width:100%"><el-option v-for="option in options(field)" :key="option.value" :label="option.label" :value="option.value" /></el-select>
       <el-input-number v-else-if="field.kind === 'integer'" v-model="values[field.key]" :min="field.min" :step="1" :precision="0" :placeholder="field.placeholder" controls-position="right" style="width:100%" />
       <el-input v-else-if="field.kind === 'textarea'" v-model="values[field.key]" type="textarea" :rows="3" :placeholder="field.placeholder" maxlength="2000" />
       <el-input v-else v-model="values[field.key]" :type="field.kind === 'password' ? 'password' : field.kind === 'date' ? 'datetime-local' : 'text'" :show-password="field.kind === 'password'" :autocomplete="field.kind === 'password' ? 'new-password' : 'off'" :placeholder="field.placeholder || (field.kind === 'money' ? '0.000000' : '')" :maxlength="field.kind === 'password' ? 256 : 1000" />
       <div v-if="field.hint" class="field-hint">{{ field.hint }}</div>
     </el-form-item></el-form><template #footer><el-button @click="dialog = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确认提交</el-button></template>
   </el-dialog>
-  <el-dialog v-model="membersOpen" :title="`${memberTenant?.name || ''} · 成员`" width="850px" destroy-on-close><div class="page-actions" style="justify-content:flex-end;margin-bottom:15px"><el-button type="primary" :icon="Plus" @click="createMember">添加成员</el-button></div><ErrorNotice :message="membersError" @retry="memberTenant && loadMembers(memberTenant)" /><el-table v-loading="membersBusy" :data="members" empty-text="暂无成员"><el-table-column prop="email" label="邮箱" min-width="220" /><el-table-column label="角色" min-width="130"><template #default="{ row }">{{ label(row.role) }}</template></el-table-column><el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="tagType(row.status)">{{ label(row.status) }}</el-tag></template></el-table-column><el-table-column label="操作" width="100"><template #default="{ row }"><el-button link type="primary" @click="editMember(row)">权限</el-button></template></el-table-column></el-table></el-dialog>
+  <el-dialog v-model="membersOpen" :title="`${memberTenant?.name || ''} · 成员`" width="850px" destroy-on-close>
+    <div class="page-actions" style="justify-content:flex-end;margin-bottom:15px">
+      <el-button @click="createMember('existing')">关联已有账号</el-button>
+      <el-button type="primary" :icon="Plus" @click="createMember('new')">添加新账号</el-button>
+    </div>
+    <ErrorNotice :message="membersError" @retry="memberTenant && loadMembers(memberTenant)" /><el-table v-loading="membersBusy" :data="members" empty-text="暂无成员"><el-table-column prop="email" label="邮箱" min-width="220" /><el-table-column label="角色" min-width="130"><template #default="{ row }">{{ label(row.role) }}</template></el-table-column><el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="tagType(row.status)">{{ label(row.status) }}</el-tag></template></el-table-column><el-table-column label="操作" width="100"><template #default="{ row }"><el-button link type="primary" @click="editMember(row)">权限</el-button></template></el-table-column></el-table>
+  </el-dialog>
   <el-dialog v-model="detailOpen" title="业务明细" width="650px" destroy-on-close><dl v-if="detailRow" class="detail-list"><template v-for="[key, value] in detailFields" :key="key"><dt>{{ key }}</dt><dd :class="{ mono: typeof value !== 'object' }"><pre v-if="typeof value === 'object'" class="code-block" style="font-size:10px">{{ formatDetail(value) }}</pre><span v-else>{{ formatDetail(value) }}</span></dd></template></dl></el-dialog>
 </template>

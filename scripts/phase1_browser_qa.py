@@ -604,6 +604,37 @@ class Browser:
         api_key = ""
         return {**observation, "tool": tool_observations}
 
+    def check_route_edit_preserves_policy(self, model: str, viewport: str) -> dict:
+        source = next(row for row in self.api("/api/platform/models")["data"] if row["public_name"] == model)
+        channel = source["bindings"][0]["channel_id"]
+        name = f"qa-route-edit-{viewport}-{uuid.uuid4().hex[:10]}"
+        model_id = self.api("/api/platform/models", "POST", {
+            "public_name": name, "protocol": "openai_chat", "context_limit": 8192,
+            "output_limit": 2048, "default_output_limit": 512, "supports_tools": False,
+        })["data"]["id"]
+        base_binding = {"channel_id": channel, "priority": 0, "weight": 1, "max_inflight": 5}
+        bindings = [{**base_binding, "upstream_model": upstream} for upstream in ("qa-edit-a", "qa-edit-b")]
+        custom_policy = {"failure_threshold": 2, "open_ms": 1000, "half_open_tokens": 4, "cache_ttl_seconds": 60}
+        before = self.api(f"/api/platform/models/{model_id}/bindings", "PUT", {
+            "expected_revision": 0, "bindings": bindings, **custom_policy,
+        })["data"]["revision"]
+        self.navigate("/platform/catalog", "模型与路由")
+        self.click_row_action(name, "路由")
+        weight = '.cost-binding input[aria-label="路由权重"]'
+        self.wait(f"document.querySelectorAll({json.dumps(weight)}).length === 2")
+        first_model = self.text_value('.cost-binding input[aria-label="精确上游模型名称"]')
+        self.fill(weight, "2")
+        self.evaluate(f"document.querySelector({json.dumps(weight)}).blur()")
+        self.click_text("校验并发布完整路由", ".el-dialog button")
+        self.wait("!document.querySelector('.el-dialog')")
+        current = next(row for row in self.api("/api/platform/models")["data"] if row["id"] == model_id)
+        actual = {binding["upstream_model"]: binding["weight"] for binding in current["bindings"] if binding["channel_id"] == channel}
+        expected = {"qa-edit-a": 1, "qa-edit-b": 1}
+        expected[first_model] = 2
+        if actual != expected or current["active_revision"] != before + 1 or any(current[key] != value for key, value in custom_policy.items()):
+            raise RuntimeError("route edit did not preserve the two bindings and their advanced policy")
+        return {"name": "同一渠道两个上游模型可编辑，仅改变所选权重，保留熔断与缓存策略", "viewport": viewport, "model_id": model_id}
+
     def check_route_history_rollback(self, model: str) -> dict:
         rows = self.api("/api/platform/models")["data"]
         selected = next((row for row in rows if row.get("public_name") == model), None)
@@ -1194,6 +1225,7 @@ def run(args: argparse.Namespace) -> int:
                 close_release_dialog(browser)
             if accounts:
                 admin_checks.append(browser.check_route_history_rollback(chat_model))
+                admin_checks.append(browser.check_route_edit_preserves_policy(chat_model, viewport))
             admin_checks.extend(check_platform_navigation(browser))
             if viewport == 'mobile390':
                 admin_checks.append(check_mobile_navigation(browser))

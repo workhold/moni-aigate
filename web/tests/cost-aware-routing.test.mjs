@@ -4,7 +4,7 @@ import test from 'node:test'
 import { ref, reactive } from 'vue'
 import { ApiError, request, setCsrf } from '../src/api.ts'
 import { createKeyAccessScope, keyAccessContext } from '../src/key-access-policy.ts'
-import { acceptRouteWrite, costPolicy, costRateToCny, createCostWriteJournal, parseCostChannel, parseCostDomain, parseCostSchemaChoice, parseCostVersion, parseRouteView, readConfigurationRows, routeDrafts, routeWrite, unknownCostWriteResult } from '../src/cost-aware-routing.ts'
+import { acceptRouteWrite, costPolicy, costRateToCny, createCostWriteJournal, parseCostChannel, parseCostDomain, parseCostSchemaChoice, parseCostVersion, parseRouteView, readConfigurationRows, routeChannelVersionChanges, routeDrafts, routeWrite, routeWriteJournal, unknownCostWriteResult } from '../src/cost-aware-routing.ts'
 
 const modelID = '6d772865-f77e-422c-aa5b-64c2a6b3fa66', channelID = '653b7cd7-d1ce-4d7b-8203-a8f2c1c9f5ad'
 const channel = { id: channelID, name: '采购渠道', management_revision: '9007199254740993', enabled: true }
@@ -35,6 +35,15 @@ test('route projection keeps full cost policy, exact strings and safe fields onl
   assert.throws(() => parseRouteView({ ...model, bindings: [binding, binding] }), /重复/)
 })
 
+test('multiple distinct upstream models can share a channel without admitting duplicate bindings', () => {
+  const alternative = { ...binding, upstream_model: 'supplier/alternative' }
+  const view = parseRouteView({ ...model, bindings: [binding, alternative] })
+  assert.deepEqual(routeWrite(view, view.cost_policy, routeDrafts(view)).body.bindings, [binding, alternative])
+  const drafts = routeDrafts(view)
+  drafts[1].upstream_model = ` ${binding.upstream_model} `
+  assert.throws(() => routeWrite(view, view.cost_policy, drafts), /组合只能绑定一次/)
+})
+
 test('CNY conversion distinguishes unlimited null, known free zero and int64 precision', () => {
   assert.equal(costRateToCny(null), '')
   assert.equal(costRateToCny('0'), '0.000000')
@@ -51,10 +60,10 @@ test('CNY conversion distinguishes unlimited null, known free zero and int64 pre
   for (const value of ['-1', '1.0000001', '9223372036854.775808']) assert.throws(() => routeWrite(view, view.cost_policy, [{ ...drafts[0], max_input_cost_rate: value }]))
 })
 
-test('complete route writes freeze all bindings and policy under the existing numeric CAS', () => {
+test('existing route edits freeze all bindings and request lossless policy preservation under CAS', () => {
   const view = parseRouteView(model), drafts = routeDrafts(view), policy = { mode: 'cost_first', unknown_cost_policy: 'deny' }
   const operation = routeWrite(view, policy, drafts)
-  assert.deepEqual(operation, { path: `/platform/models/${modelID}/bindings`, method: 'PUT', body: { expected_revision: 3, cost_policy: policy, bindings: [binding] } })
+  assert.deepEqual(operation, { path: `/platform/models/${modelID}/bindings`, method: 'PUT', body: { expected_revision: 3, preserve_existing_policy: true, cost_policy: policy, bindings: [binding] } })
   policy.mode = 'manual'; drafts[0].upstream_model = 'changed'; view.active_revision = 99
   assert.equal(operation.body.cost_policy.mode, 'cost_first')
   assert.equal(operation.body.bindings[0].upstream_model, binding.upstream_model)
@@ -65,6 +74,64 @@ test('complete route writes freeze all bindings and policy under the existing nu
   assert.throws(() => routeWrite(parseRouteView(model), model.cost_policy, []), /完整路由/)
   assert.throws(() => routeWrite(parseRouteView(model), model.cost_policy, [routeDrafts(parseRouteView(model))[0], routeDrafts(parseRouteView(model))[0]]), /只能绑定一次/)
   for (const invalid of [{ priority: 1.5 }, { weight: 0 }, { weight: 1000001 }, { max_inflight: 1001 }, { upstream_model: 'bad\nmodel' }]) assert.throws(() => routeWrite(parseRouteView(model), model.cost_policy, [{ ...routeDrafts(parseRouteView(model))[0], ...invalid }]))
+})
+
+test('first publication uses the existing new route contract', () => {
+  const view = parseRouteView({ ...model, active_revision: 0, cost_policy: undefined, bindings: [] })
+  const operation = routeWrite(view, view.cost_policy, routeDrafts(parseRouteView(model)))
+  assert.deepEqual(operation.body, { expected_revision: 0, cost_policy: { mode: 'manual', unknown_cost_policy: 'allow' }, bindings: [binding] })
+})
+
+test('reviewed channel versions are frozen for every binding, including a first gateway draft', () => {
+  const version = '20000000-0000-4000-8000-000000000001'
+  const view = parseRouteView({ ...model, active_revision: 0, bindings: [] })
+  const reviewed = new Map([[channelID, version]])
+  const alternative = { ...binding, upstream_model: 'supplier/alternative' }
+  const drafts = routeDrafts(parseRouteView({ ...model, bindings: [binding, alternative] }))
+  const operation = routeWrite(view, view.cost_policy, drafts, reviewed)
+  reviewed.set(channelID, 'different-version')
+  assert.deepEqual(operation.body.bindings.map(item => item.expected_channel_version_id), [version, version])
+  assert.equal(operation.body.preserve_existing_policy, undefined)
+  assert.throws(() => routeWrite(view, view.cost_policy, drafts, new Map()), /未确认所选渠道/)
+  assert.equal(parseCostChannel({ ...channel, current_version: version }).current_version, version)
+})
+
+test('retained bindings show changed channel versions separately from new mappings', () => {
+  const before = '20000000-0000-4000-8000-000000000001'
+  const after = '20000000-0000-4000-8000-000000000002'
+  const view = parseRouteView({ ...model, bindings: [{ ...binding, channel_version_id: before }] })
+  const drafts = routeDrafts(view)
+  assert.equal(view.bindings[0].channel_version_id, before)
+  assert.equal(Object.hasOwn(drafts[0], 'channel_version_id'), false)
+  const reviewed = new Map([[channelID, after]])
+  assert.deepEqual(routeChannelVersionChanges(view, drafts, reviewed), [{ channel_id: channelID, upstream_model: binding.upstream_model, before, after }])
+  assert.deepEqual(routeChannelVersionChanges(view, [{ ...drafts[0], upstream_model: 'new/upstream' }], reviewed), [])
+  assert.deepEqual(routeChannelVersionChanges(view, drafts, new Map([[channelID, before]])), [])
+})
+
+test('the basic editor blocks managed routes, and only a revision or channel CAS conflict requires read-only review', () => {
+  const managed = parseRouteView({ ...model, service_offer_managed: true })
+  assert.equal(managed.service_offer_managed, true)
+  assert.throws(() => routeWrite(managed, managed.cost_policy, routeDrafts(managed)), /商品发布管理/)
+  assert.throws(() => parseRouteView({ ...model, service_offer_managed: 'false' }), /状态不可识别/)
+  const view = parseRouteView(model), operation = routeWrite(view, view.cost_policy, routeDrafts(view))
+  for (const [code, status, expected] of [
+    ['route_edit_managed', 422, undefined],
+    ['route_edit_unsupported', 422, undefined],
+    ['route_edit_qualification_required', 422, undefined],
+    ['release_evidence_withdrawn', 409, undefined],
+    ['route_edit_channel_changed', 409, 'conflict'],
+    ['conflict', 409, 'conflict'],
+  ]) {
+    const reviewer = keyAccessContext(code, '', 'admin')
+    routeWriteJournal.begin(reviewer, modelID, view, operation)
+    routeWriteJournal.fail(reviewer, modelID, new ApiError(code, code, 'request-id', status))
+    assert.equal(routeWriteJournal.get(reviewer, modelID)?.mode, expected)
+    if (expected) {
+      routeWriteJournal.observe(reviewer, modelID, view)
+      routeWriteJournal.resume(reviewer, modelID)
+    }
+  }
 })
 
 test('route success requires a fresh revision above active, including publish after rollback', () => {

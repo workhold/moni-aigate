@@ -82,6 +82,20 @@ func TestReleaseEvidenceHTTPAdminReadAndCommercialPublish(t *testing.T) {
 	if err := f.pool.QueryRow(context.Background(), `SELECT release_intent FROM route_policy_versions WHERE model_id=$1 AND revision=3`, f.model).Scan(&intent); err != nil || intent != "commercial" {
 		t.Fatalf("intent: %s %v", intent, err)
 	}
+	editor := fmt.Sprintf(`{"expected_revision":3,"preserve_existing_policy":true,"cost_policy":{"mode":"manual","unknown_cost_policy":"allow"},"bindings":[{"channel_id":%q,"expected_channel_version_id":%q,"upstream_model":"provider-model","priority":1,"weight":9,"max_inflight":2}]}`, f.channel, f.version)
+	status, raw = f.call(t, http.MethodPut, "/api/platform/models/"+f.model+"/bindings", editor, f.session, f.csrf)
+	if status != http.StatusOK || !strings.Contains(string(raw), `"revision":4`) {
+		t.Fatalf("qualified commercial edit: %d %s", status, raw)
+	}
+	var evidence string
+	if err := f.pool.QueryRow(context.Background(), `SELECT p.release_intent,b.release_evidence_id FROM route_policy_versions p JOIN model_bindings b ON b.route_policy_version_id=p.id WHERE p.model_id=$1 AND p.revision=4`, f.model).Scan(&intent, &evidence); err != nil || intent != "commercial" || evidence != id {
+		t.Fatalf("commercial edit lost intent or qualification: intent=%s evidence=%s err=%v", intent, evidence, err)
+	}
+	editor = strings.Replace(editor, `"expected_revision":3`, `"expected_revision":4`, 1)
+	status, raw = f.call(t, http.MethodPut, "/api/platform/models/"+f.model+"/bindings", strings.Replace(editor, `"provider-model"`, `"unqualified"`, 1), f.session, f.csrf)
+	if status != http.StatusUnprocessableEntity || !strings.Contains(string(raw), "route_edit_qualification_required") {
+		t.Fatalf("unqualified commercial edit: %d %s", status, raw)
+	}
 	status, raw = f.call(t, "POST", "/api/platform/release-evidence/"+id+"/withdraw", `{"reason_code":"supplier_review_closed"}`, f.session, f.csrf)
 	if status != 200 {
 		t.Fatalf("withdraw: %d %s", status, raw)
@@ -93,6 +107,14 @@ func TestReleaseEvidenceHTTPAdminReadAndCommercialPublish(t *testing.T) {
 	status, raw = f.call(t, "GET", "/api/platform/release-evidence/"+id, "", f.session, f.csrf)
 	if status != 200 || !strings.Contains(string(raw), `"withdrawn":true`) {
 		t.Fatalf("withdrawn read: %d %s", status, raw)
+	}
+	status, raw = f.call(t, http.MethodPut, "/api/platform/models/"+f.model+"/bindings", editor, f.session, f.csrf)
+	if status >= 500 || status < 400 || !strings.Contains(string(raw), "release_evidence_withdrawn") {
+		t.Fatalf("withdrawn evidence survived commercial edit: %d %s", status, raw)
+	}
+	var active, latest int
+	if err := f.pool.QueryRow(context.Background(), `SELECT m.active_revision,(SELECT max(p.revision) FROM route_policy_versions p WHERE p.model_id=m.id) FROM models m WHERE m.id=$1`, f.model).Scan(&active, &latest); err != nil || active != 4 || latest != 4 {
+		t.Fatalf("rejected commercial edits changed history: active=%d latest=%d err=%v", active, latest, err)
 	}
 	if f.gets.Load() != 0 {
 		t.Fatal("release evidence triggered supplier I/O")

@@ -821,6 +821,8 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 ### 018 采购单价门禁与成本感知路由
 
+常规路由编辑按活动版本保留熔断、缓存、粘性、质量和发布策略。模型锁及版本对比与发布在同一事务中，同一渠道可编辑不同上游模型的绑定。商品版本由其专用发布流程维护。[管理台维护合同](../../specs/041-profit-hybrid-platform/p2-gateway-onboarding.md#管理台维护)
+
 018 后端与控制台已实现并通过限定本地验收，实际范围见[018 验证记录](../verification/cost-aware-routing.md)。不可变路由策略新增 `cost_mode=manual|cost_first` 与 `unknown_cost_policy=allow|deny`；完整路由发布仍受模型 revision CAS 保护，每个 binding 可设置输入/输出两维 `max_*_cost_rate`。上限 `null` 表示该维不限，`"0"` 要求该维已知免费；API 费率采用十进制字符串，内部为 CNY 微元/百万计费 token。`cost_first` 必须拒绝未知成本；manual/allow 无上限保留旧行为。启用成本管控后，缺报价、缺任一维或 basis unknown 均被拒绝，不会把未知按零参与比较。
 
 选路先排除权限/地域/启停/撤销、已尝试、健康/容量和成本硬限制不合格的候选，再取最高 priority 层；`cost_first` 仅在该层比较 `S = input_upper_bound × input_rate + output_limit × output_rate`，使用 `big.Int` 不提前舍入。同价保留原渠道权重，再按成员权重选择凭据；跨渠道统一比价需配置相同 priority。S 是保守用量界对应的比较分数，不能当作实际账单、共享采购预算预占或实际最优成本。
