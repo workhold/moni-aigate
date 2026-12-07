@@ -9360,3 +9360,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `web/tests/route-revisions.test.mjs`
 
 </details>
+
+## 2026-12-07T10:13:56Z · b3df50ceb765
+
+029 验收脚本读取 K3 结算原值：psql 固定 quiet 与无本地配置，保留原等值断言；生产模块、资金链及架构无改动
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2692 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+
+</details>

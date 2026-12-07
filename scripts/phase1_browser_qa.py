@@ -112,7 +112,7 @@ def k3_psql_value(sql: str) -> str:
     if dsn != "postgres://moni_test@127.0.0.1:55439/moni_test?sslmode=disable":
         raise RuntimeError("browser k3 fixture requires the dedicated 55439 database")
     prefix = f'SET search_path TO "{schema}";\n' if schema else ""
-    result = subprocess.run(["psql", dsn, "-At", "-v", "ON_ERROR_STOP=1", "-c", prefix + sql], text=True, check=True, capture_output=True)
+    result = subprocess.run(["psql", dsn, "-XqAt", "-v", "ON_ERROR_STOP=1", "-c", prefix + sql], text=True, check=True, capture_output=True)
     return result.stdout.strip()
 
 

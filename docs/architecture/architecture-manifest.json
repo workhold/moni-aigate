@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-07T09:52:34Z",
-  "review_reason": "041-P2 管理员网关接入：复核同源管理、外部渠道版本、目录事实绑定的一次性流式试调及只读查询、已隔离的路由草稿；追加审计记录与权限，客户数据面和商业发布门禁保持原合同",
-  "snapshot_sha256": "6d5a43a3e205d2715940a0d78e378dfa1f2dd57d7ae57d97773214a887cb3498",
+  "reviewed_at": "2026-12-07T10:13:56Z",
+  "review_reason": "029 验收脚本读取 K3 结算原值：psql 固定 quiet 与无本地配置，保留原等值断言；生产模块、资金链及架构无改动",
+  "snapshot_sha256": "b3df50ceb7656f5d9cbc8849d9646303ffabd5690c3d2ec680c19a838dfb3d55",
   "architecture_sha256": "c0a714318d14b18a37f3afa7b0db9bb9549223bcc384636f2a473baa66e2c104",
-  "history_sha256": "47a22a1eaa28a1a111ff332623eb8df516f41cf627485949e7592917f214ae64",
+  "history_sha256": "cb3947a3e2bbfd1b540ab9c68bc4f989871fcfe601e7eb749e2f0b7973df4cc2",
   "files": [
     {
       "path": ".dockerignore",
@@ -8693,7 +8693,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "11529bc7c5bcd2bb0e989b9e9e5d3e7aa67d5bd86f90b00d2120b357b7ca128d"
+      "sha256": "cc133ab5fb4d729e4015c3b466f5ecbe49afa6b56f4556f6bbfc09540cae2d54"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
