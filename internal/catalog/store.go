@@ -377,6 +377,15 @@ func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, ex
 	if len(bindings) == 0 || len(bindings) > 1000 {
 		return 0, ErrInvalid
 	}
+	// 041-P1: a branded_dynamic offer is structurally non-degrading. All
+	// candidates share one quality tier (the !Auto path below enforces the
+	// tier match), ordering never promotes a lower tier, and a public candidate
+	// family needs at least a primary and an alternative.
+	if offer != nil && offer.Kind == "branded_dynamic" {
+		if policy.Scoring.Auto || policy.Scoring.AllowDegradation || len(bindings) < 2 {
+			return 0, ErrInvalid
+		}
+	}
 	sort.Slice(bindings, func(i, j int) bool { return bindings[i].ChannelID < bindings[j].ChannelID })
 	seen := map[string]bool{}
 	bindingIDs := []string{}

@@ -91,11 +91,6 @@ jobs:
           # Package and test execution below intentionally keeps its original
           # environment, race, -p 1, -count=1 and per-process timeout contract.
           mapfile -t packages < "$RUNNER_TEMP/ci-packages-$package_class.txt"
-          run_filter=()
-          if [[ "$package_class" != identity && "$package_class" != other ]]; then
-            expression="^($(paste -sd '|' "$RUNNER_TEMP/ci-tests-$GO_TEST_SHARD.txt"))$"
-            run_filter=(-run "$expression")
-          fi
           # Prefix and pure identity acceptance own random schemas in this
           # job's disposable database. Neither changes ordinary startup.
           test_env=()
@@ -131,9 +126,36 @@ jobs:
             if [[ "$identity_failed" -ne 0 ]]; then
               exit "$identity_failed"
             fi
-          else
-            env "${test_env[@]}" go test -json -race -p 1 -count=1 -timeout=10m "${run_filter[@]}" "${packages[@]}" \
+          elif [[ "$package_class" == other ]]; then
+            env "${test_env[@]}" go test -json -race -p 1 -count=1 -timeout=10m "${packages[@]}" \
               | tee "$RUNNER_TEMP/go-tests-$GO_TEST_SHARD.jsonl"
+          else
+            # billing/server/attempt shards crossed the same cumulative
+            # ten-minute per-process budget identity did: 041-P1 additions
+            # rebalance every shard because top-level partitions are assigned
+            # by discovery order. Keep each shard's runner name, environment,
+            # race, -p 1, -count=1 and complete test set, but invoke four
+            # independent test binaries so no single process is asked to
+            # exceed that bound.
+            : > "$RUNNER_TEMP/go-tests-$GO_TEST_SHARD.jsonl"
+            shard_failed=0
+            split -n l/4 -d -a 1 "$RUNNER_TEMP/ci-tests-$GO_TEST_SHARD.txt" "$RUNNER_TEMP/ci-tests-$GO_TEST_SHARD-part-"
+            for part in "$RUNNER_TEMP/ci-tests-$GO_TEST_SHARD-part-"*; do
+              [[ -s "$part" ]] || continue
+              expression="^($(paste -sd '|' "$part"))$"
+              if env "${test_env[@]}" go test -json -race -p 1 -count=1 -timeout=10m -run "$expression" "${packages[@]}" \
+                | tee -a "$RUNNER_TEMP/go-tests-$GO_TEST_SHARD.jsonl"; then
+                :
+              else
+                shard_failed=1
+              fi
+            done
+            rm -f "$RUNNER_TEMP/ci-tests-$GO_TEST_SHARD-part-"*
+            # A failing partition must not remove the remaining tests from the
+            # evidence set. Report failure only after all four have completed.
+            if [[ "$shard_failed" -ne 0 ]]; then
+              exit "$shard_failed"
+            fi
           fi
       - run: go vet ./...
         if: matrix.shard == 'other'

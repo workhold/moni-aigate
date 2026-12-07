@@ -9244,3 +9244,75 @@ margin 分支合并 main（agent skills 配置 + magpie 研究文档）；manife
 - added `specs/043-circuit-health-attribution/tasks.md`
 
 </details>
+
+## 2026-11-26T18:16:34Z · 632c6cc7f8a1
+
+041-P1: direct-only test-only K3-Dynamic 商品。新增 internal/catalog/service_offer_disclosure.go（k3_dynamic_rules_v1 披露合同：发布与公开读取共用校验，branded_dynamic 发布约束：无auto/无降档/≥2候选/direct）、internal/billing 严格 reasoning 拒绝（offer 准入前置、零资金事实）、公开目录 PublicModel.dynamic_offer 只读披露字段、web PricingView 规则行渲染与 public-catalog 严格解析、phase1_browser_qa K3 fixture 播种与披露/回显/请求详情断言；模块图与请求链路新增 K3-Dynamic branded_dynamic 路由（复用 033 选择器与 P0 经济快照/复核不变量），无新表、无迁移、无权限模型变化；数据面入口经 loadOfferEconomicsTx/attachOfferCandidates/profit_offer_dispatch_guard 既有路径。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2680 个源文件；本次 16 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- added `docs/verification/041-p1-k3-dynamic.md`
+- modified `internal/billing/economics.go`
+- added `internal/billing/k3_dynamic_integration_test.go`
+- modified `internal/catalog/public_catalog.go`
+- modified `internal/catalog/service_offer.go`
+- added `internal/catalog/service_offer_disclosure.go`
+- added `internal/catalog/service_offer_disclosure_integration_test.go`
+- modified `internal/catalog/store.go`
+- modified `internal/routing/dynamic_test.go`
+- added `internal/server/k3_dynamic_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+- added `specs/041-profit-hybrid-platform/p1-k3-dynamic.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/public-catalog.ts`
+- modified `web/src/views/PricingView.vue`
+- modified `web/tests/public-catalog.test.mjs`
+
+</details>
+
+## 2026-11-26T18:17:26Z · 632c6cc7f8a1
+
+041-P1 README 语义复核：追加 P1 状态段/章节/能力表行（K3-Dynamic 披露合同、无降档发布约束、严格 reasoning 拒绝、公开 dynamic_offer、mock 候选边界），manifest 随正文同步。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2680 个源文件；本次 0 个源文件变化，架构正文变化：true。
+
+## 2026-12-04T03:03:29Z · e8087c2ebd3c
+
+041-P1 K3-Dynamic 主体合入与交接：P1 代码/测试/前端/浏览器 QA 脚本随 fb45f38 入 main；本提交补交接文档与诊断附录、修正 tasks.md 完整 029 状态为未完成（用量上限中断）；临时诊断补丁与 k3probe 仅存档于附录不入产品代码；无结构或合同变化，P1 完整 029 仍未完成并在交接文档列为第一优先
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2681 个源文件；本次 4 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- added `docs/verification/041-p1-k3-dynamic-debug-appendix.md`
+- modified `docs/verification/041-p1-k3-dynamic.md`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+
+</details>
+
+## 2026-12-04T04:00:19Z · 303f55b4e5a9
+
+CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity 先例改为 4 个顺序独立测试二进制，每个进程保持 -race/-p 1/-count=1/-timeout=10m 合同与完整测试集；根因是 041-P1 新增测试按发现序插入使全部 billing 分片重排、billing-0 超过单进程 10 分钟预算（PR #40 billing-0 包超时实证，PR #39 同分片 434.7s 基线）；不删除/放宽任何测试与断言，无业务代码变化
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2681 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `.github/workflows/ci.yml`
+
+</details>
+
+## 2026-12-04T04:46:30Z · 1a306b91500a
+
+同步执行合同守护测试 ci_workflow_test.go 到 CI 分片拆分后的新结构：删除 run_filter=() 与整分片 expression 旧字面量锁，改为等强锁定 split 机械切分源、per-part expression、-race -p 1 -count=1 -timeout=10m 执行合同与 identity planner-part 执行；合同语义不变（执行必须机械派生自 planner 输出，禁止手维护测试清单），无业务代码变化
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2681 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/acceptance-shard-plan/ci_workflow_test.go`
+
+</details>

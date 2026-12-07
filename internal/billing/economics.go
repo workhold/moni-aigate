@@ -154,6 +154,12 @@ func insertRequestEconomicsTx(ctx context.Context, tx pgx.Tx, result *Reservatio
 	if err != nil {
 		return fail("task_not_allowed", "task hint is not allowed by the service offer")
 	}
+	// 041-P1 strict reasoning rejection: a request that asks for reasoning is
+	// refused unless the resolved scenario itself is reasoning-bearing. The
+	// refusal happens before any snapshot or funding fact is written.
+	if quality.reasoning == "required" && selection.Class != economics.TaskCodingReasoning && selection.Class != economics.TaskReasoning {
+		return fail("reasoning_not_supported", "this service offer rejects reasoning parameters")
+	}
 	basis, err := paymentBasisForReserveTx(ctx, tx, result.TenantID, allocations)
 	if err != nil {
 		return err
