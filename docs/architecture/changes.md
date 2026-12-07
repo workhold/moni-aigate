@@ -9417,3 +9417,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `specs/022-self-service-payments/b-runtime-contract.md`
 
 </details>
+
+## 2026-12-07T12:06:25Z · 2abfd79c8efa
+
+钱包提交回包丢失测试等待原会话释放 PostgreSQL 服务锁后再取回原回执，生产流程和数据合同无变化。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2693 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/wallet_opening_integration_test.go`
+
+</details>

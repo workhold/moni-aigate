@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-07T11:48:26Z",
-  "review_reason": "收紧隔离支付 QA 的应用函数授权，仅给运行角色授予 invoker 函数的执行权，保留触发器和支付运行时的权限边界。",
-  "snapshot_sha256": "fe1e087f7002ddf81fc18033a22c6e9b7887d376105390a21969dcf61f265b2a",
+  "reviewed_at": "2026-12-07T12:06:25Z",
+  "review_reason": "钱包提交回包丢失测试等待原会话释放 PostgreSQL 服务锁后再取回原回执，生产流程和数据合同无变化。",
+  "snapshot_sha256": "2abfd79c8efa641913df2615ecbdd32e66001349d9d02336511366c651bca946",
   "architecture_sha256": "aef916bc09e1fd6612f09275b19014e8b00034a4fa38c9c02b9d08ccf2fbcd6e",
-  "history_sha256": "900943cbd5861080dba6de22a4b4d8f3c3705350c78cffb1756926613db536a1",
+  "history_sha256": "a12712becb720b1855d683b02057f88b9fa760ecda53e5a8d1d5a49d7215c445",
   "files": [
     {
       "path": ".dockerignore",
@@ -3585,7 +3585,7 @@
     },
     {
       "path": "internal/billing/wallet_opening_integration_test.go",
-      "sha256": "1bd410732500f9e3eb812434450f6159b82cfc767e6183fbca9921adfd50aaff"
+      "sha256": "f21a1f0ecfe3249d0a427b6e74e7a9bfbbde64c47e96b50f858f0bfce737ae0b"
     },
     {
       "path": "internal/billing/wallet_opening_test.go",
