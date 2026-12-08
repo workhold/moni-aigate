@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-08T03:36:33Z",
-  "review_reason": "管理台新增租户所有者交接与待审批核款、消费退款的终止操作，更新角色边界、事务回执、数据库迁移、备份恢复及浏览器验收说明",
-  "snapshot_sha256": "eb673079146c4bc28aa6cb35ddc416fe647c34e4dcac5e4d01fe524cf8de962c",
+  "reviewed_at": "2026-12-08T03:44:17Z",
+  "review_reason": "浏览器核款测试夹具改用符合已有凭证引用合同的字符串，业务行为和架构保持原样",
+  "snapshot_sha256": "f09556cbd165eb0da9af127b6b9960cce86d53a0393bcd9d45ce6195dcbca1db",
   "architecture_sha256": "bfbe40ad907e826df30ce86e160c1d6f651c5962e283fcf0fc630cc472d98ac9",
-  "history_sha256": "6545047034edf179bac260b41304482233c16838e6b8d5f467e7e58172de0ade",
+  "history_sha256": "599c2fdd46d3e09ddf2461bbfb09bf5b31086e3db18d75c7b696d1cb16d3f8f9",
   "files": [
     {
       "path": ".dockerignore",
@@ -8733,7 +8733,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "fa748d7329e7fbb14fa175b209281c79c9dfd9d79b50ee7cbadfc9ce1d43865a"
+      "sha256": "dc372b92a4d47ceb6e45e43d2f798707561446530ab8c9cb8f7b28fc0c30580e"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",

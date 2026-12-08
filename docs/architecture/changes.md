@@ -9519,3 +9519,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - added `web/tests/console-lifecycle.test.mjs`
 
 </details>
+
+## 2026-12-08T03:44:17Z · f09556cbd165
+
+浏览器核款测试夹具改用符合已有凭证引用合同的字符串，业务行为和架构保持原样
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2707 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+
+</details>

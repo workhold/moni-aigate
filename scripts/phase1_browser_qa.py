@@ -727,7 +727,7 @@ class Browser:
         credit = self.api("/api/platform/credits", "POST", {
             "tenant_id": tenant, "business_ref": credit_ref, "amount": "1000000",
             "basis_kind": "paid", "fiat_currency": "CNY", "fiat_amount": "1000000",
-            "proof_ref": "isolated pending order evidence",
+            "proof_ref": "isolated-pending-order-evidence",
         }, uuid.uuid4().hex)["data"]
         refund = self.api("/api/platform/refunds", "POST", {
             "tenant_id": tenant, "settlement_id": settlement_id, "amount": "1",
