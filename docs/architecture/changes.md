@@ -9531,3 +9531,39 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `scripts/phase1_browser_qa.py`
 
 </details>
+
+## 2026-12-08T06:24:56Z · 2cc21f04a1f3
+
+新增管理台平台账号角色变更、最后管理员保护、会话撤销和审计，复核资金权限的写入检查、历史核对、恢复权限及 029 浏览器用例
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2715 个源文件；本次 25 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `internal/billing/wallet_role_history_integration_test.go`
+- modified `internal/identity/manage.go`
+- modified `internal/identity/operator.go`
+- modified `internal/identity/ownership.go`
+- added `internal/identity/platform_roles.go`
+- modified `internal/identity/store.go`
+- modified `internal/operations/payment_roles.go`
+- modified `internal/operations/payment_roles_functions.go`
+- modified `internal/operations/payment_roles_test.go`
+- modified `internal/server/auth_handlers.go`
+- added `internal/server/platform_roles_integration_test.go`
+- modified `internal/server/server.go`
+- added `migrations/current_021_wallet_role_history.sql`
+- modified `scripts/backup-restore-drill.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/restore.sh`
+- modified `specs/001-commercial-mvp/contracts/console.md`
+- modified `specs/001-commercial-mvp/contracts/identity.md`
+- added `specs/001-commercial-mvp/contracts/platform-account-roles.md`
+- added `web/src/components/PlatformRoleEditor.vue`
+- added `web/src/platform-account-role.ts`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/platform-account-role.test.mjs`
+
+</details>

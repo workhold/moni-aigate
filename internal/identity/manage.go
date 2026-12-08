@@ -17,7 +17,7 @@ func validRole(role string) bool {
 	return role == "owner" || role == "member" || role == "billing_viewer"
 }
 func (s *Store) CreateUser(ctx context.Context, actor, email, password, role string) (string, error) {
-	if role != "none" && role != "admin" && role != "finance_operator" && role != "finance_approver" {
+	if !validPlatformRole(role) {
 		return "", ErrForbidden
 	}
 	hash, e := security.HashPassword(password)
@@ -33,6 +33,14 @@ func (s *Store) CreateUser(ctx context.Context, actor, email, password, role str
 		return "", e
 	}
 	defer tx.Rollback(ctx)
+	var currentAdmin string
+	e = tx.QueryRow(ctx, `SELECT id FROM users WHERE id=$1 AND platform_role='admin' AND status='active' FOR SHARE`, actor).Scan(&currentAdmin)
+	if errors.Is(e, pgx.ErrNoRows) {
+		return "", ErrForbidden
+	}
+	if e != nil {
+		return "", e
+	}
 	id := uuid.NewString()
 	if _, e = tx.Exec(ctx, "INSERT INTO users(id,email,password_hash,platform_role) VALUES($1,$2,$3,$4)", id, email, hash, role); e != nil {
 		return "", e

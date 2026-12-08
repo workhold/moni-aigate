@@ -17,6 +17,8 @@ var ErrForbidden = errors.New("forbidden")
 var ErrConflict = errors.New("conflict")
 var ErrReauth = errors.New("reauth_required")
 
+const recentReauthenticationWindow = 10 * time.Minute
+
 type Store struct {
 	Pool    *pgxpool.Pool
 	Secrets *security.Secrets
@@ -26,6 +28,11 @@ type Store struct {
 }
 
 func New(p *pgxpool.Pool, s *security.Secrets) *Store { return &Store{Pool: p, Secrets: s} }
+
+func canonicalIdentityID(id string) bool {
+	parsed, err := uuid.Parse(id)
+	return err == nil && parsed != uuid.Nil && parsed.String() == id
+}
 
 type User struct {
 	ID           string `json:"id"`
@@ -205,7 +212,7 @@ func (s *Store) Session(ctx context.Context, raw string) (*Session, error) {
 		return nil, e
 	}
 	if reauth != nil {
-		until := reauth.Add(10 * time.Minute)
+		until := reauth.Add(recentReauthenticationWindow)
 		v.ReauthenticatedUntil = &until
 	}
 	v.EnrollmentRequired = s.EnforcePlatformMFA && v.User.PlatformRole != "none" && !v.User.MFAEnabled

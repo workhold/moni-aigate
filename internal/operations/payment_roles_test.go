@@ -82,7 +82,26 @@ func TestPaymentRoleStaticReviewedFunctionBaseline(t *testing.T) {
 	}
 	functions["funding_journal_valid"] = fmt.Sprintf("%x", sha256.Sum256(currentDispatcher[1]))
 	delete(functions, "payment_legacy_funding_journal_valid")
-	if len(paymentFunctionSpecs) != 68 || len(functions) != len(paymentFunctionSpecs) {
+	roleHistory, e := migrations.Files.ReadFile("current_021_wallet_role_history.sql")
+	if e != nil || fmt.Sprintf("%x", sha256.Sum256(roleHistory)) != walletRoleHistoryMigrationSHA256 {
+		t.Fatal("reviewed wallet role history migration differs")
+	}
+	reviewedRoleHistory := 0
+	for _, match := range definitions.FindAllSubmatch(roleHistory, -1) {
+		name, body := string(match[1]), fmt.Sprintf("%x", sha256.Sum256(match[2]))
+		spec, exists := paymentFunctionSpecs[name]
+		if !exists {
+			continue
+		}
+		if body != paymentExpectedBodySHA(spec, paymentSchemaCapabilities{roleHistory: true}) {
+			t.Fatalf("wallet role history function %s differs from reviewed source", name)
+		}
+		if name == "wallet_lock_finance_actors" {
+			functions[name] = body
+		}
+		reviewedRoleHistory++
+	}
+	if len(paymentFunctionSpecs) != 69 || len(functions) != len(paymentFunctionSpecs) || reviewedRoleHistory != 7 {
 		t.Fatal("current payment/wallet function allowlist incomplete")
 	}
 	worker := 0
@@ -97,7 +116,7 @@ func TestPaymentRoleStaticReviewedFunctionBaseline(t *testing.T) {
 	if worker != 38 || paymentFunctionSpecs["payment_funding_journal_valid"].worker || paymentFunctionSpecs["payment_check_human"].worker || paymentFunctionSpecs["payment_audit_guard"].worker || paymentFunctionSpecs["payment_audit_complete"].worker {
 		t.Fatal("worker function allowlist differs from frozen matrix")
 	}
-	for _, name := range []string{"wallet_opening_journal_valid", "wallet_reservation_fifo_guard", "wallet_reservation_valid", "wallet_settlement_valid", "wallet_refund_valid"} {
+	for _, name := range []string{"wallet_opening_journal_valid", "wallet_reservation_fifo_guard", "wallet_reservation_valid", "wallet_settlement_valid", "wallet_refund_valid", "wallet_lock_finance_actors"} {
 		if paymentFunctionSpecs[name].worker {
 			t.Fatal("worker may not execute opening or customer consumption validators")
 		}

@@ -341,14 +341,15 @@ func drill() error {
 		return fmt.Errorf("restored quality evidence trigger functions must deny PUBLIC execution")
 	}
 	if err = target.QueryRow(ctx, `
-		SELECT count(*) = 6 AND bool_and(NOT p.prosecdef AND NOT pg_catalog.has_function_privilege('public', p.oid, 'EXECUTE'))
+		SELECT count(*) = 7 AND bool_and(NOT p.prosecdef AND NOT pg_catalog.has_function_privilege('public', p.oid, 'EXECUTE'))
 		FROM pg_catalog.pg_proc p
 		JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
-		WHERE n.nspname = 'public' AND p.pronargs = 0 AND p.proname IN (
+		WHERE n.nspname = 'public' AND ((p.pronargs = 0 AND p.proname IN (
 		  'finance_order_termination_insert_guard', 'finance_order_termination_complete',
-		  'funding_credit_guard', 'refund_order_guard', 'wallet_request_guard', 'funding_fact_guard')
+		  'funding_credit_guard', 'refund_order_guard', 'wallet_request_guard', 'funding_fact_guard'))
+		  OR p.oid = pg_catalog.to_regprocedure('public.wallet_lock_finance_actors(text,text)'))
 	`).Scan(&triggerFunctionsPrivate); err != nil || !triggerFunctionsPrivate {
-		return fmt.Errorf("restored wallet order trigger functions must be invoker-only and deny PUBLIC execution: %v", err)
+		return fmt.Errorf("restored wallet order and role guards must be invoker-only and deny PUBLIC execution: %v", err)
 	}
 	restoredFacts, err := readBusinessFacts(ctx, target, tenant, credit.ID, r.RequestID, attempt.ID, settled.ID, refund.ID)
 	if err != nil {

@@ -16,6 +16,7 @@ import PricingWriter from '../components/PricingWriter.vue'
 import ModelPublicationEditor from '../components/ModelPublicationEditor.vue'
 import ModelAliases from '../components/ModelAliases.vue'
 import ReleaseQualification from '../components/ReleaseQualification.vue'
+import PlatformRoleEditor from '../components/PlatformRoleEditor.vue'
 import { parsePublication, publicationPath, publicationLabel } from '../public-catalog'
 import { keyAccessContext } from '../key-access-policy'
 import { ApiError, errorText, newOperationKey, request, stableOperationKey } from '../api'
@@ -33,6 +34,8 @@ import type { DiscoveryChannel } from '../discovery'
 import { gatewayKind, gatewayKinds, parseGatewayChannel } from '../gateway-onboarding'
 import type { GatewayBindingDraft, GatewayChannel, GatewayRouteTarget } from '../gateway-onboarding'
 import { parseWalletOperatorSettings } from '../wallet-operator-settings'
+import { platformRoleAccount } from '../platform-account-role'
+import type { PlatformRoleAccount } from '../platform-account-role'
 import { createChannelOperationsScope, selectedChannelOperationTargets } from '../channel-operations'
 import type { ChannelOperationAction, ChannelOperationTarget } from '../channel-operations'
 import { memberAccountInput, tenantGrantPatch } from '../tenant-access'
@@ -126,6 +129,7 @@ const historyModel = ref<Row | null>(null); const historyOpen = ref(false)
 const publicationModel = ref<{ id: string; public_name: string } | null>(null), publicationOpen = ref(false)
 const aliasModel = ref<{ id: string; public_name: string } | null>(null), aliasOpen = ref(false)
 const platformContext = computed(() => keyAccessContext(session.me?.user.id, session.me?.tenant?.id, session.me?.user.platform_role))
+const roleEditorOpen = ref(false), roleTarget = ref<PlatformRoleAccount | null>(null)
 const orderJournal = ref<LifecyclePending[]>([])
 const orderJournalError = ref('')
 const pendingOrders = computed(() => orderJournal.value.filter((item): item is WalletOrderPending => item.kind !== 'ownership' && item.kind.startsWith(resource.value + '.')))
@@ -196,10 +200,24 @@ function parseReadRows(resourceName: string, value: unknown): Row[] {
 async function load(page = cursors.value.at(-1) || '') {
   if (!config.value) return
   const ticket = listScope.ticket('list'), endpoint = config.value.endpoint
+  const active = () => listScope.accepts(ticket)
   clearChannelSelection()
   loading.value = true; error.value = ''
-  try { const res = await request<unknown>(`${endpoint}${page ? `?cursor=${encodeURIComponent(page)}` : ''}`); if (listScope.accepts(ticket)) { rows.value = parseReadRows(resource.value, res.data); nextCursor.value = res.next_cursor || '' } }
-  catch (e) { if (listScope.accepts(ticket)) error.value = errorText(e) } finally { if (listScope.accepts(ticket)) loading.value = false }
+  try {
+    const res = await request<unknown>(`${endpoint}${page ? `?cursor=${encodeURIComponent(page)}` : ''}`, 'GET', undefined, undefined, active)
+    if (!active()) return
+    rows.value = parseReadRows(resource.value, res.data); nextCursor.value = res.next_cursor || ''
+    return rows.value
+  } catch (e) { if (active()) error.value = errorText(e) }
+  finally { if (active()) loading.value = false }
+}
+function editPlatformRole(row: Row) {
+  if (resource.value !== 'users' || session.me?.user.platform_role !== 'admin' || loading.value) return
+  try { roleTarget.value = platformRoleAccount(row); roleEditorOpen.value = true }
+  catch (e) { ElMessage.error(errorText(e)) }
+}
+function refreshPlatformUsers() {
+  return resource.value === 'users' && session.me?.user.platform_role === 'admin' ? load() : Promise.resolve(undefined)
 }
 let walletOperatorEpoch = 0
 async function loadWalletOperator() {
@@ -518,6 +536,7 @@ async function next() { const page = nextCursor.value; cursors.value.push(page);
 async function previous() { cursors.value.pop(); await load() }
 watch([resource, platformContext], () => { listScope.reset(); clearChannelSelection(); operationsOpen.value = false; discoveryOpen.value = false; discoveryChannel.value = null; releaseOpen.value = false; releaseChannel.value = null; releaseModel.value = null; credentialOpen.value = false; credentialChannel.value = null; routeOpen.value = false; routeModel.value = null; historyOpen.value = false; historyModel.value = null; publicationOpen.value = false; publicationModel.value = null; aliasOpen.value = false; aliasModel.value = null; costOpen.value = false; dialog.value = false; values.value = {}; reconciliationSchemaID.value = ''; rows.value = []; search.value = ''; cursors.value = []; lookups.value = { tenants: [], models: [], channels: [] }; void load(); void lookup(); void loadWalletOperator() }, { flush: 'sync' })
 watch([resource, platformContext], () => { gatewayOpen.value = false; existingGateway.value = null; gatewayDraft.value = null }, { flush: 'sync' })
+watch([resource, platformContext], () => { roleEditorOpen.value = false; roleTarget.value = null }, { flush: 'sync' })
 watch([resource, platformContext], () => {
   membersOpen.value = false
   memberTenant.value = null
@@ -559,8 +578,12 @@ onBeforeUnmount(() => listScope.reset())
         <el-table-column v-for="column in config.columns" :key="column.key" :label="column.title" :width="column.width" :min-width="column.minWidth || 120"><template #default="{ row }"><span v-if="column.type === 'coin'">{{ coin(cell(row, column.key)) }}</span><span v-else-if="column.type === 'money'">{{ money(cell(row, column.key)) }}</span><span v-else-if="column.type === 'date'">{{ time(cell(row, column.key)) }}</span><el-tag v-else-if="column.type === 'status'" :type="tagType(cell(row, column.key))">{{ label(cell(row, column.key)) }}</el-tag><el-tag v-else-if="column.type === 'bool'" :type="cell(row, column.key) ? (column.key === 'quarantined' ? 'danger' : 'success') : 'info'">{{ cell(row, column.key) ? '是' : '否' }}</el-tag><span v-else-if="column.type === 'id'" class="mono" :title="String(cell(row, column.key) || '')">{{ shortId(cell(row, column.key)) }}</span><span v-else-if="column.type === 'integer'">{{ integer(cell(row, column.key)) }}</span><span v-else>{{ cell(row, column.key) ?? '—' }}</span></template></el-table-column>
         <el-table-column v-if="resource === 'catalog'" label="公开目录" min-width="180"><template #default="{ row }"><el-tag :type="row.public_visible === true && row.enabled === true ? 'success' : 'info'">{{ rowPublicationLabel(row) }}</el-tag></template></el-table-column>
         <el-table-column v-if="resource === 'channels'" label="渠道类型" min-width="150"><template #default="{ row }">{{ channelKindLabel(row.channel_kind) }}</template></el-table-column>
-        <el-table-column label="操作" :width="resource === 'channels' ? 520 : resource === 'tenants' ? 350 : resource === 'catalog' ? 400 : resource === 'reconciliations' ? 225 : walletOrderResource(resource) ? 190 : 100" fixed="right"><template #default="{ row }"><div class="list-action">
+        <el-table-column label="操作" :width="resource === 'channels' ? 520 : resource === 'tenants' ? 350 : resource === 'catalog' ? 400 : resource === 'reconciliations' ? 225 : walletOrderResource(resource) ? 190 : resource === 'users' ? 150 : 100" fixed="right"><template #default="{ row }"><div class="list-action">
           <template v-if="resource === 'tenants'"><el-button link type="primary" @click="loadMembers(row)">成员</el-button><el-button link type="primary" @click="editGrant(row)">授权</el-button><router-link :to="{ path: '/platform/price-groups', query: { tenant: String(row.id) } }" class="tenant-pricing-link">定价</router-link><router-link :to="{ path: '/platform/periodic-budget', query: { tenant: String(row.id) } }" class="tenant-pricing-link">周期预算</router-link><el-button link :type="row.status === 'active' ? 'danger' : 'primary'" @click="toggle(row)">{{ row.status === 'active' ? '暂停' : '启用' }}</el-button></template>
+          <template v-else-if="resource === 'users'">
+            <el-button v-if="session.me?.user.platform_role === 'admin'" link type="primary" :disabled="loading" @click="editPlatformRole(row)">修改角色</el-button>
+            <el-button link type="primary" @click="showDetail(row)">明细</el-button>
+          </template>
           <template v-else-if="resource === 'channels'"><el-button link type="primary" @click="editChannel(row)">更新</el-button><el-button v-if="isAdmin" link type="primary" @click="showChannelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="manageCredentials(row)">凭据池</el-button><el-button link type="primary" @click="probe(row)">探测</el-button><el-button v-if="isAdmin" link type="primary" @click="discoverModels(row)">发现模型</el-button><el-button v-if="isAdmin && gatewayKind(row.channel_kind)" link type="primary" @click="openGateway(row)">接入试调</el-button><el-button link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
           <template v-else-if="resource === 'catalog'"><el-button link type="primary" @click="editRoute(row)">路由</el-button><el-button v-if="isAdmin" link type="primary" @click="showRouteHistory(row)">历史</el-button><el-button v-if="isAdmin" link type="primary" @click="showModelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="editAliases(row)">别名</el-button><el-button v-if="isAdmin" link type="primary" @click="editPublication(row)">公开设置</el-button><el-button link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
           <template v-else-if="resource === 'wallet-requests'"><el-button v-if="row.state === 'open' && canCreateWalletFinance" link type="warning" @click="rejectWalletRequest(row)">拒绝并关闭</el-button><el-button link type="primary" @click="showDetail(row)">明细</el-button></template>
@@ -578,6 +601,7 @@ onBeforeUnmount(() => listScope.reset())
     </section><p v-if="config.note" class="section-note"><el-icon><InfoFilled /></el-icon>{{ config.note }}</p>
   </template>
   <el-empty v-else description="没有这个管理页面" />
+  <PlatformRoleEditor v-if="resource === 'users'" v-model="roleEditorOpen" :account="roleTarget" :refresh-users="refreshPlatformUsers" />
   <RouteEditor v-model="routeOpen" :model="routeModel" :gateway-draft="gatewayDraft" @saved="load()" />
   <RouteRevisions v-model="historyOpen" :model="historyModel" @saved="load()" />
   <ModelAliases v-model="aliasOpen" :model="aliasModel" />

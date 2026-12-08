@@ -756,6 +756,49 @@ class Browser:
                 raise RuntimeError(f"pending order {action} did not round-trip its terminal receipt")
         return {"name": f"待审批核款和消费退款均通过界面完成{label}，回读终态、操作人及原因"}
 
+    def check_platform_account_role(self, width: int, height: int) -> dict:
+        fixture = uuid.uuid4().hex[:12]
+        email = f"qa-platform-role-{fixture}@example.com"
+        passphrase = uuid.uuid4().hex
+        tenant = self.api("/api/platform/tenants", "POST", {
+            "name": f"qa-role-tenant-{fixture}", "owner_email": email,
+            "owner_password": passphrase, "model_ids": [],
+        })["data"]["id"]
+        account = Browser(self.base_url, self.output)
+        try:
+            account.viewport(width, height)
+            account.last_login = self.last_login
+            account.login(email, passphrase)
+            before = account.api("/api/me")["data"]
+            if before["user"]["platform_role"] != "none" or before["tenant"]["id"] != tenant or before["tenant"]["role"] != "owner":
+                raise RuntimeError("platform role fixture did not start as a customer owner")
+
+            self.navigate("/platform/users", "平台账号")
+            self.click_row_action(email, "修改角色")
+            dialog = '[data-testid="platform-role-dialog"]'
+            self.wait(f"!!document.querySelector({json.dumps(dialog)})")
+            self.select_form_item("新平台角色", "财务审批")
+            self.click_text("确认修改", dialog + " button")
+            self.wait(f"!document.querySelector({json.dumps(dialog)})")
+            self.wait(f"[...document.querySelectorAll('.el-table__row')].some(x=>x.innerText.includes({json.dumps(email)})&&x.innerText.includes('财务审批'))")
+            accounts = self.api("/api/platform/users")["data"]
+            updated = next(row for row in accounts if row["email"] == email)
+            if (updated["id"], updated["platform_role"], updated["status"]) != (before["user"]["id"], "finance_approver", "active"):
+                raise RuntimeError("role update did not round-trip the original account and its new role")
+
+            old_status = account.evaluate("fetch('/api/me', {credentials:'include',cache:'no-store'}).then(response=>response.status)")
+            if old_status != 401:
+                raise RuntimeError("the old login remained valid after the platform role change")
+            account.login(email, passphrase)
+            current = account.api("/api/me")["data"]
+            if current["user"]["platform_role"] != "finance_approver" or current["tenant"]["id"] != tenant or current["tenant"]["role"] != "owner":
+                raise RuntimeError("new login did not inherit its revised platform role and original tenancy")
+            account.navigate("/platform/credits", "人工核款")
+        finally:
+            self.last_login = max(self.last_login, account.last_login)
+            account.close()
+        return {"name": "管理员实际修改现有账号的角色，回读财务审批权限，旧会话失效，重新登录后保留原租户所有者角色"}
+
     def check_tenant_ownership_transfer(self) -> dict:
         fixture = uuid.uuid4().hex[:12]
         tenant_name = f"qa-owner-transfer-{fixture}"
@@ -1407,6 +1450,8 @@ def run(args: argparse.Namespace) -> int:
                 browser.viewport(width, height)
                 browser.login("admin@example.com", admin_password)
                 browser.reauth(admin_password)
+                role_change = browser.check_platform_account_role(width, height)
+                evidence.record(browser, "P1-ID-02", viewport, width, [role_change, check_page(browser, "/platform/users", "平台账号")], args.final)
                 transfer = browser.check_tenant_ownership_transfer()
                 evidence.record(browser, "P1-ID-02", viewport, width, [transfer], args.final)
                 browser.logout()

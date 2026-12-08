@@ -1,13 +1,15 @@
 package server
 
 import (
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
 	"github.com/gin-gonic/gin"
 	"github.com/moni-ai/moni-aigate/internal/identity"
 	"github.com/moni-ai/moni-aigate/internal/security"
 	"golang.org/x/time/rate"
-	"net/http"
-	"strings"
-	"time"
 )
 
 func (s *Server) cookie(c *gin.Context, raw string) {
@@ -239,6 +241,34 @@ func (s *Server) createUser(c *gin.Context) {
 	}
 	s.ok(c, gin.H{"id": id})
 }
+
+func (s *Server) changePlatformRole(c *gin.Context) {
+	if !s.admin(c) {
+		return
+	}
+	var input identity.PlatformRoleInput
+	if !decodeCanonicalJSON(c.Request.Body, &input, 2048, "expected_platform_role", "platform_role") {
+		s.fail(c, http.StatusBadRequest, "invalid_request", "平台角色参数无效")
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	result, err := s.Identity.ChangePlatformRole(c.Request.Context(), sessionOf(c), c.Param("id"), input)
+	switch {
+	case errors.Is(err, identity.ErrInvalidPlatformRole):
+		s.fail(c, http.StatusBadRequest, "invalid_request", "账号 ID 或平台角色无效")
+	case errors.Is(err, identity.ErrPlatformRoleConflict):
+		s.fail(c, http.StatusConflict, "platform_role_conflict", "平台角色已变化，请重新读取账号列表")
+	case errors.Is(err, identity.ErrLastAdmin):
+		s.fail(c, http.StatusConflict, "last_platform_admin", "平台至少需要一位有效管理员")
+	case errors.Is(err, identity.ErrPlatformRoleMFA):
+		s.fail(c, http.StatusForbidden, "mfa_required", "请先完成双因素认证")
+	case err != nil:
+		s.error(c, err)
+	default:
+		s.ok(c, result)
+	}
+}
+
 func (s *Server) createTenant(c *gin.Context) {
 	if !s.admin(c) {
 		return
