@@ -104,3 +104,7 @@ var paymentFunctionSpecs = map[string]paymentFunctionSpec{
 	"wallet_cash_refund_fiat_amount":            {"wallet_cash_refund_fiat_amount", "bigint,bigint,bigint,bigint,bigint,bigint,bigint", "20 20 20 20 20 20 20", "20", "sql", "i", "89b3f28c1be53263fd96b454d033eee2172fd7a530afca326707155d76f455dd", []string{"k", "f", "c", "bn", "bd", "cn", "cd"}, false},
 	"wallet_cash_refund_order_transition_guard": {"wallet_cash_refund_order_transition_guard", "", "", "2279", "plpgsql", "v", "f669229e03fa290ba8d8016f0b0055e12ee2a5e0ec1cd678b5be214ecfcaf46b", nil, false},
 }
+
+const terminationWalletRequestGuardSHA256 = "41212d225856eb15d266d4d01e13e6d4dabd825325ae159e79308c9868490073"
+
+const terminationFundingFactGuardSHA256 = "a121b6ae93a6b38515b999e5ebec00de11af0ecbd1455dc0506ef139c4687a64"

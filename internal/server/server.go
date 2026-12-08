@@ -146,6 +146,8 @@ func (s *Server) Engine() *gin.Engine {
 	a.GET("/members", s.customerMembers)
 	a.POST("/members", s.customerAddMember)
 	a.PATCH("/members/:id", s.customerUpdateMember)
+	a.POST("/members/:user_id/transfer-ownership", s.transferTenantOwnership)
+	a.GET("/members/ownership-transfers/:operation_id", s.tenantOwnershipTransfer)
 	a.GET("/models", s.models)
 	a.GET("/prices", s.prices)
 	a.GET("/keys", s.keys)
@@ -227,9 +229,11 @@ func (s *Server) Engine() *gin.Engine {
 	p.GET("/credits", s.credits)
 	p.POST("/credits", s.createCredit)
 	p.POST("/credits/:id/approve", s.approveCredit)
+	s.registerOrderTerminations(p, "/credits", "credit")
 	p.GET("/refunds", s.refunds)
 	p.POST("/refunds", s.createRefund)
 	p.POST("/refunds/:id/approve", s.approveRefund)
+	s.registerOrderTerminations(p, "/refunds", "refund")
 	p.GET("/cash-refunds", s.cashRefunds)
 	p.POST("/cash-refunds", s.createCashRefund)
 	p.GET("/cash-refunds/by-business/*ref", s.cashRefundByBusiness)
@@ -419,6 +423,14 @@ func (s *Server) error(c *gin.Context, e error) {
 	}
 	if errors.Is(e, identity.ErrForbidden) {
 		s.fail(c, 403, "forbidden", "没有访问权限")
+		return
+	}
+	if errors.Is(e, identity.ErrLastTenantOwner) {
+		s.fail(c, 409, "last_tenant_owner", "客户必须保留至少一位有效所有者")
+		return
+	}
+	if errors.Is(e, identity.ErrInvalidOwnershipTransfer) {
+		s.fail(c, 400, "invalid_request", "接收人与操作 ID 须为有效 UUID")
 		return
 	}
 	if errors.Is(e, pgx.ErrNoRows) {

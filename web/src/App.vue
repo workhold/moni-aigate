@@ -6,6 +6,7 @@ import { Grid, Key, Cpu, Connection, Wallet, Setting, OfficeBuilding, Switch, Ar
 import { clearSession, hasPlatform, isAdmin, isFinance, loadMe, session } from './session'
 import { errorText, request } from './api'
 import { label } from './format'
+import { pendingOwnership } from './console-lifecycle'
 import { isAnonymousLayout } from './public-layout'
 import { groupPlatformLinks, parseNavigationGroupState, platformGroupForPath, serializeNavigationGroupState } from './navigation'
 
@@ -23,7 +24,7 @@ const links = computed(() => [
   { path: '/payments', title: '充值订单', icon: Money, show: ['owner', 'billing_viewer'].includes(session.me?.tenant?.role || '') },
   { path: '/periodic-budget', title: '周期预算', icon: CircleCheck, show: ['owner', 'billing_viewer'].includes(session.me?.tenant?.role || '') },
   { path: '/reports', title: '用量与资金报表', icon: DataAnalysis, show: ['owner', 'billing_viewer'].includes(session.me?.tenant?.role || '') },
-  { path: '/members', title: '成员与权限', icon: User, show: session.me?.tenant?.role === 'owner' },
+  { path: '/members', title: '成员与权限', icon: User, show: session.me?.tenant?.role === 'owner' || pendingOwnership(session.me?.user.id, session.me?.tenant?.id) },
 ].filter(item => item.show))
 const platformLinks = computed(() => [
   { path: '/platform/tenants', title: '客户与成员', icon: OfficeBuilding, show: isAdmin.value },

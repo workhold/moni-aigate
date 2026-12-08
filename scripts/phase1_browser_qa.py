@@ -334,8 +334,8 @@ class Browser:
             raise RuntimeError("page evaluation failed")
         return result.get("result", {}).get("value")
 
-    def api(self, path: str, method: str = "GET", body: dict | None = None):
-        expression = f"""(()=>{{const path={json.dumps(path)},method={json.dumps(method)},body={json.dumps(body)};return (async()=>{{let headers={{'Accept':'application/json'}};if(body!==null){{const me=await fetch('/api/me',{{credentials:'include'}}).then(r=>r.json());headers['Content-Type']='application/json';headers['X-CSRF-Token']=me.data.csrf_token;}}const response=await fetch(path,{{method,headers,credentials:'include',body:body===null?undefined:JSON.stringify(body)}});const payload=await response.json();return{{status:response.status,payload}};}})();}})()"""
+    def api(self, path: str, method: str = "GET", body: dict | None = None, idempotency_key: str = ""):
+        expression = f"""(()=>{{const path={json.dumps(path)},method={json.dumps(method)},body={json.dumps(body)},key={json.dumps(idempotency_key)};return (async()=>{{let headers={{'Accept':'application/json'}};if(key)headers['Idempotency-Key']=key;if(body!==null){{const me=await fetch('/api/me',{{credentials:'include'}}).then(r=>r.json());headers['Content-Type']='application/json';headers['X-CSRF-Token']=me.data.csrf_token;}}const response=await fetch(path,{{method,headers,credentials:'include',body:body===null?undefined:JSON.stringify(body)}});const payload=await response.json();return{{status:response.status,payload}};}})();}})()"""
         result = self.evaluate(expression)
         if not result or not 200 <= result["status"] < 300:
             raise RuntimeError(f"browser API {method} {path} failed: {result}")
@@ -699,8 +699,9 @@ class Browser:
         self.click_text("核实并批准", ".el-message-box button")
         self.wait(f"[...document.querySelectorAll('.el-table__row')].some(x=>x.innerText.includes({json.dumps(business_ref)})&&x.innerText.includes('已批准'))")
 
-    def create_refund(self, tenant: str, settlement_id: str):
+    def create_refund(self, tenant: str, settlement_id: str) -> str:
         self.navigate("/platform/refunds", "消费退款")
+        existing_ids = {row["id"] for row in self.api("/api/platform/refunds")["data"]}
         self.click_text("申请钱包退款")
         self.select_form_item("客户", tenant)
         self.fill_form_item("原消费结算单 ID", settlement_id)
@@ -708,13 +709,86 @@ class Browser:
         self.fill_form_item("退款原因", "isolated phase-one browser refund")
         self.click_text("确认提交", ".el-dialog button")
         self.wait("!document.querySelector('.el-dialog')")
-        self.wait(f"document.body.innerText.includes({json.dumps(settlement_id[:8])})")
+        created = [row["id"] for row in self.api("/api/platform/refunds")["data"]
+                   if row["id"] not in existing_ids and row["settlement_id"] == settlement_id]
+        if len(created) != 1:
+            raise RuntimeError("could not identify the refund created through the console")
+        self.wait(f"document.body.innerText.includes({json.dumps(created[0][:8])})")
+        return created[0]
 
-    def approve_refund(self, settlement_id: str):
+    def approve_refund(self, refund_id: str):
         self.navigate("/platform/refunds", "消费退款")
-        self.click_row_action(settlement_id[:8], "批准退款")
+        self.click_row_action(refund_id[:8], "批准退款")
         self.click_text("核实并批准", ".el-message-box button")
-        self.wait(f"[...document.querySelectorAll('.el-table__row')].some(x=>x.innerText.includes({json.dumps(settlement_id[:8])})&&x.innerText.includes('已批准'))")
+        self.wait(f"[...document.querySelectorAll('.el-table__row')].some(x=>x.innerText.includes({json.dumps(refund_id[:8])})&&x.innerText.includes('已批准'))")
+
+    def create_pending_wallet_orders(self, tenant: str, settlement_id: str) -> list[dict]:
+        credit_ref = f"qa-pending-{uuid.uuid4().hex[:12]}"
+        credit = self.api("/api/platform/credits", "POST", {
+            "tenant_id": tenant, "business_ref": credit_ref, "amount": "1000000",
+            "basis_kind": "paid", "fiat_currency": "CNY", "fiat_amount": "1000000",
+            "proof_ref": "isolated pending order evidence",
+        }, uuid.uuid4().hex)["data"]
+        refund = self.api("/api/platform/refunds", "POST", {
+            "tenant_id": tenant, "settlement_id": settlement_id, "amount": "1",
+            "reason": "isolated pending refund evidence",
+        }, uuid.uuid4().hex)["data"]
+        return [
+            {"resource": "credits", "title": "人工核款", "id": credit["id"], "search": credit_ref},
+            {"resource": "refunds", "title": "消费退款", "id": refund["id"], "search": refund["id"][:8]},
+        ]
+
+    def terminate_pending_wallet_orders(self, orders: list[dict], action: str) -> dict:
+        label, state = {"reject": ("拒绝", "rejected"), "withdraw": ("撤销", "withdrawn")}[action]
+        actor = self.api("/api/me")["data"]["user"]["id"]
+        for order in orders:
+            path = f"/platform/{order['resource']}"
+            self.navigate(path, order["title"])
+            self.click_row_action(order["search"], label)
+            dialog = '[data-testid="pending-order-termination-dialog"]'
+            self.wait(f"!!document.querySelector({json.dumps(dialog)})")
+            reason = "isolated browser order " + action
+            self.fill(dialog + ' textarea[aria-label="终止原因"]', reason)
+            self.click_text("确认" + label, dialog + " button")
+            self.wait(f"!document.querySelector({json.dumps(dialog)})")
+            current = next(row for row in self.api("/api" + path)["data"] if row["id"] == order["id"])
+            if (current["state"], current["terminal_actor"], current["terminal_reason"]) != (state, actor, reason) or not current["terminal_at"]:
+                raise RuntimeError(f"pending order {action} did not round-trip its terminal receipt")
+        return {"name": f"待审批核款和消费退款均通过界面完成{label}，回读终态、操作人及原因"}
+
+    def check_tenant_ownership_transfer(self) -> dict:
+        fixture = uuid.uuid4().hex[:12]
+        tenant_name = f"qa-owner-transfer-{fixture}"
+        from_email = f"qa-from-{fixture}@example.com"
+        to_email = f"qa-to-{fixture}@example.com"
+        from_password, to_password = (uuid.uuid4().hex for _ in range(2))
+        tenant = self.api("/api/platform/tenants", "POST", {
+            "name": tenant_name, "owner_email": from_email, "owner_password": from_password, "model_ids": [],
+        })["data"]["id"]
+        self.api(f"/api/platform/tenants/{tenant}/members", "POST", {
+            "email": to_email, "password": to_password, "role": "member",
+            "allow_all_models": False, "model_ids": [],
+        })
+        self.logout()
+        self.login(from_email, from_password)
+        self.reauth(from_password)
+        self.navigate("/members", "成员与权限")
+        self.click_row_action(to_email, "交接所有权")
+        dialog = '[data-testid="ownership-transfer-dialog"]'
+        self.wait(f"!!document.querySelector({json.dumps(dialog)})")
+        self.click_text("确认交接", dialog + " button")
+        self.wait("location.pathname !== '/members' && !!document.querySelector('.app-shell')")
+        original = self.api("/api/me")["data"]
+        if original["tenant"]["id"] != tenant or original["tenant"]["role"] != "member":
+            raise RuntimeError("old owner did not become a member after the console transfer")
+        self.logout()
+        self.login(to_email, to_password)
+        self.navigate("/members", "成员与权限")
+        new = self.api("/api/me")["data"]
+        members = {row["email"]: row for row in self.api("/api/members")["data"]}
+        if new["tenant"]["id"] != tenant or new["tenant"]["role"] != "owner" or not members[to_email]["allow_all_models"] or members[from_email]["role"] != "member":
+            raise RuntimeError("recipient did not receive the expected tenant owner permissions")
+        return {"name": "实际交接给现有成员，旧所有者退出成员管理并回读普通成员角色，接任者可管理租户成员"}
 
     def create_voucher_batch(self, purpose: str) -> str:
         self.navigate("/platform/vouchers", "运营赠额券")
@@ -1281,7 +1355,17 @@ def run(args: argparse.Namespace) -> int:
             browser.reauth(operator["password"])
             business_ref = "phase1-browser-credit-" + uuid.uuid4().hex[:12]
             browser.create_credit(account_payload["tenant"]["name"], business_ref)
-            browser.create_refund(account_payload["tenant"]["name"], playground["settlement_id"])
+            approval_refund_id = browser.create_refund(account_payload["tenant"]["name"], playground["settlement_id"])
+            wallet_orders_to_reject = {}
+            for viewport, width, height in VIEWPORTS:
+                browser.viewport(width, height)
+                wallet_orders_to_reject[viewport] = browser.create_pending_wallet_orders(
+                    account_payload["tenant"]["id"], playground["settlement_id"])
+                wallet_orders_to_withdraw = browser.create_pending_wallet_orders(
+                    account_payload["tenant"]["id"], playground["settlement_id"])
+                evidence.record(browser, "P1-FN-02", viewport, width, [
+                    browser.terminate_pending_wallet_orders(wallet_orders_to_withdraw, "withdraw")
+                ], args.final)
             purpose = "phase1-browser-voucher-" + uuid.uuid4().hex[:12]
             voucher_code = browser.create_voucher_batch(purpose)
             for viewport, width, height in VIEWPORTS:
@@ -1293,11 +1377,15 @@ def run(args: argparse.Namespace) -> int:
             browser.login(approver["email"], approver["password"])
             browser.reauth(approver["password"])
             browser.approve_credit(business_ref)
-            browser.approve_refund(playground["settlement_id"])
+            browser.approve_refund(approval_refund_id)
             browser.approve_voucher_batch(purpose)
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
-                evidence.record(browser, "P1-FN-02", viewport, width, [{"name": "finance_approver 通过 UI 完成独立核款与消费退款审批"}, check_page(browser, "/platform/credits", "已批准")], args.final)
+                evidence.record(browser, "P1-FN-02", viewport, width, [
+                    {"name": "finance_approver 通过 UI 完成独立核款与消费退款审批"},
+                    browser.terminate_pending_wallet_orders(wallet_orders_to_reject[viewport], "reject"),
+                    check_page(browser, "/platform/credits", "已批准"),
+                ], args.final)
                 evidence.record(browser, "P1-FN-03", viewport, width, [{"name": "finance_approver 通过 UI 完成独立券批次审批"}, check_page(browser, "/platform/vouchers", "运营赠额券")], args.final)
             browser.logout()
             browser.login_mfa(owner["email"], new_password, totp_secret)
@@ -1315,6 +1403,13 @@ def run(args: argparse.Namespace) -> int:
                 browser.viewport(width, height)
                 evidence.record(browser, "P1-OP-01", viewport, width, [alert_result, check_page(browser, "/platform/alerts", "共同确认"), check_page(browser, "/platform/audit", "操作审计")], args.final)
             browser.logout()
+            for viewport, width, height in VIEWPORTS:
+                browser.viewport(width, height)
+                browser.login("admin@example.com", admin_password)
+                browser.reauth(admin_password)
+                transfer = browser.check_tenant_ownership_transfer()
+                evidence.record(browser, "P1-ID-02", viewport, width, [transfer], args.final)
+                browser.logout()
     finally:
         browser.close()
         stop_ui_mock(mock_runtime)

@@ -9478,3 +9478,44 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - added `web/tests/tenant-access.test.mjs`
 
 </details>
+
+## 2026-12-08T03:36:33Z · eb673079146c
+
+管理台新增租户所有者交接与待审批核款、消费退款的终止操作，更新角色边界、事务回执、数据库迁移、备份恢复及浏览器验收说明
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2707 个源文件；本次 30 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/LLD.md`
+- modified `internal/billing/credit_funding.go`
+- added `internal/billing/order_termination.go`
+- modified `internal/billing/orders.go`
+- modified `internal/identity/manage.go`
+- added `internal/identity/ownership.go`
+- added `internal/operations/order_termination_integration_test.go`
+- modified `internal/operations/payment_roles.go`
+- modified `internal/operations/payment_roles_functions.go`
+- modified `internal/server/auth_handlers.go`
+- modified `internal/server/billing_handlers.go`
+- added `internal/server/order_termination_handlers.go`
+- added `internal/server/order_termination_integration_test.go`
+- added `internal/server/ownership_integration_test.go`
+- modified `internal/server/server.go`
+- added `migrations/current_020_wallet_order_terminations.sql`
+- modified `scripts/backup-restore-drill.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/restore.sh`
+- modified `specs/001-commercial-mvp/contracts/billing.md`
+- added `specs/001-commercial-mvp/contracts/console-lifecycle.md`
+- modified `specs/001-commercial-mvp/contracts/console.md`
+- modified `specs/001-commercial-mvp/contracts/identity.md`
+- modified `web/src/App.vue`
+- added `web/src/console-lifecycle.ts`
+- modified `web/src/format.ts`
+- modified `web/src/router.ts`
+- modified `web/src/views/MembersView.vue`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/console-lifecycle.test.mjs`
+
+</details>

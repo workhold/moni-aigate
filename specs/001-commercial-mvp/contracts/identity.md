@@ -1,5 +1,7 @@
 # 身份与授权实施合同
 
+租户内交接及最后一位有效所有者的保护见[管理台生命周期合同](console-lifecycle.md#租户所有者交接)。
+
 基线：2026-10-30 用户同意 r3 后实施；FR-01/02、NFR-02。同日开发者明确要求MFA默认不开启、方便测试联调；以下可选策略覆盖早先强制MFA基线，见[ADR-003](../../../docs/decisions/ADR-003-optional-mfa.md)。
 
 - 管理身份只接受高熵 Cookie 会话，推理只接受 Bearer Key；token使用独立 AUTH_SECRET 的 HMAC-SHA256摘要，密钥不写日志。密码为 bcrypt cost12，12–72字节。

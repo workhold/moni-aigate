@@ -121,6 +121,9 @@ func (s *Store) ApproveCredit(ctx context.Context, in ApprovalInput) (CreditOrde
 		if (o.Requester == in.ActorID || o.RequestedBy == in.ActorID) && !(single && o.Requester == in.ActorID && o.RequestedBy == in.ActorID) {
 			return fail("self_approval", "maker cannot approve own credit")
 		}
+		if o.State != "pending" && o.State != "approved" {
+			return fail("wallet_order_state_conflict", "terminated credit cannot be approved")
+		}
 		var tenant string
 		if err = tx.QueryRow(ctx, "SELECT id FROM tenants WHERE id=$1 FOR SHARE", in.TenantID).Scan(&tenant); err != nil {
 			return err
@@ -235,6 +238,9 @@ func (s *Store) ApproveRefund(ctx context.Context, in ApprovalInput) (RefundOrde
 		}
 		if o.State == "approved" {
 			return nil
+		}
+		if o.State != "pending" {
+			return fail("wallet_order_state_conflict", "terminated refund cannot be approved")
 		}
 		var requestID string
 		if err = tx.QueryRow(ctx, "SELECT request_id FROM settlements WHERE tenant_id=$1 AND id=$2", in.TenantID, o.SettlementID).Scan(&requestID); err != nil {

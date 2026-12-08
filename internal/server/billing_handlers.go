@@ -184,7 +184,7 @@ func (s *Server) request(c *gin.Context) {
 	s.ok(c, v[0])
 }
 func (s *Server) credits(c *gin.Context) {
-	s.page(c, `SELECT o.id,o.tenant_id,t.name AS tenant_name,o.business_ref,o.amount,o.bonus_amount,o.state,o.requester,o.requested_by,o.approver,o.basis_kind,o.fiat_currency,o.fiat_amount::text AS fiat_amount,o.fx_note,o.transfer_ref,o.single_operator,(o.single_operator AND o.approver=o.requester AND o.requested_by=o.approver) AS single_operator_exception,(SELECT wr.id FROM wallet_requests wr WHERE wr.linked_order_id=o.id AND wr.kind='topup') AS request_id,o.created_at FROM credit_orders o JOIN tenants t ON t.id=o.tenant_id`)
+	s.page(c, `SELECT o.id,o.tenant_id,t.name AS tenant_name,o.business_ref,o.amount,o.bonus_amount,o.state,o.requester,o.requested_by,o.approver,o.basis_kind,o.fiat_currency,o.fiat_amount::text AS fiat_amount,o.fx_note,o.transfer_ref,o.single_operator,(o.single_operator AND o.approver=o.requester AND o.requested_by=o.approver) AS single_operator_exception,(SELECT wr.id FROM wallet_requests wr WHERE wr.linked_order_id=o.id AND wr.kind='topup') AS request_id,o.created_at,x.terminal_actor,x.terminal_reason,x.terminal_at FROM credit_orders o JOIN tenants t ON t.id=o.tenant_id LEFT JOIN wallet_order_terminations x ON x.credit_order_id=o.id AND x.tenant_id=o.tenant_id`)
 }
 func (s *Server) createCredit(c *gin.Context) {
 	if !s.walletFinancial(c, false) || !s.financialKey(c) {
@@ -225,7 +225,7 @@ func (s *Server) approveCredit(c *gin.Context) {
 	s.ok(c, v)
 }
 func (s *Server) refunds(c *gin.Context) {
-	s.page(c, `SELECT o.id,o.tenant_id,t.name AS tenant_name,o.settlement_id,o.business_ref,o.amount,o.reason,o.state,o.requester,o.requested_by,o.approver,o.single_operator,(o.single_operator AND o.approver=o.requester AND o.requested_by=o.approver) AS single_operator_exception,o.created_at FROM refund_orders o JOIN tenants t ON t.id=o.tenant_id`)
+	s.page(c, `SELECT o.id,o.tenant_id,t.name AS tenant_name,o.settlement_id,o.business_ref,o.amount,o.reason,o.state,o.requester,o.requested_by,o.approver,o.single_operator,(o.single_operator AND o.approver=o.requester AND o.requested_by=o.approver) AS single_operator_exception,o.created_at,x.terminal_actor,x.terminal_reason,x.terminal_at FROM refund_orders o JOIN tenants t ON t.id=o.tenant_id LEFT JOIN wallet_order_terminations x ON x.refund_order_id=o.id AND x.tenant_id=o.tenant_id`)
 }
 func (s *Server) createRefund(c *gin.Context) {
 	if !s.walletFinancial(c, false) || !s.financialKey(c) {

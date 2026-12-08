@@ -335,7 +335,7 @@ func (s *Server) customerMembers(c *gin.Context) {
 		s.fail(c, 403, "forbidden", "需要租户owner权限")
 		return
 	}
-	v, e := s.query(c.Request.Context(), `SELECT m.user_id AS id,m.user_id,u.email,m.role,m.status,m.allow_all_models,ARRAY(SELECT model_id FROM member_model_grants g WHERE g.tenant_id=m.tenant_id AND g.user_id=m.user_id) AS model_ids FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.tenant_id=$1 ORDER BY u.email LIMIT 1000`, tid)
+	v, e := s.query(c.Request.Context(), `SELECT m.user_id AS id,m.user_id,u.email,m.role,m.status,u.status AS user_status,m.allow_all_models,ARRAY(SELECT model_id FROM member_model_grants g WHERE g.tenant_id=m.tenant_id AND g.user_id=m.user_id) AS model_ids FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.tenant_id=$1 ORDER BY u.email LIMIT 1000`, tid)
 	if e != nil {
 		s.error(c, e)
 		return
@@ -389,6 +389,43 @@ func (s *Server) customerUpdateMember(c *gin.Context) {
 		return
 	}
 	s.ok(c, gin.H{"ok": true})
+}
+
+func (s *Server) transferTenantOwnership(c *gin.Context) {
+	if !s.sensitive(c) {
+		return
+	}
+	tenant, ok := s.tenant(c)
+	if !ok {
+		return
+	}
+	target := c.Param("user_id")
+	var in struct {
+		OperationID string `json:"operation_id"`
+	}
+	if !decodeCanonicalJSON(c.Request.Body, &in, 4096, "operation_id") {
+		s.fail(c, 400, "invalid_request", "JSON参数无效或请求过大")
+		return
+	}
+	receipt, err := s.Identity.TransferOwnership(c.Request.Context(), tenant, sessionOf(c).User.ID, target, in.OperationID)
+	if err != nil {
+		s.error(c, err)
+		return
+	}
+	s.ok(c, receipt)
+}
+
+func (s *Server) tenantOwnershipTransfer(c *gin.Context) {
+	tenant, ok := s.tenant(c)
+	if !ok {
+		return
+	}
+	receipt, err := s.Identity.OwnershipTransfer(c.Request.Context(), tenant, sessionOf(c).User.ID, c.Param("operation_id"))
+	if err != nil {
+		s.error(c, err)
+		return
+	}
+	s.ok(c, receipt)
 }
 
 func (s *Server) changePassword(c *gin.Context) {

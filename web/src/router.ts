@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { hasPlatform, isAdmin, loadMe, session } from './session'
+import { pendingOwnership } from './console-lifecycle'
 import { captureIdentityProofBeforeHistory, discardUnclaimedIdentityProof } from './identity-proof'
 import { isAnonymousLayout } from './public-layout'
 
@@ -48,7 +49,8 @@ router.beforeEach(async to => {
   if (authenticated && to.path === '/login' && !session.mfaPending) return '/'
   if (authenticated && session.mfaPending && !session.enrollmentRequired && to.path !== '/login') return '/login'
   if (to.meta.tenant && !session.me?.tenant) return '/'
-  if (to.meta.owner && session.me?.tenant?.role !== 'owner') return '/'
+  if (to.meta.owner && session.me?.tenant?.role !== 'owner' &&
+      !(to.path === '/members' && pendingOwnership(session.me?.user.id, session.me?.tenant?.id))) return '/'
   if (to.meta.platform && !hasPlatform.value) return '/'
   if (['/platform/alerts', '/platform/periodic-budget', '/platform/payments', '/platform/wallet-sources', '/platform/cash-refunds'].includes(to.path) && !['admin','finance_operator','finance_approver'].includes(session.me?.user.platform_role || '')) return '/'
   if (to.path === '/payments' && !['owner','billing_viewer'].includes(session.me?.tenant?.role || '')) return '/'
