@@ -26,6 +26,8 @@
 | POST /auth/reauth | `{password,code?}` | 任意成功值 |
 | POST /auth/password | `{current_password,new_password,code?}` | `{reauthenticate:true}`；重新验证当前密码和已启用MFA，成功撤销全部会话并清Cookie，前端清状态后跳转登录 |
 | POST /tenant/switch | `{tenant_id}` | 任意成功值；随后刷新 me |
+| GET /platform/users | 管理员，既有分页 | 平台角色、账号状态和 MFA |
+| PATCH /platform/users/{id}/role | 管理员近期再认证，`{expected_platform_role,platform_role}` | `{id,platform_role,changed}`；角色变更后目标账号需重新登录，详见[角色合同](platform-account-roles.md) |
 
 `enrollment_required`仅在`MFA_ENFORCE_PLATFORM=true`且未绑定平台/财务账号时为true，并优先引导安全页；默认false时未绑定账号可直接进入工作台，安全页说明MFA可选并提供返回工作台入口。已绑定账号的`mfa_required`仍显示验证码表单，不随配置关闭而跳过。服务端返回 `reauth_required` 时打开再认证对话框，通过后由用户重试原操作，避免自动重放资金写入。密码表单核对重复输入并按 UTF-8 12–72 字节验证，离开页面或成功后清除所有密码和验证码。
 

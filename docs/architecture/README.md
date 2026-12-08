@@ -814,6 +814,12 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 人工核款和消费退款的待审批单由独立财务审批人拒绝，或由仍有制单权限的原制单人撤销。三个终态共用单据行锁，拒绝和撤销持久化操作者、原因及时间，关联的充值申请同时关闭并保留原关联。终止回执与审计在同一事务提交，原账本、资金来源及结算保持原值。备份恢复包含终止回执并重新收紧触发器函数权限。[资金事务](../../internal/billing/order_termination.go)、[数据库约束](../../migrations/current_020_wallet_order_terminations.sql)、[恢复流程](../../scripts/restore.sh)。
 
+### 平台账号角色管理
+
+「平台账号」沿用管理员分页列表，角色修改以原角色为前置条件。角色事务复核有效管理员及其会话。角色变更与宿主账号启停共用事务锁，保护最后一位有效管理员。同事务更新目标平台角色、结束其全部登录会话并写入变更审计。客户成员关系和 API Key 继续沿各自身份合同运行。登录按新角色应用现有 MFA 策略。[角色合同](../../specs/001-commercial-mvp/contracts/platform-account-roles.md)、[角色事务](../../internal/identity/platform_roles.go)、[控制台](../../web/src/components/PlatformRoleEditor.vue)。
+
+核款、消费退款及现金退款的新状态转换继续在写入时核对操作者权限。历史资金校验读取不可变单据、审批快照和对应流水，以交易时的额度、分工和资金来源关系核对。[current_021 迁移](../../migrations/current_021_wallet_role_history.sql)。
+
 ### 032 第二阶段文本数据面（分片实施）
 
 032 按 2.1–2.5 分片实施，当前代码与专项证据不等于阶段收口。[规格](../../specs/032-phase2-text-data-plane/spec.md)、[实施设计](../../specs/032-phase2-text-data-plane/design.md)和[任务状态](../../specs/032-phase2-text-data-plane/tasks.md)保留完整边界。

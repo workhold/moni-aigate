@@ -103,8 +103,23 @@ var paymentFunctionSpecs = map[string]paymentFunctionSpec{
 	"wallet_cash_refund_approval_valid":         {"wallet_cash_refund_approval_valid", "text,text,text,boolean", "25 25 25 16", "16", "sql", "s", "852b4f55a322b620b8f95b6b868da231913561535a3e8c0c8919e2010efde0d6", []string{"maker", "approver", "requested_by", "single_snapshot"}, false},
 	"wallet_cash_refund_fiat_amount":            {"wallet_cash_refund_fiat_amount", "bigint,bigint,bigint,bigint,bigint,bigint,bigint", "20 20 20 20 20 20 20", "20", "sql", "i", "89b3f28c1be53263fd96b454d033eee2172fd7a530afca326707155d76f455dd", []string{"k", "f", "c", "bn", "bd", "cn", "cd"}, false},
 	"wallet_cash_refund_order_transition_guard": {"wallet_cash_refund_order_transition_guard", "", "", "2279", "plpgsql", "v", "f669229e03fa290ba8d8016f0b0055e12ee2a5e0ec1cd678b5be214ecfcaf46b", nil, false},
+	"wallet_lock_finance_actors":                {"wallet_lock_finance_actors", "text,text", "25 25", "2278", "plpgsql", "v", "cd78cda82b83b1a45c7bf88e44c4a4f2474d0d0fb6358ea4ff3318da113de1c3", []string{"first_actor", "second_actor"}, false},
 }
 
 const terminationWalletRequestGuardSHA256 = "41212d225856eb15d266d4d01e13e6d4dabd825325ae159e79308c9868490073"
 
 const terminationFundingFactGuardSHA256 = "a121b6ae93a6b38515b999e5ebec00de11af0ecbd1455dc0506ef139c4687a64"
+
+const roleHistoryPaymentFundingJournalSHA256 = "024eec0055a08245214abec26819be801c4766a72b52f251125f036c6e93fe64"
+
+const roleHistoryWalletRefundSHA256 = "1e1a01c65ac338d883d644d5060c75cf777e40c0fd95ec8cd29a475150363ef2"
+
+const roleHistoryCashRefundJournalSHA256 = "fde26ae97af48db8b1f566531f29e5ffa9434844516923272e3fe9c1e4b4952c"
+
+const roleHistoryCashRefundOrderSHA256 = "05842fb6ab075ecaae0523ad6deea2e6f8587be6bc7d2a1fea8192b0c5635311"
+
+const roleHistoryCashRefundTransitionSHA256 = "6d9c8d4b0fe3ed42b09110745a5f613bab2290411df4d13b2d8aa87c9553e92a"
+
+const roleHistoryWalletSourceFactGuardSHA256 = "707efb9db7448fdc67493e6c19cee6faf842688a3cf3e4fcc049549de6c72a6a"
+
+const walletRoleHistoryMigrationSHA256 = "19bec2f4e13de93d21a723da1cb8d8b4c246dce42fdf2f723db782a8f1d9b4ce"

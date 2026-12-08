@@ -142,12 +142,8 @@ func (s *Store) OperatorSetStatus(ctx context.Context, email string, suspend boo
 		return err
 	}
 	defer tx.Rollback(ctx)
-	// Lock every active admin in id order first so two concurrent suspensions
-	// cannot each see "another admin remains".
-	if suspend {
-		if _, err = tx.Exec(ctx, `SELECT id FROM users WHERE platform_role='admin' AND status='active' ORDER BY id FOR UPDATE`); err != nil {
-			return err
-		}
+	if err = lockPlatformAccountChanges(ctx, tx); err != nil {
+		return err
 	}
 	id, role, status, err := lockUserByEmail(ctx, tx, email)
 	if err != nil {
@@ -161,12 +157,8 @@ func (s *Store) OperatorSetStatus(ctx context.Context, email string, suspend boo
 		return tx.Commit(ctx) // idempotent
 	}
 	if suspend && role == "admin" {
-		var others int
-		if err = tx.QueryRow(ctx, `SELECT count(*) FROM users WHERE platform_role='admin' AND status='active' AND id<>$1`, id).Scan(&others); err != nil {
+		if err = requireOtherActiveAdmin(ctx, tx, id); err != nil {
 			return err
-		}
-		if others == 0 {
-			return ErrLastAdmin
 		}
 	}
 	if _, err = tx.Exec(ctx, `UPDATE users SET status=$2 WHERE id=$1`, id, want); err != nil {

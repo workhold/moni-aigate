@@ -44,6 +44,9 @@ BEGIN
             EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.%I() FROM PUBLIC',guard_name);
         END IF;
     END LOOP;
+    IF pg_catalog.to_regprocedure('public.wallet_lock_finance_actors(text,text)') IS NOT NULL THEN
+        REVOKE ALL ON FUNCTION public.wallet_lock_finance_actors(text,text) FROM PUBLIC;
+    END IF;
 END
 $restore_acl$;
 WITH latched AS (

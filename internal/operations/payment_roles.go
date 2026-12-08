@@ -374,7 +374,7 @@ func provisionPaymentRoleACL(ctx context.Context, tx pgx.Tx, schema, name string
 	}
 	for _, f := range paymentFunctionSpecs {
 		fn := pgx.Identifier{schema, f.name}.Sanitize() + "(" + f.arguments + ")"
-		if f.name == "wallet_single_operator" || f.name == "wallet_operator_role_valid" || f.name == "wallet_approval_snapshot_valid" || f.name == "wallet_credit_pair_valid" || f.name == "wallet_request_guard" || f.name == "wallet_cash_refund_journal_valid" || f.name == "wallet_cash_refund_order_valid" || f.name == "payment_voucher_journal_valid" || f.name == "wallet_reference_valid" || f.name == "wallet_cash_refund_actor_valid" || f.name == "wallet_cash_refund_approval_valid" || f.name == "wallet_cash_refund_fiat_amount" || f.name == "wallet_cash_refund_order_transition_guard" {
+		if f.name == "wallet_single_operator" || f.name == "wallet_operator_role_valid" || f.name == "wallet_approval_snapshot_valid" || f.name == "wallet_credit_pair_valid" || f.name == "wallet_request_guard" || f.name == "wallet_cash_refund_journal_valid" || f.name == "wallet_cash_refund_order_valid" || f.name == "payment_voucher_journal_valid" || f.name == "wallet_reference_valid" || f.name == "wallet_cash_refund_actor_valid" || f.name == "wallet_cash_refund_approval_valid" || f.name == "wallet_cash_refund_fiat_amount" || f.name == "wallet_cash_refund_order_transition_guard" || f.name == "wallet_lock_finance_actors" {
 			var exists bool
 			if e := tx.QueryRow(ctx, `SELECT to_regprocedure($1) IS NOT NULL`, fn).Scan(&exists); e != nil {
 				return ErrPaymentRolePrivileges
@@ -572,12 +572,12 @@ const paymentFunctionDefinitionsSQL = `SELECT p.proname,p.proargtypes::text,p.pr
  FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace JOIN pg_catalog.pg_language l ON l.oid=p.prolang WHERE n.nspname=$1 AND (left(p.proname,8)='payment_' OR left(p.proname,7)='wallet_' OR p.proname IN ('funding_journal_valid','funding_fact_guard')) ORDER BY p.proname,p.proargtypes`
 
 type paymentSchemaCapabilities struct {
-	media, virtualCoin, pairedSources, refundBuckets, coinRates, cashRefunds, coinDisplay, orderTerminations bool
+	media, virtualCoin, pairedSources, refundBuckets, coinRates, cashRefunds, coinDisplay, orderTerminations, roleHistory bool
 }
 
 func paymentSchemaCapabilitiesOf(ctx context.Context, tx pgx.Tx, schema string) (paymentSchemaCapabilities, error) {
 	var c paymentSchemaCapabilities
-	e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='media_model_profiles'),COALESCE((SELECT pg_get_expr(d.adbin,d.adrelid) FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace JOIN pg_catalog.pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum WHERE n.nspname=$1 AND c.relname='journals' AND a.attname='currency' AND NOT a.attisdropped),'')='''COIN''::text',EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='funding_receipts' AND a.attname='basis_kind' AND NOT a.attisdropped),EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='funding_lot_balances' AND a.attname='refund_held_amount' AND NOT a.attisdropped),EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='coin_rate_versions'),EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='cash_refund_orders' AND a.attname='approved_at' AND NOT a.attisdropped),EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='coin_display_versions'),EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='wallet_order_terminations')`, schema).Scan(&c.media, &c.virtualCoin, &c.pairedSources, &c.refundBuckets, &c.coinRates, &c.cashRefunds, &c.coinDisplay, &c.orderTerminations)
+	e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='media_model_profiles'),COALESCE((SELECT pg_get_expr(d.adbin,d.adrelid) FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace JOIN pg_catalog.pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum WHERE n.nspname=$1 AND c.relname='journals' AND a.attname='currency' AND NOT a.attisdropped),'')='''COIN''::text',EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='funding_receipts' AND a.attname='basis_kind' AND NOT a.attisdropped),EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='funding_lot_balances' AND a.attname='refund_held_amount' AND NOT a.attisdropped),EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='coin_rate_versions'),EXISTS(SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='cash_refund_orders' AND a.attname='approved_at' AND NOT a.attisdropped),EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='coin_display_versions'),EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='wallet_order_terminations'),to_regprocedure(format('%I.wallet_lock_finance_actors(text,text)',$1)) IS NOT NULL`, schema).Scan(&c.media, &c.virtualCoin, &c.pairedSources, &c.refundBuckets, &c.coinRates, &c.cashRefunds, &c.coinDisplay, &c.orderTerminations, &c.roleHistory)
 	return c, e
 }
 
@@ -658,6 +658,22 @@ func paymentExpectedBodySHA(f paymentFunctionSpec, c paymentSchemaCapabilities) 
 			expected = terminationFundingFactGuardSHA256
 		}
 	}
+	if c.roleHistory {
+		switch f.name {
+		case "payment_funding_journal_valid":
+			expected = roleHistoryPaymentFundingJournalSHA256
+		case "wallet_refund_valid":
+			expected = roleHistoryWalletRefundSHA256
+		case "wallet_cash_refund_journal_valid":
+			expected = roleHistoryCashRefundJournalSHA256
+		case "wallet_cash_refund_order_valid":
+			expected = roleHistoryCashRefundOrderSHA256
+		case "wallet_cash_refund_order_transition_guard":
+			expected = roleHistoryCashRefundTransitionSHA256
+		case "wallet_source_fact_guard":
+			expected = roleHistoryWalletSourceFactGuardSHA256
+		}
+	}
 	return expected
 }
 
@@ -698,6 +714,9 @@ func verifyPaymentFunctionDefinitions(ctx context.Context, tx pgx.Tx, schema str
 	}
 	if !capabilities.cashRefunds {
 		expectedCount -= 5
+	}
+	if !capabilities.roleHistory {
+		expectedCount--
 	}
 	if rows.Err() != nil || len(seen) != expectedCount {
 		return ErrPaymentRolePrivileges

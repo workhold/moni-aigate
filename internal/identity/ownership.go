@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -34,13 +33,8 @@ func readOwnershipTransfer(row pgx.Row) (OwnershipTransferReceipt, error) {
 	return receipt, err
 }
 
-func validOwnershipID(id string) bool {
-	parsed, err := uuid.Parse(id)
-	return err == nil && parsed != uuid.Nil && parsed.String() == id
-}
-
 func (s *Store) OwnershipTransfer(ctx context.Context, tenant, actor, operation string) (OwnershipTransferReceipt, error) {
-	if !validOwnershipID(operation) {
+	if !canonicalIdentityID(operation) {
 		return OwnershipTransferReceipt{}, ErrInvalidOwnershipTransfer
 	}
 	return readOwnershipTransfer(s.Pool.QueryRow(ctx, ownershipReceiptSQL, operation, tenant, actor, ownershipTransferAction))
@@ -54,7 +48,7 @@ type ownershipMember struct {
 
 func (s *Store) TransferOwnership(ctx context.Context, tenant, actor, target, operation string) (OwnershipTransferReceipt, error) {
 	var empty OwnershipTransferReceipt
-	if !validOwnershipID(target) || !validOwnershipID(operation) {
+	if !canonicalIdentityID(target) || !canonicalIdentityID(operation) {
 		return empty, ErrInvalidOwnershipTransfer
 	}
 	tx, err := s.Pool.Begin(ctx)
@@ -82,8 +76,8 @@ func (s *Store) TransferOwnership(ctx context.Context, tenant, actor, target, op
 	if err != nil {
 		return empty, err
 	}
-	// Active admins precede other accounts, matching the operator deactivation
-	// lock order. The tenant lock remains compatible with session FK checks.
+	// Keep account locks ordered across ownership operations. The tenant
+	// lock remains compatible with session FK checks.
 	rows, err = tx.Query(ctx, `
 		SELECT id FROM users WHERE id=ANY($1) AND status='active'
 		ORDER BY (platform_role='admin') DESC,id FOR SHARE`, users)

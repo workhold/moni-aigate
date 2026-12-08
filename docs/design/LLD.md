@@ -42,6 +42,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `POST /api/auth/login`、`POST /api/auth/logout` | 管理/客户会话 | 安全 Cookie，会话轮换；登录限速 |
 | `POST /api/auth/mfa/verify` | 待完成 MFA 的会话 | 已启用MFA的账号须完成第二因子；未绑定平台账号是否须先绑定由`MFA_ENFORCE_PLATFORM`决定 |
 | `GET /api/me` | 会话 | 用户、有效租户和能力；租户切换须重新校验成员关系 |
+| `GET /api/platform/users`、`PATCH /api/platform/users/{id}/role` | 平台管理员，修改需近期再认证 | 以当前角色为前置条件提交角色变更，同一事务更新角色、撤销会话并写审计 |
 | `POST /api/members/{id}/transfer-ownership`、`GET /api/members/ownership-transfers/{operation_id}` | 当前租户所有者制单，原发起人读回执 | 同租户成员交接，双方角色与审计原子提交，近期再认证 |
 | `GET/POST /api/keys`、`DELETE /api/keys/{id}` | 租户 owner/受限成员 | 创建一次性可见 Key、只读元数据、撤销 |
 | `GET /api/wallet`、`GET /api/journals` | owner/billing viewer | 本租户可用、冻结、净入账与消费；游标分页 |

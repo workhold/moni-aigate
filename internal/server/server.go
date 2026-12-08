@@ -189,6 +189,7 @@ func (s *Server) Engine() *gin.Engine {
 	p.GET("/tenants", s.tenants)
 	p.GET("/users", s.users)
 	p.POST("/users", s.createUser)
+	p.PATCH("/users/:id/role", s.changePlatformRole)
 	p.POST("/tenants", s.createTenant)
 	p.PATCH("/tenants/:id", s.updateTenant)
 	p.GET("/tenants/:id/members", s.members)
