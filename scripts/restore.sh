@@ -31,8 +31,15 @@ SET search_path TO public;
 DO $restore_acl$
 DECLARE
     guard_name text;
+    guards text[] := ARRAY['profit_offer_dispatch_guard', 'quality_evidence_withdrawal_guard'];
 BEGIN
-    FOREACH guard_name IN ARRAY ARRAY['profit_offer_dispatch_guard', 'quality_evidence_withdrawal_guard'] LOOP
+    -- The funding credit guard had a different ACL before migration 020.
+    -- Apply the 020 function ACLs only to archives carrying its receipt table.
+    IF pg_catalog.to_regclass('public.wallet_order_terminations') IS NOT NULL THEN
+        guards := guards || ARRAY['finance_order_termination_insert_guard', 'finance_order_termination_complete',
+            'funding_credit_guard', 'refund_order_guard', 'wallet_request_guard', 'funding_fact_guard'];
+    END IF;
+    FOREACH guard_name IN ARRAY guards LOOP
         IF pg_catalog.to_regprocedure(pg_catalog.format('public.%I()',guard_name)) IS NOT NULL THEN
             EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.%I() FROM PUBLIC',guard_name);
         END IF;

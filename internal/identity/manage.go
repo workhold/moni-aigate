@@ -166,13 +166,14 @@ func (s *Store) AddMember(ctx context.Context, actor, tid, email, password, role
 	return uid, tx.Commit(ctx)
 }
 func (s *Store) UpdateMember(ctx context.Context, actor, tid, uid string, role, status *string, all *bool, models *[]string, ownerOnly ...bool) error {
+	tenantOwner := len(ownerOnly) > 0 && ownerOnly[0]
 	tx, e := s.Pool.Begin(ctx)
 	if e != nil {
 		return e
 	}
 	defer tx.Rollback(ctx)
 	var id string
-	if e = tx.QueryRow(ctx, "SELECT id FROM tenants WHERE id=$1 FOR SHARE", tid).Scan(&id); e != nil {
+	if e = tx.QueryRow(ctx, "SELECT id FROM tenants WHERE id=$1 FOR NO KEY UPDATE", tid).Scan(&id); e != nil {
 		return e
 	}
 	rows, err := tx.Query(ctx, "SELECT user_id FROM memberships WHERE tenant_id=$1 AND user_id=ANY($2::text[]) ORDER BY user_id FOR UPDATE", tid, []string{actor, uid})
@@ -189,16 +190,13 @@ func (s *Store) UpdateMember(ctx context.Context, actor, tid, uid string, role, 
 	if err = rows.Err(); err != nil {
 		return err
 	}
-	if e = tx.QueryRow(ctx, "SELECT user_id FROM memberships WHERE tenant_id=$1 AND user_id=$2", tid, uid).Scan(&id); e != nil {
+	var currentRole, currentStatus string
+	if e = tx.QueryRow(ctx, "SELECT role,status FROM memberships WHERE tenant_id=$1 AND user_id=$2", tid, uid).Scan(&currentRole, &currentStatus); e != nil {
 		return e
 	}
-	if len(ownerOnly) > 0 && ownerOnly[0] {
+	if tenantOwner {
 		if uid == actor {
 			return ErrForbidden
-		}
-		var currentRole string
-		if e = tx.QueryRow(ctx, "SELECT role FROM memberships WHERE tenant_id=$1 AND user_id=$2", tid, uid).Scan(&currentRole); e != nil {
-			return e
 		}
 		if currentRole == "owner" {
 			return ErrForbidden
@@ -235,6 +233,12 @@ func (s *Store) UpdateMember(ctx context.Context, actor, tid, uid string, role, 
 			newModels = *models
 		}
 		if e = s.delegate(ctx, tx, actor, tid, newRole, newAll, newModels); e != nil {
+			return e
+		}
+	}
+	removingOwner := role != nil && (*role == "member" || *role == "billing_viewer") || status != nil && *status == "suspended"
+	if !tenantOwner && removingOwner && currentRole == "owner" && currentStatus == "active" {
+		if e = protectLastTenantOwner(ctx, tx, tid, uid); e != nil {
 			return e
 		}
 	}

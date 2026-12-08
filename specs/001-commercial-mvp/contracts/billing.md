@@ -1,5 +1,7 @@
 # Billing contract v0.1 (r3)
 
+待审批核款及消费退款的拒绝、撤销见[管理台生命周期合同](console-lifecycle.md#人工核款及消费退款)。
+
 Written before implementation. All exported operations use structured input and a context. This module owns migration 002 and never calls an upstream provider.
 
 * `New(*pgxpool.Pool) *Store` uses READ COMMITTED and one explicit `pgx.Tx` per financial operation. Every helper receives that transaction. Money is integer CNY micro-units, encoded as a decimal JSON string.

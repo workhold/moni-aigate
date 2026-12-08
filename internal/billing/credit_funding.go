@@ -99,18 +99,24 @@ func (s *Store) applyCreditTx(ctx context.Context, tx pgx.Tx, source FundingSour
 	if _, err = tx.Exec(ctx, `UPDATE credit_orders SET state='approved',approver=$2,journal_id=$3,single_operator=wallet_single_operator() WHERE id=$1`, o.ID, scope.ActorID, primary.JournalID); err != nil {
 		return FundingResult{}, err
 	}
-	var requestID string
-	if err = tx.QueryRow(ctx, `UPDATE wallet_requests SET state='closed' WHERE linked_order_id=$1 AND kind='topup' AND state='linked' RETURNING id`, o.ID).Scan(&requestID); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	if err = closeCreditRequestTx(ctx, tx, scope.TenantID, scope.ActorID, o.ID); err != nil {
 		return FundingResult{}, err
-	}
-	if requestID != "" {
-		if err = audit(ctx, tx, scope.TenantID, scope.ActorID, "wallet.request.closed", requestID, "", map[string]any{"kind": "topup", "linked_order_id": o.ID}); err != nil {
-			return FundingResult{}, err
-		}
 	}
 	result.Receipt = primary
 	result.Applied = true
 	return result, nil
+}
+
+func closeCreditRequestTx(ctx context.Context, tx pgx.Tx, tenant, actor, creditID string) error {
+	var requestID string
+	err := tx.QueryRow(ctx, `UPDATE wallet_requests SET state='closed' WHERE tenant_id=$1 AND linked_order_id=$2 AND kind='topup' AND state='linked' RETURNING id`, tenant, creditID).Scan(&requestID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return audit(ctx, tx, tenant, actor, "wallet.request.closed", requestID, "", map[string]any{"kind": "topup", "linked_order_id": creditID})
 }
 
 func writeCreditSourceTx(ctx context.Context, tx pgx.Tx, o CreditOrder, scope FundingScope, kind FundingSourceKind, paidAt time.Time) (FundingReceipt, error) {

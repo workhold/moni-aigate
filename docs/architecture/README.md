@@ -808,6 +808,12 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 [029](../../specs/029-phase1-acceptance/spec.md) 与 [031](../../specs/031-deterministic-mock-upstream/spec.md) 已于 2026-11-15 评审冻结，技术内容不变，见[冻结评审记录](../design/freeze-review-029-031-2026-11-15.md)。当前清单为 41 个唯一验收 ID，后续终验必须在同一提交上覆盖专用 PostgreSQL、deterministic mock 和隔离浏览器（桌面+390px），逐项写 `docs/verification/phase1/<ID>.md` 与 `summary.json`。2026-11-16 已在提交 `2634329bb3befd52749a2c8afb08b3260b6180d1` 上完成 41/41 整单通过，第一阶段本地 MVP 正式验收完成并具备内测条件；真实供应商、正式支付商、生产 SLA、HA 和 032 仍不在本次认证范围。
 
+### 所有者交接与待审批单终止
+
+租户所有者可在「成员与权限」向同租户有效成员交接。接收人获得 owner 和租户已授权模型的完整访问权，原所有者以 member 身份保留原模型授权和密钥。交接在同一事务修改双方成员关系并保存审计回执，平台成员编辑通过同一租户锁保护最后一位有效所有者。控制台可以凭原操作编号回读回执，交接后按最新权限刷新导航。[身份事务](../../internal/identity/ownership.go)、[接口与验收合同](../../specs/001-commercial-mvp/contracts/console-lifecycle.md)。
+
+人工核款和消费退款的待审批单由独立财务审批人拒绝，或由仍有制单权限的原制单人撤销。三个终态共用单据行锁，拒绝和撤销持久化操作者、原因及时间，关联的充值申请同时关闭并保留原关联。终止回执与审计在同一事务提交，原账本、资金来源及结算保持原值。备份恢复包含终止回执并重新收紧触发器函数权限。[资金事务](../../internal/billing/order_termination.go)、[数据库约束](../../migrations/current_020_wallet_order_terminations.sql)、[恢复流程](../../scripts/restore.sh)。
+
 ### 032 第二阶段文本数据面（分片实施）
 
 032 按 2.1–2.5 分片实施，当前代码与专项证据不等于阶段收口。[规格](../../specs/032-phase2-text-data-plane/spec.md)、[实施设计](../../specs/032-phase2-text-data-plane/design.md)和[任务状态](../../specs/032-phase2-text-data-plane/tasks.md)保留完整边界。

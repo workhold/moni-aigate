@@ -37,7 +37,7 @@ export function shortId(value: unknown): string { const s = String(value || '');
 const labels: Record<string, string> = {
   active: '启用', enabled: '启用', disabled: '停用', suspended: '暂停', revoked: '已撤销', expired: '已过期',
   accepted: '已接收', dispatching: '转发中', streaming: '生成中', succeeded: '成功', completed: '已完成', failed: '失败', cancelled: '已取消',
-  reserved: '已冻结', held: '冻结中', settled: '已结算', released: '已释放', pending_reconciliation: '待核对', pending: '待审批', proposed: '待复核', approved: '已批准', rejected: '已拒绝',
+  reserved: '已冻结', held: '冻结中', settled: '已结算', released: '已释放', pending_reconciliation: '待核对', pending: '待审批', proposed: '待复核', approved: '已批准', rejected: '已拒绝', withdrawn: '已撤销',
   confirmed_final: '最终量已确认', provisional: '临时累计量', estimated: '估算', missing: '用量缺失', conflicting: '用量冲突', unknown: '待核对',
   contract: '合同依据', invoice: '账单依据',
   credit: '人工核款入账', funding: '钱包入账', voucher_grant: '运营赠额入账', sandbox_capture: '本地模拟入账', wallet_opening: '初始余额导入（非现金）', reserve: '费用冻结', settlement: '消费结算', settle: '消费结算', release: '冻结释放', refund: '退回钱包',

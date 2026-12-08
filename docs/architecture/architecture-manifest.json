@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-07T18:44:36Z",
-  "review_reason": "补齐管理员日常维护：路由版本核对与高级策略保留、同渠道多模型、客户地域与成员关联、财务制单入口和 UTC 运营设置。完整路由版本及后端资金授权继续作为写入权威。",
-  "snapshot_sha256": "ef2880e5281d9b907217cc712566b1cc4af659501985fa773bf22b112dda083d",
-  "architecture_sha256": "e70b114f260d4b98f789274624eac31b154af22e537cb369f695a7863302871c",
-  "history_sha256": "4830d7a7e7e4ee7e24135160163728b229d5b1af5eed6618185a398bb5baf5c0",
+  "reviewed_at": "2026-12-08T03:44:17Z",
+  "review_reason": "浏览器核款测试夹具改用符合已有凭证引用合同的字符串，业务行为和架构保持原样",
+  "snapshot_sha256": "f09556cbd165eb0da9af127b6b9960cce86d53a0393bcd9d45ce6195dcbca1db",
+  "architecture_sha256": "bfbe40ad907e826df30ce86e160c1d6f651c5962e283fcf0fc630cc472d98ac9",
+  "history_sha256": "599c2fdd46d3e09ddf2461bbfb09bf5b31086e3db18d75c7b696d1cb16d3f8f9",
   "files": [
     {
       "path": ".dockerignore",
@@ -193,7 +193,7 @@
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "3d544233bca0b279aac5d71e1ae81c02450abb881a9ff1fbaabbb1418868a40a"
+      "sha256": "6dbfafeba5b0726c1a7d3e09cfa2343f9e56b1cb9a8a0597eadf6d7b7051331a"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -3161,7 +3161,7 @@
     },
     {
       "path": "internal/billing/credit_funding.go",
-      "sha256": "b3e11081b48fe15a88e1ffbdc870f101209d82db1bfbf6774f6a9741837db07b"
+      "sha256": "783bc7cb7190403c7b81cbf9080f942d6fd7e6f4489dc53e2a96777638601d92"
     },
     {
       "path": "internal/billing/credit_input.go",
@@ -3336,8 +3336,12 @@
       "sha256": "ebc27d525a974f828e33c76053f2701b22fe8bb82a8d2187b3252fcda17435e0"
     },
     {
+      "path": "internal/billing/order_termination.go",
+      "sha256": "2fdfe48fb54faa6e3ac3c8ec6a30b4b29aa0db64bd90ada9c24c805c3175be44"
+    },
+    {
       "path": "internal/billing/orders.go",
-      "sha256": "f050238367703786575a3f52bf1775bb7e6ed9446dc579e07aa2af0c5f049bec"
+      "sha256": "99f1d5701efe5113b5f18fe5a3b93146077ebafa9460f4d4af113255bb21e438"
     },
     {
       "path": "internal/billing/payment_basis.go",
@@ -4781,7 +4785,7 @@
     },
     {
       "path": "internal/identity/manage.go",
-      "sha256": "5ccf697ee9f94477e7cbea0bbf250130c433119b8172bf0ea2c1b6e4df5d5e7c"
+      "sha256": "ffb199ce568d170a26caeb615c70163b4386984a6997938573c56ff0bc8fb911"
     },
     {
       "path": "internal/identity/operator.go",
@@ -4790,6 +4794,10 @@
     {
       "path": "internal/identity/operator_integration_test.go",
       "sha256": "5fff56b7281466b88a6ec174ed02ac0d67bf83914384897b8f8253b7202fa6fd"
+    },
+    {
+      "path": "internal/identity/ownership.go",
+      "sha256": "7586dd7934d45b87edf7b8a3dc279725ec7767b60670facf79e8e9ec9c61ce40"
     },
     {
       "path": "internal/identity/self_service.go",
@@ -5540,16 +5548,20 @@
       "sha256": "f3a359e08bcde2f666cf9f37488ddeb42237666fb06d540f06133c6ec2c17ad7"
     },
     {
+      "path": "internal/operations/order_termination_integration_test.go",
+      "sha256": "20661468580b396c8afb9c9a94d66d01937bd87cce68109dafe2b6c2db278594"
+    },
+    {
       "path": "internal/operations/payment_attestation_test.go",
       "sha256": "ec85887cb9679742194d430855f69cbdbdde328efb613873ff4db7874b755baa"
     },
     {
       "path": "internal/operations/payment_roles.go",
-      "sha256": "37fb22e89e843cccbc22cb1b80c54ab104b4404dad3caddb7754fcde425e1666"
+      "sha256": "a3ac7e93782816c52cf39e88231eacd1185cb8bd173ed4372c4c281216dfa8e6"
     },
     {
       "path": "internal/operations/payment_roles_functions.go",
-      "sha256": "0bcb09d6061787c1b5b202142f00621152cfc29e6960469a22a8846659329518"
+      "sha256": "ff726fc72d4c958ea4492456c0c7419d9d3d60b0c7c429844e998b2ba81e27f7"
     },
     {
       "path": "internal/operations/payment_roles_test.go",
@@ -7341,7 +7353,7 @@
     },
     {
       "path": "internal/server/auth_handlers.go",
-      "sha256": "fe057e041b1c85317057cb02e2187e8002837d65a781313cb552027653d60e85"
+      "sha256": "7a5d3b00170ad442a857f8ac5538c615cec35034e832922276e24244281e6c7c"
     },
     {
       "path": "internal/server/auth_integration_test.go",
@@ -7349,7 +7361,7 @@
     },
     {
       "path": "internal/server/billing_handlers.go",
-      "sha256": "5c10da9147545e1c93b62068cfbe0360921e9faa2e00c6135d8ba06b4eb0e27e"
+      "sha256": "a0075f0f9105a5c3b10cf80b0c3aee88ae7ee7cc24a84f81fa892f71adbefbca"
     },
     {
       "path": "internal/server/binding_isolation.go",
@@ -7632,6 +7644,18 @@
       "sha256": "0a8233eb8229e46ac6929d72553f6755114bd468bb305a53e7dfe182cd1aecf0"
     },
     {
+      "path": "internal/server/order_termination_handlers.go",
+      "sha256": "c7c2cab0fea1d80f1bb068fa5eb12fd7ef60e37efd62fe09d26a3875d2dd64f7"
+    },
+    {
+      "path": "internal/server/order_termination_integration_test.go",
+      "sha256": "55de74500e6cdfa77e9524ca391fc4a80b394edcd569c77a242ce849e34cb0fd"
+    },
+    {
+      "path": "internal/server/ownership_integration_test.go",
+      "sha256": "bca363dc39d8c9f6a009b15870787016b7c9318c5cd4c415a6a7c574a27df7a6"
+    },
+    {
       "path": "internal/server/parallel_commercial_gap_test.go",
       "sha256": "a166e29d840fa85b18f40f3f06fd5c20c497c0f2e9f45deaec833535e77ff7c3"
     },
@@ -7857,7 +7881,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "f75aead5c8a39583afb358f37dec18d50c7f297cb57f622dbb0679895dbce461"
+      "sha256": "d213e656ff0075b89752f4a23ca5dcc29c4590764df145d5469268cfffd0b66d"
     },
     {
       "path": "internal/server/static.go",
@@ -8232,6 +8256,10 @@
       "sha256": "7620b71ccce2892956529bf9e88dd9905142cb9c6a97690a18021471370d93d6"
     },
     {
+      "path": "migrations/current_020_wallet_order_terminations.sql",
+      "sha256": "e558149c97329719e1a461ee127f94cfbd89246b0c41c4d5d7bb167c3e7b5c82"
+    },
+    {
       "path": "migrations/current_mvp.sql",
       "sha256": "c3aba37f5fa194bf6f66018e25d1124fe3fd2ab886969d4349d440e85d35381e"
     },
@@ -8373,7 +8401,7 @@
     },
     {
       "path": "scripts/backup-restore-drill.go",
-      "sha256": "3af0739b3024c08ef10d4eccbcbf507270f3357c9cdac30a92da4ac4b646dbce"
+      "sha256": "9a757d0383cf646ab1ec956953c0480333ca779f7d38e942ecd7d68efcc29b3c"
     },
     {
       "path": "scripts/backup.sh",
@@ -8705,7 +8733,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "d52945266d04220a52391bfb6a7b0409bf7595042ae2753572b1cb54939cb5b5"
+      "sha256": "dc372b92a4d47ceb6e45e43d2f798707561446530ab8c9cb8f7b28fc0c30580e"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -8785,7 +8813,7 @@
     },
     {
       "path": "scripts/restore.sh",
-      "sha256": "f86a2cdfb41acbad638e95b9cfc8ad0f3fd52e48f97a7f1e713f656da0e77b32"
+      "sha256": "5c931ebb57adc3bb8c3e5e402a94720e56d55ca40daca3c6cdea6d4cc3b332df"
     },
     {
       "path": "scripts/verification/payment-refund-v2-golden.py",
@@ -8809,19 +8837,23 @@
     },
     {
       "path": "specs/001-commercial-mvp/contracts/billing.md",
-      "sha256": "48b019278095858b527c18615f4caa25ff73bcbd218cb47aa34c3dac2ad3ea22"
+      "sha256": "277fa27444d168747b3c4157026427daa2fe48254604c7818db72737c0e401e9"
     },
     {
       "path": "specs/001-commercial-mvp/contracts/catalog.md",
       "sha256": "fce1226c499f9f1748c2bc325ec0ef9c852dbb9a47c73178adb2e9df415b6710"
     },
     {
+      "path": "specs/001-commercial-mvp/contracts/console-lifecycle.md",
+      "sha256": "1b43279df8a0cc58bf034d61e4369b3d8d565b96f08756f86ed928a380d05607"
+    },
+    {
       "path": "specs/001-commercial-mvp/contracts/console.md",
-      "sha256": "c8ce627f728563617c2e005a08c84e6ff3003ea9de87a817378c4fd4491b12da"
+      "sha256": "7ea2033614dd66d031b50fe58a7eef0bca89c9c1c68b954d8161d7bedb4f7c0c"
     },
     {
       "path": "specs/001-commercial-mvp/contracts/identity.md",
-      "sha256": "6bfe4e102de39ae061c4a99eb8645ecf19819bdde6e140ff49bfcd564b789240"
+      "sha256": "b3518e8aef164bdf4dd83df14f3be21e247739b63a97a965a8078ee3078e8286"
     },
     {
       "path": "specs/001-commercial-mvp/contracts/provider.md",
@@ -10049,7 +10081,7 @@
     },
     {
       "path": "web/src/App.vue",
-      "sha256": "492ce912d4eda065192ffbbc8c7f2044f9afef0c2e22e5b65e693c47c4b339f6"
+      "sha256": "bdeb419712be474e7a70e508b3ca08e1ea58c9e8ab482e02a602caea509d6465"
     },
     {
       "path": "web/src/alerts-json.ts",
@@ -10256,6 +10288,10 @@
       "sha256": "03bb4bce946bac58c7e6ef093be15ea6d2527d0d02ffd59c2305f05495e5c92c"
     },
     {
+      "path": "web/src/console-lifecycle.ts",
+      "sha256": "88770abfe276df44fba1b78354f91854a95ec5ae7aebc10fa8a03eecd3b1bcbe"
+    },
+    {
       "path": "web/src/cost-aware-routing.ts",
       "sha256": "0bb07fd36ac28132b8eed4e5edf0f28a71ec99384943cb2f11ecb27a0b425a15"
     },
@@ -10273,7 +10309,7 @@
     },
     {
       "path": "web/src/format.ts",
-      "sha256": "6e0b8de203301ade0e331ce1f3a2aceee8b964cd1b61962f138f1c3d2a8684e9"
+      "sha256": "a836553cad06ea60488c931cdc65eb75a730c9474a92f183c7404eb4a62f891a"
     },
     {
       "path": "web/src/gateway-onboarding.ts",
@@ -10433,7 +10469,7 @@
     },
     {
       "path": "web/src/router.ts",
-      "sha256": "dca94e63530fa018c21b8010296fb2fe93603f0aed38dcb9bc6f7e9dce897d1e"
+      "sha256": "2ac314fbc7ef81f786bf792c6c262c0bf7022b8fd2b5e346cd9d3124b647fbd8"
     },
     {
       "path": "web/src/session.ts",
@@ -10473,7 +10509,7 @@
     },
     {
       "path": "web/src/views/MembersView.vue",
-      "sha256": "f3228a6ef5bdf823e8f59f41aa798f1fb62e3f3703d932b093cfb36b88092e4e"
+      "sha256": "df91d85d00776c046aac7f781479a4c2009367afbc12ba56736411e56c7d3444"
     },
     {
       "path": "web/src/views/ModelsView.vue",
@@ -10489,7 +10525,7 @@
     },
     {
       "path": "web/src/views/PlatformView.vue",
-      "sha256": "749968d7f7f1ebc86a78f461021b34171b2f3a8f0f935ee6148299d3c5cc0418"
+      "sha256": "64bd3b8c404b007250c5a5a9d27c5ccd3bb4c9bcda9ea9a6a2685bf0e63711c1"
     },
     {
       "path": "web/src/views/PlaygroundView.vue",
@@ -10594,6 +10630,10 @@
     {
       "path": "web/tests/commerce.test.mjs",
       "sha256": "6301d665ea1640469dca44b5a657eab9b6527cea07a90483d83403a922f02437"
+    },
+    {
+      "path": "web/tests/console-lifecycle.test.mjs",
+      "sha256": "4d505a4c1321c48f7d0af8c12d040282dbd32f6461421f67f8fddc3cc1559a61"
     },
     {
       "path": "web/tests/cost-aware-routing.test.mjs",

@@ -42,6 +42,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `POST /api/auth/login`、`POST /api/auth/logout` | 管理/客户会话 | 安全 Cookie，会话轮换；登录限速 |
 | `POST /api/auth/mfa/verify` | 待完成 MFA 的会话 | 已启用MFA的账号须完成第二因子；未绑定平台账号是否须先绑定由`MFA_ENFORCE_PLATFORM`决定 |
 | `GET /api/me` | 会话 | 用户、有效租户和能力；租户切换须重新校验成员关系 |
+| `POST /api/members/{id}/transfer-ownership`、`GET /api/members/ownership-transfers/{operation_id}` | 当前租户所有者制单，原发起人读回执 | 同租户成员交接，双方角色与审计原子提交，近期再认证 |
 | `GET/POST /api/keys`、`DELETE /api/keys/{id}` | 租户 owner/受限成员 | 创建一次性可见 Key、只读元数据、撤销 |
 | `GET /api/wallet`、`GET /api/journals` | owner/billing viewer | 本租户可用、冻结、净入账与消费；游标分页 |
 | `GET /api/requests`、`GET /api/requests/{id}` | 租户会话 | 本租户请求和收费状态，隐藏供应商秘密 |
@@ -53,6 +54,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `POST /api/platform/price-versions` | 平台管理员 | 创建未来生效售价，不能原地修改生效版本 |
 | `POST /api/platform/credits`、`POST .../{id}/approve` | 财务制单/审批 | 记录已核款充值，审批入账；不同账号 |
 | `POST /api/platform/refunds`、`POST .../{id}/approve` | 财务制单/审批 | 退回平台钱包，绑定原结算及原因 |
+| `POST /api/platform/{credits,refunds}/{id}/{reject,withdraw}`、`GET .../{id}/termination` | 独立财务审批人拒绝，原制单人撤销，原操作者读回执 | 必填原因及 `Idempotency-Key`，同事务写终态回执及审计，关闭关联充值申请 |
 | `POST /api/platform/reconciliations/{id}/resolve` | 财务操作员/审批员 | 申请有证据结算，或审批员直接释放；理由必填、完整审计 |
 | `POST /api/platform/reconciliations/{id}/approve` | 不同财务审批账号 | 核对新增客户收费的证据并审批，仍受R与deadline约束 |
 | `GET /health/live`、`GET /health/ready` | 探针 | live 与数据库/初始化 ready 分开 |
@@ -118,6 +120,7 @@ OpenAI-compatible付费流在上游强制申请usage；客户端的 `stream_opti
 | settlements | id, request_id, tenant_id, usage_snapshot, raw_retail_amount, charged_amount, waived_retail_amount, refunded_amount, basis；每请求唯一，退款累计封顶 |
 | credit_orders / refund_orders / cash_refund_orders | tenant_id, business_ref, amount, state, requester, maker, approver, proof_ref, journal_id；业务号唯一、申请人不可审批；034.4 的现金退款另有 `refund_held`/`retired` 状态流转 |
 | wallet_requests | 034.2 独立客户申请：tenant/kind/requested_by/note/open-linked-closed/linked_order_id；open+linked每租户最多20，关联与关闭跟随对应单据事务，open/linked无钱包效果 |
+| wallet_order_terminations | 不可变的核款/消费退款拒绝或撤销回执；按单据唯一，同租户操作 key 唯一；持久化操作者、原因与数据库时间 |
 | wallet_operator_settings / coin_rate_versions | 034.2 已落地追加式单人运营开关，写入需二次确认并在单据/审计中快照；034.3b 已落地不可变币价版本、CNY创世及paid receipt买入版本冻结，MVP不提供调价入口 |
 | reconciliation_cases | request_id, reason, evidence_ref, deadline, `proposed_observation_canonical`/`proposed_observation_digest`, requester, approver, resolution；每请求最多一个活动核对项。当前028-U提案原件是绑定请求schema的完整retail QuantitiesWire |
 | audit_events | actor, tenant_scope, action, target, sanitized_diff, request_id, created_at；应用角色只追加 |

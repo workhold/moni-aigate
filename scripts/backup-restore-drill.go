@@ -201,6 +201,40 @@ func drill() error {
 	if _, err = s.ApproveRefund(ctx, billing.ApprovalInput{TenantID: tenant, OrderID: refund.ID, ActorID: approver}); err != nil {
 		return err
 	}
+	topup, err := s.CreateWalletRequest(ctx, billing.WalletRequestInput{
+		TenantID: tenant, ActorID: user, Kind: "topup", Note: "restore drill topup",
+		IdempotencyKey: "restore-drill-topup", RequestHMAC: "restore-drill-topup",
+	})
+	if err != nil {
+		return err
+	}
+	pendingCredit, err := s.CreateCredit(ctx, billing.CreditInput{
+		TenantID: tenant, ActorID: operator, Amount: 100, BasisKind: "paid", FiatCurrency: "CNY", FiatAmount: 100,
+		BusinessRef: "restore-drill-rejected-credit", ProofRef: "drill-proof", RequestID: topup.ID,
+		IdempotencyKey: "restore-drill-rejected-credit", RequestHMAC: "restore-drill-rejected-credit",
+	})
+	if err != nil {
+		return err
+	}
+	pendingRefund, err := s.CreateRefund(ctx, billing.RefundInput{
+		TenantID: tenant, ActorID: operator, SettlementID: settled.ID, Amount: 1, Reason: "restore drill refund",
+		BusinessRef: "restore-drill-withdrawn-refund", IdempotencyKey: "restore-drill-withdrawn-refund", RequestHMAC: "restore-drill-withdrawn-refund",
+	})
+	if err != nil {
+		return err
+	}
+	terminations := []billing.OrderTerminationInput{
+		{OrderKind: "credit", OrderID: pendingCredit.ID, ActorID: approver, Action: "reject", KeyDigest: keys.Digest("restore-drill-credit-termination"), Reason: "restore drill reject"},
+		{OrderKind: "refund", OrderID: pendingRefund.ID, ActorID: operator, Action: "withdraw", KeyDigest: keys.Digest("restore-drill-refund-termination"), Reason: "restore drill withdraw"},
+	}
+	var originalTerminations []billing.OrderTermination
+	for _, in := range terminations {
+		record, err := s.TerminateWalletOrder(ctx, in)
+		if err != nil {
+			return fmt.Errorf("seed terminal wallet order: %w", err)
+		}
+		originalTerminations = append(originalTerminations, record)
+	}
 	held, err := reserve()
 	if err != nil {
 		return err
@@ -306,12 +340,32 @@ func drill() error {
 	if !triggerFunctionsPrivate {
 		return fmt.Errorf("restored quality evidence trigger functions must deny PUBLIC execution")
 	}
+	if err = target.QueryRow(ctx, `
+		SELECT count(*) = 6 AND bool_and(NOT p.prosecdef AND NOT pg_catalog.has_function_privilege('public', p.oid, 'EXECUTE'))
+		FROM pg_catalog.pg_proc p
+		JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+		WHERE n.nspname = 'public' AND p.pronargs = 0 AND p.proname IN (
+		  'finance_order_termination_insert_guard', 'finance_order_termination_complete',
+		  'funding_credit_guard', 'refund_order_guard', 'wallet_request_guard', 'funding_fact_guard')
+	`).Scan(&triggerFunctionsPrivate); err != nil || !triggerFunctionsPrivate {
+		return fmt.Errorf("restored wallet order trigger functions must be invoker-only and deny PUBLIC execution: %v", err)
+	}
 	restoredFacts, err := readBusinessFacts(ctx, target, tenant, credit.ID, r.RequestID, attempt.ID, settled.ID, refund.ID)
 	if err != nil {
 		return fmt.Errorf("restored business facts: %w", err)
 	}
 	if !reflect.DeepEqual(checkpointFacts, restoredFacts) {
 		return fmt.Errorf("restored audit or business facts differ: source=%+v restored=%+v", checkpointFacts, restoredFacts)
+	}
+	for i, in := range terminations {
+		receipt, err := billing.New(target).OrderTermination(ctx, in.OrderKind, in.OrderID, in.ActorID, in.KeyDigest)
+		if err != nil || !reflect.DeepEqual(originalTerminations[i], receipt) {
+			return fmt.Errorf("restored terminal %s receipt differs: %v", in.OrderKind, err)
+		}
+	}
+	var linkedRequestClosed bool
+	if err = target.QueryRow(ctx, "SELECT state='closed' AND linked_order_id=$2 FROM wallet_requests WHERE id=$1", topup.ID, pendingCredit.ID).Scan(&linkedRequestClosed); err != nil || !linkedRequestClosed {
+		return fmt.Errorf("restored topup did not preserve its terminal credit link: %v", err)
 	}
 	var recoveryAuditCount int64
 	if err = target.QueryRow(ctx, `SELECT count(*) FROM audit_events WHERE actor='offline-restore' AND action='recovery.latched'`).Scan(&recoveryAuditCount); err != nil {
@@ -451,6 +505,7 @@ func drill() error {
 	report := map[string]any{"date": time.Now().UTC().Format(time.RFC3339), "postgresql": "16.15", "backup_seconds": backupDuration.Seconds(), "restore_to_verified_recovery_http_seconds": restoreDuration.Seconds(), "checkpoint_at": checkpointAt.UTC(), "checkpoint_wallet": checkpoint, "restored_wallet": wallet, "ledger": ledger, "business_facts": checkpointFacts, "recovery_audit_count": recoveryAuditCount, "recovery_http_status": statuses, "post_snapshot_credit_excluded_micro": "100", "recovered_point": "quiesced snapshot before deliberately omitted post-backup credit", "source_current_verified": true, "restored_current_verified": true, "old_master_key_required_and_verified": true, "nonempty_target_rejected": true, "active_service_backup_rejected": true, "tampered_bundle_rejected": true, "writes_during_recovery_blocked": true, "persistent_recovery_required": required, "env_recovery_mode": environmentRecoveryMode, "effective_recovery_mode": effectiveRecoveryMode, "container_deployment_executed": false}
 	report["actual_main_process_recovery_http"] = mainStatuses
 	report["main_process_graceful_shutdown"] = graceful
+	report["wallet_order_termination_receipts_restored"] = true
 	b, _ := json.MarshalIndent(report, "", "  ")
 	if err = os.WriteFile("docs/verification/backup-restore-local.json", append(b, '\n'), 0644); err != nil {
 		return err

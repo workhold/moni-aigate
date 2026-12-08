@@ -18,7 +18,10 @@ import ModelAliases from '../components/ModelAliases.vue'
 import ReleaseQualification from '../components/ReleaseQualification.vue'
 import { parsePublication, publicationPath, publicationLabel } from '../public-catalog'
 import { keyAccessContext } from '../key-access-policy'
-import { errorText, request, stableOperationKey } from '../api'
+import { ApiError, errorText, newOperationKey, request, stableOperationKey } from '../api'
+import { commerceDeadline, unknownCommerceWrite } from '../commerce-state'
+import { lifecycleJournal, verifyWalletOrderReceipt, walletOrderActionAllowed, walletOrderActionBody, walletOrderPaths, walletOrderReasonDigest, walletOrderResource } from '../console-lifecycle'
+import type { LifecyclePending, WalletOrderAction, WalletOrderPending, WalletOrderResource } from '../console-lifecycle'
 import { cnyToMicro, integer, label, coin, money, shortId, tagType, time } from '../format'
 import { isAdmin, isApprover, session } from '../session'
 import { protocolInfo, protocols } from '../inference'
@@ -114,8 +117,8 @@ const visibleFields = computed(() => fields.value
   }))
 const detailRow = ref<Row | null>(null); const detailOpen = ref(false)
 const detailFields = computed(() => {
-  const allowed = new Set([...(config.value?.columns.map(c => c.key) || []), 'id', 'business_ref', 'tenant_id', 'state', 'status', 'amount', 'request_id', 'settlement_id', 'reason', 'requester', 'requester_id', 'requested_by', 'approver', 'approver_id', 'journal_id', 'single_operator', 'single_operator_exception', 'fiat_currency', 'fx_note', 'transfer_ref', 'proof_ref', 'created_at', 'approved_at', 'effective_at', 'deadline', 'action', 'actor', 'actor_id', 'target', 'target_type', 'tenant_scope', 'request_id', 'sanitized_diff'])
-  return Object.entries(detailRow.value || {}).filter(([key]) => allowed.has(key))
+  const allowed = new Set([...(config.value?.columns.map(c => c.key) || []), 'id', 'business_ref', 'tenant_id', 'state', 'status', 'amount', 'request_id', 'settlement_id', 'reason', 'requester', 'requester_id', 'requested_by', 'approver', 'approver_id', 'journal_id', 'single_operator', 'single_operator_exception', 'fiat_currency', 'fx_note', 'transfer_ref', 'proof_ref', 'created_at', 'approved_at', 'effective_at', 'deadline', 'action', 'actor', 'actor_id', 'target', 'target_type', 'tenant_scope', 'request_id', 'sanitized_diff', 'terminal_actor', 'terminal_reason', 'terminal_at'])
+  return Object.entries(detailRow.value || {}).filter(([key, value]) => allowed.has(key) && (!key.startsWith('terminal_') || value != null))
 })
 const memberTenant = ref<Row | null>(null); const members = ref<Row[]>([]); const membersOpen = ref(false); const membersBusy = ref(false); const membersError = ref('')
 const routeModel = ref<Row | null>(null); const routeOpen = ref(false); const costOpen = ref(false); const priceOpen = ref(false)
@@ -123,6 +126,15 @@ const historyModel = ref<Row | null>(null); const historyOpen = ref(false)
 const publicationModel = ref<{ id: string; public_name: string } | null>(null), publicationOpen = ref(false)
 const aliasModel = ref<{ id: string; public_name: string } | null>(null), aliasOpen = ref(false)
 const platformContext = computed(() => keyAccessContext(session.me?.user.id, session.me?.tenant?.id, session.me?.user.platform_role))
+const orderJournal = ref<LifecyclePending[]>([])
+const orderJournalError = ref('')
+const pendingOrders = computed(() => orderJournal.value.filter((item): item is WalletOrderPending => item.kind !== 'ownership' && item.kind.startsWith(resource.value + '.')))
+const terminationOpen = ref(false), terminationBusy = ref(false)
+const terminationTarget = ref<{ row: Row; resource: WalletOrderResource; action: WalletOrderAction; original?: WalletOrderPending } | null>(null)
+const terminationReason = ref(''), terminationError = ref(''), terminationReadError = ref('')
+const terminationRetry = ref('')
+const approvingOrder = ref<unknown>(null)
+const detailLabels: Record<string, string> = { terminal_actor: '终止操作人', terminal_reason: '终止原因', terminal_at: '终止时间' }
 const discoveryChannel = ref<DiscoveryChannel | null>(null); const discoveryOpen = ref(false)
 const gatewayOpen = ref(false), existingGateway = ref<GatewayChannel | null>(null)
 const gatewayDraft = ref<GatewayBindingDraft | null>(null)
@@ -284,13 +296,20 @@ async function probe(row: Row) {
   try { const res = await request<{ ok: boolean; credential_id: string; message?: string; latency_ms?: number }>(`/platform/channels/${encodeURIComponent(String(row.id))}/probe`, 'POST', {}); const identity = `凭据 ${res.data.credential_id}：`; if (res.data.ok) ElMessage.success(`${identity}本次协议与用量校验通过${res.data.latency_ms !== undefined ? `，耗时 ${res.data.latency_ms}ms` : ''}。仅代表该成员。`); else ElMessage.warning(identity + (res.data.message || '本次探测未通过，请检查凭据配置。')); await load() } catch (e) { ElMessage.error(errorText(e)) }
 }
 async function approve(row: Row) {
-  const state = String(row.state || row.status || '')
-  if (!['pending', 'proposed', 'pending_approval'].includes(state)) return
-  const selfException = ['credits', 'refunds'].includes(resource.value) && isAdmin.value && String(row.requester || row.requester_id || '') === session.me?.user.id
+  if (!canApprove(row)) return
+  const kind = resource.value, context = platformContext.value, isWalletOrder = walletOrderResource(kind)
+  const selfException = isWalletOrder && isAdmin.value && String(row.requester || row.requester_id || '') === session.me?.user.id
   const prompt = selfException ? '你正在以 admin 同时制单并审批。该操作会记录 single_operator_exception，不属于双人审批；请核实原始凭证、客户、付款基准与金额。' : '审批将产生正式资金操作。请先核实原始凭证、客户与金额，且确认自己不是制单人。'
   try { await ElMessageBox.confirm(prompt, '确认财务审批', { type: 'warning', confirmButtonText: '核实并批准', cancelButtonText: '取消' }) } catch { return }
-  const path = `/platform/${resource.value}/${encodeURIComponent(String(row.id))}/approve`
-  try { await request(path, 'POST', {}, stableOperationKey(path, {})); ElMessage.success('审批已完成。'); await load() } catch (e) { ElMessage.error(errorText(e)) }
+  if (resource.value !== kind || platformContext.value !== context || !canApprove(row)) return
+  const path = `/platform/${kind}/${encodeURIComponent(String(row.id))}/approve`
+  const ticket = listScope.ticket('approval'), active = () => listScope.accepts(ticket)
+  if (isWalletOrder) approvingOrder.value = row.id
+  try {
+    await request(path, 'POST', {}, stableOperationKey(path, {}), active)
+    if (active()) { ElMessage.success('审批已完成。'); await load() }
+  } catch (e) { if (active()) ElMessage.error(errorText(e)) }
+  finally { if (active() && isWalletOrder) approvingOrder.value = null }
 }
 async function rejectWalletRequest(row: Row) {
   if (resource.value !== 'wallet-requests' || row.state !== 'open' || !canCreateWalletFinance.value) return
@@ -305,11 +324,123 @@ async function rejectWalletRequest(row: Row) {
 function canApprove(row: Row) {
   const pending = ['pending', 'proposed', 'pending_approval'].includes(String(row.state || row.status))
   if (['credits', 'refunds'].includes(resource.value)) {
-    if (!pending) return false
+    if (!pending || orderJournalError.value || pendingOrder(row) || approvingOrder.value !== null) return false
     if (isApprover.value) return String(row.requester || row.requester_id || '') !== session.me?.user.id
     return isAdmin.value && walletSingleOperator.value
   }
   return isApprover.value && pending && String(row.requester || row.requester_id || '') !== session.me?.user.id
+}
+function pendingOrder(row: Row) { return pendingOrders.value.find(item => item.target_id === row.id) }
+
+function loadOrderJournal() {
+  orderJournal.value = []; orderJournalError.value = ''
+  const actor = session.me?.user.id
+  if (!actor || !walletOrderResource(resource.value)) return
+  try { orderJournal.value = lifecycleJournal.list(actor, 'platform') }
+  catch { orderJournalError.value = '无法读取待核查的财务操作记录，请恢复当前浏览器会话存储。' }
+}
+
+function canTerminate(row: Row, action: WalletOrderAction) {
+  const user = session.me?.user
+  return !!user && walletOrderResource(resource.value) && !orderJournalError.value && !pendingOrder(row) &&
+    approvingOrder.value !== row.id && walletOrderActionAllowed(row, user.id, user.platform_role, walletSingleOperator.value, action)
+}
+
+function openTermination(row: Row, action: WalletOrderAction) {
+  const kind = resource.value
+  if (!walletOrderResource(kind) || !canTerminate(row, action) || terminationBusy.value) return
+  terminationTarget.value = { row, resource: kind, action }
+  terminationReason.value = ''; terminationError.value = ''; terminationOpen.value = true
+}
+
+function openTerminationRetry(pending: WalletOrderPending) {
+  const kind = resource.value
+  if (!walletOrderResource(kind) || pending.operation_id !== terminationRetry.value || terminationBusy.value) return
+  terminationTarget.value = {
+    row: { id: pending.target_id }, resource: kind, action: pending.kind.endsWith('.reject') ? 'reject' : 'withdraw', original: pending,
+  }
+  terminationReason.value = ''; terminationError.value = ''; terminationOpen.value = true
+}
+
+async function finishTermination(pending: WalletOrderPending, receipt: unknown, actor: string, active: () => boolean) {
+  const terminal = verifyWalletOrderReceipt(receipt, pending, actor)
+  if (await walletOrderReasonDigest(pending.operation_id, terminal.terminal_reason) !== pending.reason_digest) throw new Error('单据终止回执与原原因不符。')
+  lifecycleJournal.finish(actor, 'platform', pending)
+  if (!active()) return
+  rows.value = rows.value.map(row => row.id === terminal.id ? { ...row, ...terminal } : row)
+  if (detailRow.value?.id === terminal.id) detailRow.value = { ...detailRow.value, ...terminal }
+  loadOrderJournal()
+  terminationOpen.value = false; terminationTarget.value = null; terminationReason.value = ''; terminationRetry.value = ''
+  ElMessage.success(terminal.state === 'rejected' ? '单据已拒绝。' : '单据已撤销。')
+  void load()
+}
+
+async function submitTermination() {
+  const target = terminationTarget.value, actor = session.me?.user.id
+  if (!target || !actor || target.resource !== resource.value || terminationBusy.value || orderJournalError.value) return
+  const original = target.original
+  if (original ? original.operation_id !== terminationRetry.value : !canTerminate(target.row, target.action)) return
+  let body: { reason: string }
+  try { body = walletOrderActionBody(terminationReason.value) }
+  catch { terminationError.value = '填写 1 至 200 字节的终止原因，使用单行文字。'; return }
+  const ticket = listScope.ticket('termination'), active = () => listScope.accepts(ticket)
+  let pending: WalletOrderPending | undefined
+  terminationBusy.value = true; terminationError.value = ''; terminationReadError.value = ''
+  try {
+    const operationID = original?.operation_id ?? newOperationKey()
+    const reasonDigest = await walletOrderReasonDigest(operationID, body.reason)
+    if (!active()) return
+    if (original && reasonDigest !== original.reason_digest) {
+      terminationError.value = '终止原因须与原提交一致。'
+      return
+    }
+    const command: WalletOrderPending = original ?? {
+      kind: `${target.resource}.${target.action}`, target_id: String(target.row.id), operation_id: operationID,
+      tenant_id: String(target.row.tenant_id), reason_digest: reasonDigest,
+    }
+    if (!original) lifecycleJournal.begin(actor, 'platform', command)
+    pending = command
+    loadOrderJournal()
+    const response = await commerceDeadline(request<unknown>(walletOrderPaths(pending).submit, 'POST', body, pending.operation_id, active))
+    await finishTermination(pending, response.data, actor, active)
+  } catch (e) {
+    if (pending && !original && !unknownCommerceWrite(e)) {
+      try { lifecycleJournal.finish(actor, 'platform', pending); pending = undefined }
+      catch { if (active()) orderJournalError.value = '无法清除待核查的财务操作记录，请查询原终止回执。' }
+    }
+    if (active()) {
+      if (pending && unknownCommerceWrite(e)) {
+        terminationOpen.value = false
+        terminationReason.value = ''
+        terminationRetry.value = ''
+        terminationReadError.value = '终止结果待核查，请查询原终止回执。'
+      } else {
+        loadOrderJournal()
+        terminationError.value = errorText(e)
+      }
+    }
+  } finally { if (active()) terminationBusy.value = false }
+}
+
+async function readTermination(pending: WalletOrderPending) {
+  const actor = session.me?.user.id
+  if (!actor || terminationBusy.value || !pendingOrders.value.some(item => item.operation_id === pending.operation_id)) return
+  const ticket = listScope.ticket('termination'), active = () => listScope.accepts(ticket)
+  terminationBusy.value = true; terminationReadError.value = ''; terminationRetry.value = ''
+  try {
+    const response = await request<unknown>(walletOrderPaths(pending).read, 'GET', undefined, pending.operation_id, active)
+    await finishTermination(pending, response.data, actor, active)
+  } catch (e) {
+    if (active()) {
+      if (e instanceof ApiError && e.status === 404 && e.code === 'not_found') {
+        terminationRetry.value = pending.operation_id
+        terminationReadError.value = '暂未查到原终止回执。可用原终止原因重试。'
+      } else {
+        terminationReadError.value = errorText(e)
+      }
+    }
+  }
+  finally { if (active()) terminationBusy.value = false }
 }
 function editGrant(row: Row) {
   if (!isAdmin.value) return
@@ -394,6 +525,12 @@ watch([resource, platformContext], () => {
   membersBusy.value = false
   membersError.value = ''
 }, { flush: 'sync' })
+watch([resource, platformContext], () => {
+  terminationOpen.value = false; terminationBusy.value = false; terminationTarget.value = null
+  terminationReason.value = ''; terminationError.value = ''; terminationReadError.value = ''; terminationRetry.value = ''; approvingOrder.value = null
+  detailOpen.value = false; detailRow.value = null
+  loadOrderJournal()
+}, { immediate: true, flush: 'sync' })
 onMounted(() => { void load(); void lookup(); void loadWalletOperator() })
 onBeforeUnmount(() => listScope.reset())
 </script>
@@ -406,18 +543,34 @@ onBeforeUnmount(() => listScope.reset())
       <el-button v-if="resource === 'channels' && isAdmin" type="primary" :icon="Plus" @click="openGateway()">接入上游网关</el-button>
     </PageHeader>
     <ErrorNotice :message="error" @retry="load()" />
+    <el-alert v-if="orderJournalError || terminationReadError" :title="orderJournalError || terminationReadError" type="warning" :closable="false" show-icon />
+    <section v-if="pendingOrders.length" class="panel">
+      <div v-for="pending in pendingOrders" :key="pending.operation_id" class="panel-header">
+        <div>待核查单据 <span class="mono">{{ pending.target_id }}</span></div>
+        <div>
+          <el-button :loading="terminationBusy" @click="readTermination(pending)">查询原终止回执</el-button>
+          <el-button v-if="terminationRetry === pending.operation_id" :disabled="terminationBusy" @click="openTerminationRetry(pending)">重试原终止</el-button>
+        </div>
+      </div>
+    </section>
     <section class="panel"><div class="filters"><el-input v-model="search" placeholder="搜索当前页记录" :prefix-icon="Search" clearable /><span class="muted small-text">当前页 {{ rows.length }} 条</span><template v-if="resource === 'channels' && isAdmin"><span class="muted small-text">已选 {{ selectedChannelIDs.length }} 个（仅当前页）</span><el-button :disabled="loading || !selectedChannelIDs.length" @click="openChannelOperation('enable')">批量启用</el-button><el-button :disabled="loading || !selectedChannelIDs.length" @click="openChannelOperation('disable')">批量停用</el-button><el-button @click="openChannelOperationHistory">批量回执</el-button></template></div>
       <el-table ref="channelTable" v-loading="loading" :data="filtered" row-key="id" empty-text="暂无记录。完成相关业务操作后，数据将显示在这里。" @selection-change="channelSelectionChanged">
         <el-table-column v-if="resource === 'channels' && isAdmin" type="selection" width="44" :reserve-selection="false" :selectable="() => !loading" />
         <el-table-column v-for="column in config.columns" :key="column.key" :label="column.title" :width="column.width" :min-width="column.minWidth || 120"><template #default="{ row }"><span v-if="column.type === 'coin'">{{ coin(cell(row, column.key)) }}</span><span v-else-if="column.type === 'money'">{{ money(cell(row, column.key)) }}</span><span v-else-if="column.type === 'date'">{{ time(cell(row, column.key)) }}</span><el-tag v-else-if="column.type === 'status'" :type="tagType(cell(row, column.key))">{{ label(cell(row, column.key)) }}</el-tag><el-tag v-else-if="column.type === 'bool'" :type="cell(row, column.key) ? (column.key === 'quarantined' ? 'danger' : 'success') : 'info'">{{ cell(row, column.key) ? '是' : '否' }}</el-tag><span v-else-if="column.type === 'id'" class="mono" :title="String(cell(row, column.key) || '')">{{ shortId(cell(row, column.key)) }}</span><span v-else-if="column.type === 'integer'">{{ integer(cell(row, column.key)) }}</span><span v-else>{{ cell(row, column.key) ?? '—' }}</span></template></el-table-column>
         <el-table-column v-if="resource === 'catalog'" label="公开目录" min-width="180"><template #default="{ row }"><el-tag :type="row.public_visible === true && row.enabled === true ? 'success' : 'info'">{{ rowPublicationLabel(row) }}</el-tag></template></el-table-column>
         <el-table-column v-if="resource === 'channels'" label="渠道类型" min-width="150"><template #default="{ row }">{{ channelKindLabel(row.channel_kind) }}</template></el-table-column>
-        <el-table-column label="操作" :width="resource === 'channels' ? 520 : resource === 'tenants' ? 350 : resource === 'catalog' ? 400 : resource === 'reconciliations' ? 225 : 100" fixed="right"><template #default="{ row }"><div class="list-action">
+        <el-table-column label="操作" :width="resource === 'channels' ? 520 : resource === 'tenants' ? 350 : resource === 'catalog' ? 400 : resource === 'reconciliations' ? 225 : walletOrderResource(resource) ? 190 : 100" fixed="right"><template #default="{ row }"><div class="list-action">
           <template v-if="resource === 'tenants'"><el-button link type="primary" @click="loadMembers(row)">成员</el-button><el-button link type="primary" @click="editGrant(row)">授权</el-button><router-link :to="{ path: '/platform/price-groups', query: { tenant: String(row.id) } }" class="tenant-pricing-link">定价</router-link><router-link :to="{ path: '/platform/periodic-budget', query: { tenant: String(row.id) } }" class="tenant-pricing-link">周期预算</router-link><el-button link :type="row.status === 'active' ? 'danger' : 'primary'" @click="toggle(row)">{{ row.status === 'active' ? '暂停' : '启用' }}</el-button></template>
           <template v-else-if="resource === 'channels'"><el-button link type="primary" @click="editChannel(row)">更新</el-button><el-button v-if="isAdmin" link type="primary" @click="showChannelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="manageCredentials(row)">凭据池</el-button><el-button link type="primary" @click="probe(row)">探测</el-button><el-button v-if="isAdmin" link type="primary" @click="discoverModels(row)">发现模型</el-button><el-button v-if="isAdmin && gatewayKind(row.channel_kind)" link type="primary" @click="openGateway(row)">接入试调</el-button><el-button link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
           <template v-else-if="resource === 'catalog'"><el-button link type="primary" @click="editRoute(row)">路由</el-button><el-button v-if="isAdmin" link type="primary" @click="showRouteHistory(row)">历史</el-button><el-button v-if="isAdmin" link type="primary" @click="showModelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="editAliases(row)">别名</el-button><el-button v-if="isAdmin" link type="primary" @click="editPublication(row)">公开设置</el-button><el-button link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
           <template v-else-if="resource === 'wallet-requests'"><el-button v-if="row.state === 'open' && canCreateWalletFinance" link type="warning" @click="rejectWalletRequest(row)">拒绝并关闭</el-button><el-button link type="primary" @click="showDetail(row)">明细</el-button></template>
-          <template v-else-if="['credits','refunds'].includes(resource)"><el-button v-if="canApprove(row)" link type="primary" @click="approve(row)">{{ resource === 'refunds' ? '批准退款' : '审批入账' }}</el-button><span v-else-if="['pending','pending_approval'].includes(String(row.state || row.status))" class="muted small-text">待其他账号审批</span><el-button v-else link type="primary" @click="showDetail(row)">明细</el-button></template>
+          <template v-else-if="walletOrderResource(resource)">
+            <span v-if="pendingOrder(row)" class="muted small-text">待核查</span>
+            <el-button v-else-if="canApprove(row)" link type="primary" @click="approve(row)">{{ resource === 'refunds' ? '批准退款' : '审批入账' }}</el-button>
+            <el-button v-if="canTerminate(row, 'reject')" link type="danger" :disabled="terminationBusy" @click="openTermination(row, 'reject')">拒绝</el-button>
+            <el-button v-if="canTerminate(row, 'withdraw')" link type="warning" :disabled="terminationBusy" @click="openTermination(row, 'withdraw')">撤销</el-button>
+            <el-button link type="primary" @click="showDetail(row)">明细</el-button>
+          </template>
           <template v-else-if="resource === 'reconciliations'"><el-button v-if="canCreateFinance" link type="primary" @click="resolve(row, 'settle')">提交证据</el-button><el-button v-if="isApprover" link type="warning" @click="resolve(row, 'release')">释放</el-button><el-button v-if="canApprove(row)" link type="primary" @click="approve(row)">批准</el-button></template>
           <el-button v-else link type="primary" @click="showDetail(row)">明细</el-button>
         </div></template></el-table-column>
@@ -436,6 +589,22 @@ onBeforeUnmount(() => listScope.reset())
   <ReleaseQualification v-model="releaseOpen" :channel="releaseChannel" :model="releaseModel" />
   <CredentialPool v-model="credentialOpen" :channel="credentialChannel" @saved="load()" />
   <ChannelOperations v-model="operationsOpen" :mode="operationsMode" :action="operationsAction" :targets="operationsTargets" :selection-epoch="selectionEpoch" :names="operationsNames" @applied="channelOperationApplied" />
+
+  <el-dialog v-model="terminationOpen" :title="terminationTarget?.action === 'reject' ? '拒绝待审批单据' : '撤销待审批单据'" width="min(540px, calc(100vw - 24px))" data-testid="pending-order-termination-dialog" destroy-on-close :close-on-click-modal="false" :close-on-press-escape="!terminationBusy" :show-close="!terminationBusy">
+    <p class="dialog-description">单据 <span class="mono">{{ terminationTarget?.row.business_ref || terminationTarget?.row.id }}</span> 终止后将停止审批，钱包余额维持原值。</p>
+    <p v-if="terminationTarget?.resource === 'credits'" class="field-hint">已关联的充值申请将同时关闭。</p>
+    <el-alert v-if="terminationError" :title="terminationError" type="error" :closable="false" show-icon />
+    <el-form label-position="top" @submit.prevent="submitTermination">
+      <el-form-item label="终止原因" required>
+        <el-input v-model="terminationReason" type="textarea" :rows="2" aria-label="终止原因" :disabled="terminationBusy" maxlength="200" />
+        <div class="field-hint">{{ terminationTarget?.original ? '填写与原提交一致的终止原因。' : '填写 1 至 200 字节的单行原因，供审计使用。' }}</div>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button :disabled="terminationBusy" @click="terminationOpen = false">取消</el-button>
+      <el-button type="danger" :loading="terminationBusy" :disabled="!terminationReason.trim() || !!orderJournalError" @click="submitTermination">{{ terminationTarget?.action === 'reject' ? '确认拒绝' : '确认撤销' }}</el-button>
+    </template>
+  </el-dialog>
 
   <el-dialog v-model="dialog" :title="dialogTitle" width="570px" destroy-on-close :close-on-click-modal="false" @close="values = {}"><p class="dialog-description">请核对内容后提交。涉及敏感操作时，服务端会要求近期身份再认证。</p><el-alert v-if="formError" :title="formError" type="error" :closable="false" style="margin-bottom:20px" />
     <el-alert v-if="inputOnlyModel" title="仅输入计费：输出上限和默认输出固定为 0，工具与 SSE 关闭。发布前须核实供应商对整个请求的聚合输入硬上界及可信 usage 合同。" type="info" :closable="false" style="margin-bottom:20px" />
@@ -456,5 +625,5 @@ onBeforeUnmount(() => listScope.reset())
     </div>
     <ErrorNotice :message="membersError" @retry="memberTenant && loadMembers(memberTenant)" /><el-table v-loading="membersBusy" :data="members" empty-text="暂无成员"><el-table-column prop="email" label="邮箱" min-width="220" /><el-table-column label="角色" min-width="130"><template #default="{ row }">{{ label(row.role) }}</template></el-table-column><el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="tagType(row.status)">{{ label(row.status) }}</el-tag></template></el-table-column><el-table-column label="操作" width="100"><template #default="{ row }"><el-button link type="primary" @click="editMember(row)">权限</el-button></template></el-table-column></el-table>
   </el-dialog>
-  <el-dialog v-model="detailOpen" title="业务明细" width="650px" destroy-on-close><dl v-if="detailRow" class="detail-list"><template v-for="[key, value] in detailFields" :key="key"><dt>{{ key }}</dt><dd :class="{ mono: typeof value !== 'object' }"><pre v-if="typeof value === 'object'" class="code-block" style="font-size:10px">{{ formatDetail(value) }}</pre><span v-else>{{ formatDetail(value) }}</span></dd></template></dl></el-dialog>
+  <el-dialog v-model="detailOpen" title="业务明细" width="650px" destroy-on-close><dl v-if="detailRow" class="detail-list"><template v-for="[key, value] in detailFields" :key="key"><dt>{{ detailLabels[key] || key }}</dt><dd :class="{ mono: typeof value !== 'object' }"><pre v-if="typeof value === 'object'" class="code-block" style="font-size:10px">{{ formatDetail(value) }}</pre><span v-else>{{ key === 'terminal_at' ? time(value) : formatDetail(value) }}</span></dd></template></dl></el-dialog>
 </template>
