@@ -14,9 +14,12 @@ import (
 
 const cashRefundListSQL = `SELECT o.id,o.tenant_id,t.name AS tenant_name,o.lot_id,o.business_ref,o.coin_amount::text AS coin_amount,o.reason,o.state,o.requested_by,o.maker,o.approver,o.transfer_executor,o.fiat_currency,o.fiat_amount::text AS fiat_amount,o.buy_rate_version_id,o.refund_rate_version_id,o.single_operator,(o.single_operator AND o.approver=o.maker AND o.requested_by=o.approver) AS single_operator_exception,o.transfer_order_ref,o.transfer_proof_ref,o.paid_fiat_amount::text AS paid_fiat_amount,o.hold_journal_id,o.retire_journal_id,o.release_journal_id,o.approved_at,o.created_at,(SELECT wr.id FROM wallet_requests wr WHERE wr.linked_order_id=o.id AND wr.kind='cash_refund') AS request_id,
  CASE WHEN o.state='requested' THEN b.available_amount::text END AS preview_coin_amount,
- CASE WHEN o.state='requested' THEN wallet_cash_refund_fiat_amount(b.available_amount,f.fiat_amount,l.issued_amount,buy.rate_num,buy.rate_den,cur.rate_num,cur.rate_den)::text END AS preview_fiat_amount,
- CASE WHEN o.state='requested' THEN f.fiat_currency END AS preview_fiat_currency
+ CASE WHEN o.state='requested' THEN CASE WHEN b.available_amount=0 THEN '0' ELSE wallet_cash_refund_fiat_amount(b.available_amount,f.fiat_amount,l.issued_amount,buy.rate_num,buy.rate_den,cur.rate_num,cur.rate_den)::text END END AS preview_fiat_amount,
+ CASE WHEN o.state='requested' THEN f.fiat_currency END AS preview_fiat_currency,
+ CASE WHEN o.state='requested' THEN wallet_cash_refund_actor_valid(o.maker,'finance_operator',wallet_single_operator()) END AS maker_eligible,
+ closed.actor AS ineligible_closed_by,closed.sanitized_diff->>'reason' AS ineligible_close_reason,closed.created_at AS ineligible_closed_at
  FROM cash_refund_orders o JOIN tenants t ON t.id=o.tenant_id
+ LEFT JOIN audit_events closed ON closed.id=o.ineligible_close_audit_id
  JOIN funding_lots l ON l.tenant_id=o.tenant_id AND l.id=o.lot_id
  JOIN funding_receipts f ON f.tenant_id=l.tenant_id AND f.id=l.funding_receipt_id
  JOIN funding_lot_balances b ON b.tenant_id=l.tenant_id AND b.lot_id=l.id
@@ -166,6 +169,10 @@ func (s *Server) cashRefundAction(c *gin.Context, action string) {
 		if !s.walletFinancial(c, false) {
 			return
 		}
+	case "close-ineligible":
+		if !s.financial(c, true) {
+			return
+		}
 	default:
 		if !s.cashRefundAnyFinancial(c) {
 			return
@@ -203,7 +210,7 @@ func (s *Server) cashRefundAction(c *gin.Context, action string) {
 			return
 		}
 		in.TransferProofRef, in.PaidFiatAmount = body.TransferProofRef, body.PaidFiatAmount
-	case "cancel", "fail":
+	case "cancel", "fail", "close-ineligible":
 		var body struct {
 			Reason string `json:"reason"`
 		}
@@ -231,6 +238,8 @@ func (s *Server) cashRefundAction(c *gin.Context, action string) {
 		order, err = s.Billing.CompleteCashRefund(c.Request.Context(), in)
 	case "cancel":
 		order, err = s.Billing.CancelCashRefund(c.Request.Context(), in)
+	case "close-ineligible":
+		order, err = s.Billing.CloseIneligibleCashRefund(c.Request.Context(), in)
 	case "fail":
 		order, err = s.Billing.FailCashRefund(c.Request.Context(), in)
 	}
@@ -241,8 +250,9 @@ func (s *Server) cashRefundAction(c *gin.Context, action string) {
 	s.ok(c, order)
 }
 
-func (s *Server) approveCashRefund(c *gin.Context)  { s.cashRefundAction(c, "approve") }
-func (s *Server) executeCashRefund(c *gin.Context)  { s.cashRefundAction(c, "execute") }
-func (s *Server) completeCashRefund(c *gin.Context) { s.cashRefundAction(c, "complete") }
-func (s *Server) cancelCashRefund(c *gin.Context)   { s.cashRefundAction(c, "cancel") }
-func (s *Server) failCashRefund(c *gin.Context)     { s.cashRefundAction(c, "fail") }
+func (s *Server) approveCashRefund(c *gin.Context)         { s.cashRefundAction(c, "approve") }
+func (s *Server) executeCashRefund(c *gin.Context)         { s.cashRefundAction(c, "execute") }
+func (s *Server) completeCashRefund(c *gin.Context)        { s.cashRefundAction(c, "complete") }
+func (s *Server) cancelCashRefund(c *gin.Context)          { s.cashRefundAction(c, "cancel") }
+func (s *Server) failCashRefund(c *gin.Context)            { s.cashRefundAction(c, "fail") }
+func (s *Server) closeIneligibleCashRefund(c *gin.Context) { s.cashRefundAction(c, "close-ineligible") }

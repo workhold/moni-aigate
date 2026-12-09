@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cashRefundActionPath, cashRefundBusinessPath, cashRefundCompleteBody, cashRefundCreateBody, cashRefundExecuteBody, cashRefundReasonBody, cashRefundsPath, parseCashRefund, parseCashRefundPage } from '../src/cash-refunds.ts'
+import { canCloseIneligibleCashRefund, cashRefundActionPath, cashRefundBusinessPath, cashRefundCompleteBody, cashRefundCreateBody, cashRefundExecuteBody, cashRefundReasonBody, cashRefundsPath, parseCashRefund, parseCashRefundPage } from '../src/cash-refunds.ts'
 
 const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',tenant='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',lot='cccccccc-cccc-4ccc-8ccc-cccccccccccc',maker='dddddddd-dddd-4ddd-8ddd-dddddddddddd',approver='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',journal='ffffffff-ffff-4fff-8fff-ffffffffffff',rate='99999999-9999-4999-8999-999999999999',request='88888888-8888-4888-8888-888888888888',at='2026-11-01T00:00:00.123456Z'
 const requested=()=>({id,tenant_id:tenant,lot_id:lot,business_ref:'cash-refund:test',coin_amount:null,reason:'verified refund',state:'requested',requested_by:maker,maker,approver:null,transfer_executor:null,fiat_currency:null,fiat_amount:null,buy_rate_version_id:null,refund_rate_version_id:null,single_operator:false,transfer_order_ref:null,transfer_proof_ref:null,paid_fiat_amount:null,hold_journal_id:null,retire_journal_id:null,release_journal_id:null,approved_at:null,created_at:at,request_id:request,single_operator_exception:false,preview_coin_amount:'100',preview_fiat_amount:'90',preview_fiat_currency:'CNY'})
@@ -36,4 +36,21 @@ test('cash-refund paths and command bodies forbid caller supplied amounts',()=>{
  assert.deepEqual(cashRefundCompleteBody({transfer_proof_ref:'transfer:proof',paid_fiat_amount:'90'}),{transfer_proof_ref:'transfer:proof',paid_fiat_amount:'90'})
  assert.deepEqual(cashRefundReasonBody({reason:'bank rejected'}),{reason:'bank rejected'})
  assert.throws(()=>cashRefundCompleteBody({transfer_proof_ref:'transfer:proof',paid_fiat_amount:90}))
+})
+
+test('unfrozen closure requires an independent approver and an explicitly ineligible maker', () => {
+ const pending = parseCashRefund({...requested(), maker_eligible:false, requested_by:request})
+ assert.equal(canCloseIneligibleCashRefund(pending, approver, 'finance_approver'), true)
+ assert.equal(canCloseIneligibleCashRefund(pending, approver, 'admin'), false)
+ assert.equal(canCloseIneligibleCashRefund(pending, maker, 'finance_approver'), false)
+ assert.equal(canCloseIneligibleCashRefund(pending, request, 'finance_approver'), false)
+ assert.equal(canCloseIneligibleCashRefund({...pending, maker_eligible:null}, approver, 'finance_approver'), false)
+ assert.equal(canCloseIneligibleCashRefund({...pending, maker_eligible:true}, approver, 'finance_approver'), false)
+ assert.equal(cashRefundActionPath(id, 'close-ineligible'), `/platform/cash-refunds/${id}/close-ineligible`)
+ const receipt = {...requested(), state:'cancelled', preview_coin_amount:null, preview_fiat_amount:null, preview_fiat_currency:null,
+   ineligible_closed_by:approver, ineligible_close_reason:'former maker', ineligible_closed_at:'2026-11-01T00:00:00.1Z'}
+ delete receipt.transfer_executor
+ assert.equal(parseCashRefund(receipt).ineligible_closed_at, '2026-11-01T00:00:00.100000Z')
+ assert.throws(() => parseCashRefund({...receipt, ineligible_close_reason:null}))
+ assert.throws(() => parseCashRefund({...completed(), ineligible_closed_by:approver, ineligible_close_reason:'former maker', ineligible_closed_at:at}))
 })

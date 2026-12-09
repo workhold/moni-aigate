@@ -39,6 +39,7 @@ BEGIN
         guards := guards || ARRAY['finance_order_termination_insert_guard', 'finance_order_termination_complete',
             'funding_credit_guard', 'refund_order_guard', 'wallet_request_guard', 'funding_fact_guard'];
     END IF;
+    guards := guards || 'cash_refund_ineligible_close_guard'::text;
     FOREACH guard_name IN ARRAY guards LOOP
         IF pg_catalog.to_regprocedure(pg_catalog.format('public.%I()',guard_name)) IS NOT NULL THEN
             EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.%I() FROM PUBLIC',guard_name);

@@ -9567,3 +9567,44 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - added `web/tests/platform-account-role.test.mjs`
 
 </details>
+
+## 2026-12-09T07:07:33Z · c8603991c908
+
+补齐现金退款失去制单资格后的独立审批关闭，复核授权、原单和关联申请、资金事实、备份恢复及 029 浏览器路径
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2720 个源文件；本次 18 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/LLD.md`
+- modified `docs/verification/034-4-cash-refunds.md`
+- modified `internal/billing/cash_refund.go`
+- added `internal/billing/cash_refund_close.go`
+- added `internal/operations/cash_refund_close_integration_test.go`
+- modified `internal/operations/payment_roles.go`
+- added `internal/server/cash_refund_close_integration_test.go`
+- modified `internal/server/cash_refund_handlers.go`
+- modified `internal/server/server.go`
+- added `migrations/current_022_close_ineligible_cash_refund.sql`
+- modified `scripts/backup-restore-drill.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/restore.sh`
+- added `specs/034-virtual-coin/close-ineligible-cash-refund.md`
+- modified `specs/034-virtual-coin/spec.md`
+- modified `web/src/cash-refunds.ts`
+- modified `web/src/views/CashRefundsView.vue`
+- modified `web/tests/cash-refunds.test.mjs`
+
+</details>
+
+## 2026-12-09T07:39:32Z · b069284f4ff4
+
+同步现行应用角色权限矩阵，验证只新增现金退款关闭审计外键的列更新权限
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2720 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/operations/wallet_sources_roles_test.go`
+
+</details>

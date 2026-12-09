@@ -820,6 +820,8 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 核款、消费退款及现金退款的新状态转换继续在写入时核对操作者权限。历史资金校验读取不可变单据、审批快照和对应流水，以交易时的额度、分工和资金来源关系核对。[current_021 迁移](../../migrations/current_021_wallet_role_history.sql)。
 
+现金退款单尚未冻结且原制单人失去资格时，独立审批人可关闭该单。应用持单据锁和账号锁重新检查资格，数据库验证本次审计与终态。关联客户申请同事务关闭。原单保留业务号、原始原因和关闭审计，同一付款来源可重新制单。[关闭合同](../../specs/034-virtual-coin/close-ineligible-cash-refund.md)、[资金事务](../../internal/billing/cash_refund_close.go)、[current_022 迁移](../../migrations/current_022_close_ineligible_cash_refund.sql)。
+
 ### 032 第二阶段文本数据面（分片实施）
 
 032 按 2.1–2.5 分片实施，当前代码与专项证据不等于阶段收口。[规格](../../specs/032-phase2-text-data-plane/spec.md)、[实施设计](../../specs/032-phase2-text-data-plane/design.md)和[任务状态](../../specs/032-phase2-text-data-plane/tasks.md)保留完整边界。

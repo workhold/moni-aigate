@@ -243,6 +243,7 @@ func (s *Server) Engine() *gin.Engine {
 	p.POST("/cash-refunds/:id/execute", s.executeCashRefund)
 	p.POST("/cash-refunds/:id/complete", s.completeCashRefund)
 	p.POST("/cash-refunds/:id/cancel", s.cancelCashRefund)
+	p.POST("/cash-refunds/:id/close-ineligible", s.closeIneligibleCashRefund)
 	p.POST("/cash-refunds/:id/fail", s.failCashRefund)
 	p.GET("/reconciliations", s.reconciliations)
 	p.POST("/reconciliations/:id/resolve", s.resolve)

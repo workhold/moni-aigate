@@ -4,10 +4,11 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import PageHeader from '../components/PageHeader.vue'
 import ErrorNotice from '../components/ErrorNotice.vue'
-import { errorText, request, stableOperationKey } from '../api'
+import { ApiError, errorText, request, stableOperationKey } from '../api'
 import { shortId, time } from '../format'
 import { isAdmin, isApprover, session } from '../session'
-import { cashRefundActionPath, cashRefundBusinessPath, cashRefundCompleteBody, cashRefundCreateBody, cashRefundExecuteBody, cashRefundReasonBody, cashRefundsPath, parseCashRefund, parseCashRefundPage, type CashRefundAction, type CashRefundOrder } from '../cash-refunds'
+import { canCloseIneligibleCashRefund, cashRefundActionPath, cashRefundActions, cashRefundBusinessPath, cashRefundCompleteBody, cashRefundCreateBody, cashRefundExecuteBody, cashRefundReasonBody, cashRefundsPath, parseCashRefund, parseCashRefundPage, type CashRefundAction, type CashRefundOrder } from '../cash-refunds'
+import { unknownCommerceWrite } from '../commerce-state'
 import { parseWalletOperatorSettings } from '../wallet-operator-settings'
 
 const rows = ref<CashRefundOrder[]>([]), loading = ref(false), error = ref(''), nextCursor = ref(''), cursorHistory = ref<string[]>([])
@@ -16,12 +17,14 @@ const detail = ref<CashRefundOrder | null>(null), detailOpen = ref(false)
 const createOpen = ref(false), createBusy = ref(false), createError = ref('')
 const createForm = ref({ tenantID: '', lotID: '', businessRef: '', reason: '', requestID: '' })
 const action = ref<CashRefundAction>('approve'), actionOpen = ref(false), actionBusy = ref(false), actionError = ref('')
+const unconfirmedClosures = ref(new Set<string>())
+const closeNeedsRead = computed(() => !!detail.value && unconfirmedClosures.value.has(detail.value.id))
 const actionForm = ref({ transferOrderRef: '', transferProofRef: '', paidFiatAmount: '', reason: '' })
 const businessBusy = ref(false), businessError = ref('')
 const singleOperator = ref(false), disposed = ref(false)
 let listEpoch = 0, detailEpoch = 0
 const stateLabels: Record<string, string> = { requested: '待审批', approved: '已冻结', transfer_executed: '已执行转账', completed: '已完成', cancelled: '已取消', failed: '转账失败' }
-const actionLabels: Record<CashRefundAction, string> = { approve: '批准并冻结', execute: '登记转账执行', complete: '确认完成并退出', cancel: '取消并释放', fail: '失败并释放' }
+const actionLabels: Record<CashRefundAction, string> = { approve: '批准并冻结', execute: '登记转账执行', complete: '确认完成并退出', cancel: '取消退款', fail: '失败并释放', 'close-ineligible': '关闭待审批单' }
 const canCreate = computed(() => session.me?.user.platform_role === 'finance_operator' || isAdmin.value && singleOperator.value)
 const financeRole = computed(() => session.me?.user.platform_role || '')
 const currentDetail = computed(() => detail.value)
@@ -84,31 +87,56 @@ async function create() {
 }
 function canAction(row: CashRefundOrder, name: CashRefundAction): boolean {
   const role = financeRole.value
+  const actor = session.me?.user.id || ''
+  if (name === 'close-ineligible') return canCloseIneligibleCashRefund(row, actor, role)
   if (name === 'approve') {
-    if (row.state !== 'requested') return false
+    if (row.state !== 'requested' || row.maker_eligible === false) return false
     if (isApprover.value) return row.maker !== session.me?.user.id && row.requested_by !== session.me?.user.id
     return isAdmin.value && singleOperator.value
   }
   if (name === 'execute') return row.state === 'approved' && (role === 'finance_operator' || isAdmin.value && (singleOperator.value || row.single_operator))
   if (name === 'complete') return row.state === 'transfer_executed' && ['finance_operator', 'finance_approver', 'admin'].includes(role)
-  if (name === 'cancel') return ['requested', 'approved'].includes(row.state) && ['finance_operator', 'finance_approver', 'admin'].includes(role)
+  if (name === 'cancel') {
+    if (row.state === 'requested') return actor === row.maker && row.maker_eligible === true
+    return row.state === 'approved' && (actor === row.maker || actor === row.approver) && ['finance_operator', 'finance_approver', 'admin'].includes(role)
+  }
   if (name === 'fail') return ['approved', 'transfer_executed'].includes(row.state) && ['finance_operator', 'finance_approver', 'admin'].includes(role)
   return false
 }
 function openAction(row: CashRefundOrder, name: CashRefundAction) {
+  if (!canAction(row, name) || actionBusy.value) return
   detail.value = row; action.value = name
-  actionForm.value = { transferOrderRef: row.transfer_order_ref, transferProofRef: row.transfer_proof_ref, paidFiatAmount: row.fiat_amount || '', reason: row.reason }
+  actionForm.value = { transferOrderRef: row.transfer_order_ref, transferProofRef: row.transfer_proof_ref, paidFiatAmount: row.fiat_amount || '', reason: name === 'close-ineligible' ? '' : row.reason }
   actionError.value = ''; actionOpen.value = true
 }
-async function submitAction() {
-  if (!detail.value) return
+async function readCloseResult() {
+  const row = detail.value
+  if (!row || actionBusy.value) return
+  const actor = session.me?.user.id
   actionBusy.value = true; actionError.value = ''
   try {
-    const row = detail.value, name = action.value, path = cashRefundActionPath(row.id, name)
+    const response = await request<unknown>(`/platform/cash-refunds/${encodeURIComponent(row.id)}`)
+    if (disposed.value || session.me?.user.id !== actor) return
+    const updated = parseCashRefund(response.data)
+    detail.value = updated; unconfirmedClosures.value.delete(row.id)
+    if (!canAction(updated, 'close-ineligible')) {
+      actionOpen.value = false; detailOpen.value = true
+      await refresh()
+    }
+  } catch (cause) { actionError.value = errorText(cause) }
+  finally { actionBusy.value = false }
+}
+async function submitAction() {
+  if (!detail.value || actionBusy.value || action.value === 'close-ineligible' && closeNeedsRead.value || !canAction(detail.value, action.value)) return
+  const actor = session.me?.user.id, name = action.value
+  actionBusy.value = true; actionError.value = ''
+  let submitted = false
+  try {
+    const row = detail.value, path = cashRefundActionPath(row.id, name)
     let body: unknown = {}
     if (name === 'execute') body = cashRefundExecuteBody({ transfer_order_ref: actionForm.value.transferOrderRef })
     if (name === 'complete') body = cashRefundCompleteBody({ transfer_proof_ref: actionForm.value.transferProofRef, paid_fiat_amount: actionForm.value.paidFiatAmount })
-    if (name === 'cancel' || name === 'fail') body = cashRefundReasonBody({ reason: actionForm.value.reason })
+    if (name === 'cancel' || name === 'fail' || name === 'close-ineligible') body = cashRefundReasonBody({ reason: name === 'close-ineligible' ? actionForm.value.reason.trim() : actionForm.value.reason })
     if (name === 'approve' && isAdmin.value && row.maker === session.me?.user.id) {
       await ElMessageBox.confirm('你正在以 admin 同时制单并审批。该操作会记录 single_operator_exception，不属于双人审批；确认冻结该来源全部可用币吗？', '单人运营例外', { type: 'warning', confirmButtonText: '确认批准并冻结', cancelButtonText: '取消' })
     } else if (name === 'approve') {
@@ -116,15 +144,26 @@ async function submitAction() {
     } else if (name === 'complete') {
       await ElMessageBox.confirm('确认线下转账已完成且实付金额与冻结金额一致吗？完成后币将永久退出，不能通过本单回滚。', '确认现金退款完成', { type: 'warning', confirmButtonText: '确认完成并退出', cancelButtonText: '取消' })
     }
+    submitted = true
     const response = await request<unknown>(path, 'POST', body, requestKey(path, body))
     const updated = parseCashRefund(response.data)
+    if (disposed.value || session.me?.user.id !== actor) return
     detail.value = updated; actionOpen.value = false
-    ElMessage.success(`${actionLabels[name]}完成。`)
+    ElMessage.success(name === 'close-ineligible' ? '待审批单已关闭。' : `${actionLabels[name]}完成。`)
     await refresh()
-  } catch (cause) { actionError.value = errorText(cause) }
+  } catch (cause) {
+    if (disposed.value || session.me?.user.id !== actor) return
+    if (submitted && name === 'close-ineligible' && unknownCommerceWrite(cause)) {
+      if (detail.value) unconfirmedClosures.value.add(detail.value.id)
+      actionError.value = '关闭结果待核查，请先读取原单。'
+    } else if (submitted && name === 'close-ineligible' && cause instanceof ApiError && ['cash_refund_maker_eligible_conflict', 'cash_refund_state_conflict'].includes(cause.code)) {
+      if (detail.value) unconfirmedClosures.value.add(detail.value.id)
+      actionError.value = cause.code === 'cash_refund_maker_eligible_conflict' ? '原制单人已恢复资格，请读取单据的最新状态。' : '退款单状态已变化，请读取原单。'
+    } else actionError.value = errorText(cause)
+  }
   finally { actionBusy.value = false }
 }
-watch(() => session.me?.user.id, () => { listEpoch++; detailEpoch++; rows.value = []; detailOpen.value = false; actionOpen.value = false; createOpen.value = false; void loadSettings(); void refresh() })
+watch(() => session.me?.user.id, () => { listEpoch++; detailEpoch++; rows.value = []; detailOpen.value = false; actionOpen.value = false; createOpen.value = false; unconfirmedClosures.value.clear(); void loadSettings(); void refresh() })
 onMounted(() => { void loadSettings(); void refresh() })
 onBeforeUnmount(() => { disposed.value = true; listEpoch++; detailEpoch++ })
 </script>
@@ -153,7 +192,7 @@ onBeforeUnmount(() => { disposed.value = true; listEpoch++; detailEpoch++ })
           <el-table-column label="冻结币数" min-width="140"><template #default="{ row }">{{ amount(row.coin_amount, '币') }}</template></el-table-column>
           <el-table-column label="预览 / 冻结法币" min-width="185"><template #default="{ row }">{{ row.state === 'requested' ? amount(row.preview_fiat_amount, row.preview_fiat_currency) : amount(row.fiat_amount, row.fiat_currency) }}</template></el-table-column>
           <el-table-column label="批准时间" min-width="180"><template #default="{ row }">{{ row.approved_at ? time(row.approved_at) : '—' }}</template></el-table-column>
-          <el-table-column label="操作" min-width="260" fixed="right"><template #default="{ row }"><el-button link type="primary" @click.stop="openDetail(row)">详情</el-button><el-button v-for="name in (['approve','execute','complete','cancel','fail'] as CashRefundAction[])" v-show="canAction(row, name)" :key="name" link type="primary" @click.stop="openAction(row, name)">{{ actionLabels[name] }}</el-button></template></el-table-column>
+          <el-table-column label="操作" width="205" fixed="right"><template #default="{ row }"><el-button link type="primary" @click.stop="openDetail(row)">详情</el-button><el-button v-for="name in cashRefundActions" v-show="canAction(row, name)" :key="name" link type="primary" @click.stop="openAction(row, name)">{{ actionLabels[name] }}</el-button></template></el-table-column>
         </el-table>
         <div class="pager"><el-button :disabled="!cursorHistory.length" @click="previousPage">上一页</el-button><el-button :disabled="!nextCursor" @click="nextPage">下一页</el-button></div>
       </div>
@@ -172,7 +211,7 @@ onBeforeUnmount(() => { disposed.value = true; listEpoch++; detailEpoch++ })
       <template #footer><el-button @click="createOpen = false">取消</el-button><el-button type="primary" :loading="createBusy" @click="create">创建申请</el-button></template>
     </el-dialog>
 
-    <el-dialog v-model="actionOpen" :title="actionLabels[action]" width="560px" :close-on-click-modal="false">
+    <el-dialog v-model="actionOpen" :title="actionLabels[action]" width="min(560px, calc(100vw - 24px))" data-testid="cash-refund-action-dialog" :close-on-click-modal="false" :close-on-press-escape="!actionBusy" :show-close="!actionBusy">
       <template v-if="currentDetail">
         <el-descriptions :column="1" border>
           <el-descriptions-item label="业务号">{{ currentDetail.business_ref }}</el-descriptions-item>
@@ -186,20 +225,30 @@ onBeforeUnmount(() => { disposed.value = true; listEpoch++; detailEpoch++ })
             <el-form-item label="已完成转账凭证" required><el-input v-model="actionForm.transferProofRef" placeholder="受控凭证编号" /></el-form-item>
             <el-form-item label="实际转出法币（微单位）" required><el-input v-model="actionForm.paidFiatAmount" placeholder="必须与冻结金额完全一致" /></el-form-item>
           </template>
-          <el-form-item v-if="action === 'cancel' || action === 'fail'" :label="action === 'cancel' ? '取消原因' : '转账失败原因'" required><el-input v-model="actionForm.reason" type="textarea" :rows="3" maxlength="200" show-word-limit /></el-form-item>
+          <el-form-item v-if="action === 'close-ineligible'" label="关闭原因" required>
+            <el-input v-model="actionForm.reason" type="textarea" :rows="3" maxlength="200" aria-label="关闭原因" :disabled="actionBusy || closeNeedsRead" />
+            <p class="field-hint">原制单人已失去资格。本单尚未冻结资金，关闭后可由合格人员使用新业务号重新制单。</p>
+          </el-form-item>
+          <el-form-item v-else-if="action === 'cancel' || action === 'fail'" :label="action === 'cancel' ? '取消原因' : '转账失败原因'" required><el-input v-model="actionForm.reason" type="textarea" :rows="3" maxlength="200" show-word-limit /></el-form-item>
         </el-form>
       </template>
       <ErrorNotice v-if="actionError" :message="actionError" />
-      <template #footer><el-button @click="actionOpen = false">关闭</el-button><el-button type="primary" :loading="actionBusy" @click="submitAction">{{ actionLabels[action] }}</el-button></template>
+      <template #footer><el-button :disabled="actionBusy" @click="actionOpen = false">返回</el-button><el-button v-if="action === 'close-ineligible' && closeNeedsRead" :loading="actionBusy" @click="readCloseResult">读取原单</el-button><el-button v-else type="primary" :loading="actionBusy" :disabled="action === 'close-ineligible' && !actionForm.reason.trim()" @click="submitAction">{{ action === 'close-ineligible' ? '确认关闭' : actionLabels[action] }}</el-button></template>
     </el-dialog>
 
-    <el-drawer v-model="detailOpen" title="现金退款详情" size="560px">
+    <el-drawer v-model="detailOpen" title="现金退款详情" size="min(560px, 100vw)">
       <template v-if="currentDetail">
         <el-descriptions :column="1" border>
           <el-descriptions-item label="订单 ID">{{ currentDetail.id }}</el-descriptions-item>
           <el-descriptions-item label="业务号">{{ currentDetail.business_ref }}</el-descriptions-item>
           <el-descriptions-item label="来源 lot">{{ currentDetail.lot_id }}</el-descriptions-item>
           <el-descriptions-item label="状态">{{ stateText(currentDetail.state) }}</el-descriptions-item>
+          <el-descriptions-item label="原退款原因">{{ currentDetail.reason }}</el-descriptions-item>
+          <template v-if="currentDetail.ineligible_closed_at">
+            <el-descriptions-item label="关闭原因">{{ currentDetail.ineligible_close_reason }}</el-descriptions-item>
+            <el-descriptions-item label="关闭人">{{ currentDetail.ineligible_closed_by }}</el-descriptions-item>
+            <el-descriptions-item label="关闭时间">{{ time(currentDetail.ineligible_closed_at) }}</el-descriptions-item>
+          </template>
           <el-descriptions-item label="申请人">{{ currentDetail.requested_by }}</el-descriptions-item>
           <el-descriptions-item label="制单人">{{ currentDetail.maker }}</el-descriptions-item>
           <el-descriptions-item label="审批人">{{ currentDetail.approver || '—' }}</el-descriptions-item>
@@ -221,7 +270,7 @@ onBeforeUnmount(() => { disposed.value = true; listEpoch++; detailEpoch++ })
           <el-descriptions-item label="单人运营例外">{{ currentDetail.single_operator_exception ? '是（不是双人审批）' : '否' }}</el-descriptions-item>
           <el-descriptions-item label="创建时间">{{ time(currentDetail.created_at) }}</el-descriptions-item>
         </el-descriptions>
-        <div class="drawer-actions"><el-button v-for="name in (['approve','execute','complete','cancel','fail'] as CashRefundAction[])" v-show="canAction(currentDetail, name)" :key="name" type="primary" @click="openAction(currentDetail, name)">{{ actionLabels[name] }}</el-button></div>
+        <div class="drawer-actions"><el-button v-for="name in cashRefundActions" v-show="canAction(currentDetail, name)" :key="name" type="primary" @click="openAction(currentDetail, name)">{{ actionLabels[name] }}</el-button></div>
       </template>
     </el-drawer>
   </div>
