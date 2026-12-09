@@ -63,7 +63,7 @@ func TestWalletSourcesRolesActualCurrentMatrix(t *testing.T) {
 					if app && table == "funding_lot_balances" && (column == "refund_held_amount" || column == "retired_amount") {
 						wantUpdate = true
 					}
-					if app && table == "cash_refund_orders" && (column == "coin_amount" || column == "reason" || column == "state" || column == "approver" || column == "transfer_executor" || column == "fiat_currency" || column == "fiat_amount" || column == "buy_rate_version_id" || column == "refund_rate_version_id" || column == "single_operator" || column == "transfer_order_ref" || column == "transfer_proof_ref" || column == "paid_fiat_amount" || column == "hold_journal_id" || column == "retire_journal_id" || column == "release_journal_id" || column == "approved_at") {
+					if app && table == "cash_refund_orders" && (column == "coin_amount" || column == "reason" || column == "state" || column == "approver" || column == "transfer_executor" || column == "fiat_currency" || column == "fiat_amount" || column == "buy_rate_version_id" || column == "refund_rate_version_id" || column == "single_operator" || column == "transfer_order_ref" || column == "transfer_proof_ref" || column == "paid_fiat_amount" || column == "hold_journal_id" || column == "retire_journal_id" || column == "release_journal_id" || column == "approved_at" || column == "ineligible_close_audit_id") {
 						wantUpdate = true
 					}
 					if selectCol != wantSelect || insertCol != wantInsertCol || updateCol != wantUpdate || references {

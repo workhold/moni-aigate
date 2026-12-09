@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-09T07:07:33Z",
-  "review_reason": "补齐现金退款失去制单资格后的独立审批关闭，复核授权、原单和关联申请、资金事实、备份恢复及 029 浏览器路径",
-  "snapshot_sha256": "c8603991c9084155958b1df33b857a3b71f0b70419603666dd93b330ab3a3a50",
+  "reviewed_at": "2026-12-09T07:39:32Z",
+  "review_reason": "同步现行应用角色权限矩阵，验证只新增现金退款关闭审计外键的列更新权限",
+  "snapshot_sha256": "b069284f4ff4ae0302d2c2e8c919ddf9064415900ea7dbf100df710a3b7ec6ca",
   "architecture_sha256": "338e38527a77524e055d5c58fd8b8a62ae8248d1b62134baec03e5d842246a6c",
-  "history_sha256": "2f9dca3b3ae5eced7b0cc6ef90b9d975d4d38c740d9088e37549d7614a9355b3",
+  "history_sha256": "5257b00eb6acaec4ad40bb58b4cca2b21873170242a194751f41b3a99f9b2a4c",
   "files": [
     {
       "path": ".dockerignore",
@@ -5609,7 +5609,7 @@
     },
     {
       "path": "internal/operations/wallet_sources_roles_test.go",
-      "sha256": "62f309df08b7994df2a9f0c1312c8fff4a08b1a5293dbf96ddfa2b9602d77e94"
+      "sha256": "265846cf9090661d9ce941c9919078ce27ce349b33eb6df71bf3a4ba7206f9c0"
     },
     {
       "path": "internal/paymentproto/fuzz_test.go",

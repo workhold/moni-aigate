@@ -9596,3 +9596,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `web/tests/cash-refunds.test.mjs`
 
 </details>
+
+## 2026-12-09T07:39:32Z · b069284f4ff4
+
+同步现行应用角色权限矩阵，验证只新增现金退款关闭审计外键的列更新权限
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2720 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/operations/wallet_sources_roles_test.go`
+
+</details>
