@@ -626,6 +626,8 @@ MVP 不开放调价，因此批准时的当前币价就是该来源已记录的�
 
 ### 7.7 034.4 实施合同（2026-11-15）
 
+原制单人失去资格时，对尚未冻结的单据可使用[独立审批关闭](close-ineligible-cash-refund.md)。
+
 为实现上述状态机、直接 SQL 等价约束、未知提交和告警，补充以下确定性边界；不改变 §7 已冻结业务规则。
 
 1. **批准时刻与版本选点**。`requested → approved` 的数据库触发器写入 `approved_at=clock_timestamp()`，后续迁移不得修改。`refund_rate_version_id` 必须等于该币种在 `approved_at` 的最新生效版本，`buy_rate_version_id` 必须等于原 receipt 的买入版本；`single_operator` 必须等于 `approved_at` 时最新的运营设置快照。034.3 静态历史行以 hold journal 时间回填 `approved_at`，requested 或无 hold 的 cancelled 保持 NULL。告警也使用此不可回改的批准时刻，不使用进程时间或订单创建时间冒充停留时间。

@@ -235,6 +235,29 @@ func drill() error {
 		}
 		originalTerminations = append(originalTerminations, record)
 	}
+	formerMaker := uuid.NewString()
+	if err = execSQL(`INSERT INTO users(id,email,password_hash,platform_role) VALUES($1,$2,'fixture','finance_operator')`, formerMaker, formerMaker+"@drill.invalid"); err != nil {
+		return err
+	}
+	var cashLot string
+	if err = source.QueryRow(ctx, `SELECT id FROM funding_lots WHERE tenant_id=$1 AND source_id=$2 AND refund_class='cash_original'`, tenant, credit.ID).Scan(&cashLot); err != nil {
+		return err
+	}
+	cashRequest, err := s.CreateWalletRequest(ctx, billing.WalletRequestInput{TenantID: tenant, ActorID: user, Kind: "cash_refund", Note: "restore drill cash request", IdempotencyKey: "drill-cash-request", RequestHMAC: "drill-cash-request"})
+	if err != nil {
+		return err
+	}
+	cashOrder, err := s.CreateCashRefund(ctx, billing.CashRefundCreateInput{TenantID: tenant, ActorID: formerMaker, LotID: cashLot, RequestID: cashRequest.ID, BusinessRef: "restore-drill-cash-order", Reason: "original cash refund", IdempotencyKey: "drill-cash-create", RequestHMAC: "drill-cash-create"})
+	if err != nil {
+		return err
+	}
+	if err = execSQL(`UPDATE users SET platform_role='none' WHERE id=$1`, formerMaker); err != nil {
+		return err
+	}
+	closedCash, err := s.CloseIneligibleCashRefund(ctx, billing.CashRefundActionInput{TenantID: tenant, ActorID: approver, OrderID: cashOrder.ID, Reason: "maker no longer assigned", IdempotencyKey: "drill-cash-close", RequestHMAC: "drill-cash-close"})
+	if err != nil {
+		return fmt.Errorf("seed closed cash refund: %w", err)
+	}
 	held, err := reserve()
 	if err != nil {
 		return err
@@ -341,12 +364,12 @@ func drill() error {
 		return fmt.Errorf("restored quality evidence trigger functions must deny PUBLIC execution")
 	}
 	if err = target.QueryRow(ctx, `
-		SELECT count(*) = 7 AND bool_and(NOT p.prosecdef AND NOT pg_catalog.has_function_privilege('public', p.oid, 'EXECUTE'))
+		SELECT count(*) = 8 AND bool_and(NOT p.prosecdef AND NOT pg_catalog.has_function_privilege('public', p.oid, 'EXECUTE'))
 		FROM pg_catalog.pg_proc p
 		JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
 		WHERE n.nspname = 'public' AND ((p.pronargs = 0 AND p.proname IN (
 		  'finance_order_termination_insert_guard', 'finance_order_termination_complete',
-		  'funding_credit_guard', 'refund_order_guard', 'wallet_request_guard', 'funding_fact_guard'))
+		  'funding_credit_guard', 'refund_order_guard', 'wallet_request_guard', 'funding_fact_guard', 'cash_refund_ineligible_close_guard'))
 		  OR p.oid = pg_catalog.to_regprocedure('public.wallet_lock_finance_actors(text,text)'))
 	`).Scan(&triggerFunctionsPrivate); err != nil || !triggerFunctionsPrivate {
 		return fmt.Errorf("restored wallet order and role guards must be invoker-only and deny PUBLIC execution: %v", err)
@@ -367,6 +390,12 @@ func drill() error {
 	var linkedRequestClosed bool
 	if err = target.QueryRow(ctx, "SELECT state='closed' AND linked_order_id=$2 FROM wallet_requests WHERE id=$1", topup.ID, pendingCredit.ID).Scan(&linkedRequestClosed); err != nil || !linkedRequestClosed {
 		return fmt.Errorf("restored topup did not preserve its terminal credit link: %v", err)
+	}
+	if restoredCash, err := billing.New(target).CashRefund(ctx, tenant, cashOrder.ID); err != nil || !reflect.DeepEqual(restoredCash, closedCash) {
+		return fmt.Errorf("restored cash refund closure differs: %v", err)
+	}
+	if err = target.QueryRow(ctx, "SELECT state='closed' AND linked_order_id=$2 FROM wallet_requests WHERE id=$1", cashRequest.ID, cashOrder.ID).Scan(&linkedRequestClosed); err != nil || !linkedRequestClosed {
+		return fmt.Errorf("restored cash request did not preserve its closed order link: %v", err)
 	}
 	var recoveryAuditCount int64
 	if err = target.QueryRow(ctx, `SELECT count(*) FROM audit_events WHERE actor='offline-restore' AND action='recovery.latched'`).Scan(&recoveryAuditCount); err != nil {
@@ -507,6 +536,7 @@ func drill() error {
 	report["actual_main_process_recovery_http"] = mainStatuses
 	report["main_process_graceful_shutdown"] = graceful
 	report["wallet_order_termination_receipts_restored"] = true
+	report["cash_refund_ineligible_closure_restored"] = true
 	b, _ := json.MarshalIndent(report, "", "  ")
 	if err = os.WriteFile("docs/verification/backup-restore-local.json", append(b, '\n'), 0644); err != nil {
 		return err

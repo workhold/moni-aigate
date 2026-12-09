@@ -756,6 +756,63 @@ class Browser:
                 raise RuntimeError(f"pending order {action} did not round-trip its terminal receipt")
         return {"name": f"待审批核款和消费退款均通过界面完成{label}，回读终态、操作人及原因"}
 
+    def prepare_ineligible_cash_refunds(self, tenant: str) -> dict:
+        fixture = uuid.uuid4().hex[:12]
+        email = f"qa-cash-maker-{fixture}@example.com"
+        passphrase = uuid.uuid4().hex
+        maker = self.api("/api/platform/users", "POST", {
+            "email": email, "password": passphrase, "platform_role": "finance_operator",
+        })["data"]["id"]
+        sources = self.api(f"/api/platform/wallet-sources?tenant_id={tenant}")["data"]
+        lots = [row["lot_id"] for row in sources if row["refund_class"] == "cash_original" and int(row["available_amount"]) > 0]
+        if len(lots) < len(VIEWPORTS):
+            raise RuntimeError("cash refund acceptance requires two funded sources")
+        rows = {}
+        account = Browser(self.base_url, self.output)
+        try:
+            account.last_login = self.last_login
+            account.login(email, passphrase)
+            account.reauth(passphrase)
+            for index, (viewport, _, _) in enumerate(VIEWPORTS):
+                rows[viewport] = account.api("/api/platform/cash-refunds", "POST", {
+                    "tenant_id": tenant, "lot_id": lots[index], "business_ref": f"qa-cash-{fixture}-{viewport}",
+                    "reason": "isolated original cash refund", "request_id": "",
+                }, uuid.uuid4().hex)["data"]
+        finally:
+            self.last_login = max(self.last_login, account.last_login)
+            account.close()
+        self.api(f"/api/platform/users/{maker}/role", "PATCH", {
+            "expected_platform_role": "finance_operator", "platform_role": "none",
+        })
+        return rows
+
+    def close_ineligible_cash_refund(self, order: dict) -> dict:
+        self.navigate("/platform/cash-refunds", "现金退款")
+        self.click_row_action(order["business_ref"], "关闭待审批单")
+        dialog = '[data-testid="cash-refund-action-dialog"]'
+        visible = f"!!document.querySelector({json.dumps(dialog)})?.getClientRects().length"
+        self.wait(visible)
+        reason = "isolated maker removed from the finance role"
+        self.fill(dialog + ' textarea[aria-label="关闭原因"]', reason)
+        self.click_text("确认关闭", dialog + " button")
+        self.wait(f"!({visible})")
+        self.click_row_action(order["business_ref"], "详情")
+        self.wait(f"[...document.querySelectorAll('.el-drawer')].some(x=>x.getClientRects().length&&x.innerText.includes({json.dumps(reason)}))")
+        receipt = self.api(f"/api/platform/cash-refunds/{order['id']}")["data"]
+        actor = self.api("/api/me")["data"]["user"]["id"]
+        if (receipt["state"], receipt["reason"], receipt["ineligible_close_reason"], receipt["ineligible_closed_by"]) != ("cancelled", order["reason"], reason, actor) or not receipt["ineligible_closed_at"] or receipt.get("hold_journal_id") or receipt.get("release_journal_id"):
+            raise RuntimeError("cash refund close did not preserve the original unfrozen order and its receipt")
+        return {"name": "独立审批人关闭原制单人失去资格的待审批现金退款，读回关闭原因、操作人和无冻结事实"}
+
+    def reissue_cash_refund(self, order: dict) -> dict:
+        replacement = self.api("/api/platform/cash-refunds", "POST", {
+            "tenant_id": order["tenant_id"], "lot_id": order["lot_id"], "business_ref": order["business_ref"] + "-replacement",
+            "reason": "isolated replacement cash refund", "request_id": "",
+        }, uuid.uuid4().hex)["data"]
+        if replacement["state"] != "requested" or replacement["lot_id"] != order["lot_id"] or replacement["id"] == order["id"] or replacement["maker"] == order["maker"]:
+            raise RuntimeError("eligible replacement maker could not reissue on the original source")
+        return {"name": "合格制单人使用新业务号对同一付费来源重新制单"}
+
     def check_platform_account_role(self, width: int, height: int) -> dict:
         fixture = uuid.uuid4().hex[:12]
         email = f"qa-platform-role-{fixture}@example.com"
@@ -1445,6 +1502,20 @@ def run(args: argparse.Namespace) -> int:
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
                 evidence.record(browser, "P1-OP-01", viewport, width, [alert_result, check_page(browser, "/platform/alerts", "共同确认"), check_page(browser, "/platform/audit", "操作审计")], args.final)
+            cash_refunds_to_close = browser.prepare_ineligible_cash_refunds(account_payload["tenant"]["id"])
+            browser.logout()
+            browser.login(approver["email"], approver["password"])
+            browser.reauth(approver["password"])
+            for viewport, width, height in VIEWPORTS:
+                browser.viewport(width, height)
+                evidence.record(browser, "P1-FN-02", viewport, width, [browser.close_ineligible_cash_refund(cash_refunds_to_close[viewport])], args.final)
+            browser.navigate("/")
+            browser.logout()
+            browser.login(operator["email"], operator["password"])
+            browser.reauth(operator["password"])
+            for viewport, width, height in VIEWPORTS:
+                browser.viewport(width, height)
+                evidence.record(browser, "P1-FN-02", viewport, width, [browser.reissue_cash_refund(cash_refunds_to_close[viewport]), check_page(browser, "/platform/cash-refunds", "现金退款")], args.final)
             browser.logout()
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)

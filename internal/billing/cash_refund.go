@@ -40,6 +40,10 @@ type CashRefundOrder struct {
 	PreviewCoinAmount       *Money     `json:"preview_coin_amount,omitempty"`
 	PreviewFiatAmount       *FiatMoney `json:"preview_fiat_amount,omitempty"`
 	PreviewFiatCurrency     string     `json:"preview_fiat_currency,omitempty"`
+	MakerEligible           *bool      `json:"maker_eligible,omitempty"`
+	IneligibleClosedBy      string     `json:"ineligible_closed_by,omitempty"`
+	IneligibleCloseReason   string     `json:"ineligible_close_reason,omitempty"`
+	IneligibleClosedAt      *time.Time `json:"ineligible_closed_at,omitempty"`
 }
 
 type CashRefundCreateInput struct {
@@ -98,25 +102,38 @@ func calculateCashRefundFiat(k, f, c int64, buy, current cashRefundRate) (FiatMo
 	return FiatMoney(amount.Int64()), nil
 }
 
-const cashRefundOrderColumns = `id,tenant_id,lot_id,business_ref,coin_amount,reason,state,requested_by,maker,coalesce(approver,''),coalesce(transfer_executor,''),coalesce(fiat_currency,''),fiat_amount,coalesce(buy_rate_version_id,''),coalesce(refund_rate_version_id,''),single_operator,coalesce(transfer_order_ref,''),coalesce(transfer_proof_ref,''),paid_fiat_amount,coalesce(hold_journal_id,''),coalesce(retire_journal_id,''),coalesce(release_journal_id,''),approved_at,created_at,coalesce((SELECT wr.id FROM wallet_requests wr WHERE wr.linked_order_id=cash_refund_orders.id AND wr.kind='cash_refund'),'')`
+const cashRefundOrderSelect = `o.id,o.tenant_id,o.lot_id,o.business_ref,o.coin_amount,o.reason,o.state,o.requested_by,o.maker,coalesce(o.approver,''),coalesce(o.transfer_executor,''),coalesce(o.fiat_currency,''),o.fiat_amount,coalesce(o.buy_rate_version_id,''),coalesce(o.refund_rate_version_id,''),o.single_operator,coalesce(o.transfer_order_ref,''),coalesce(o.transfer_proof_ref,''),o.paid_fiat_amount,coalesce(o.hold_journal_id,''),coalesce(o.retire_journal_id,''),coalesce(o.release_journal_id,''),o.approved_at,o.created_at,coalesce((SELECT wr.id FROM wallet_requests wr WHERE wr.linked_order_id=o.id AND wr.kind='cash_refund'),''),
+ CASE WHEN o.state='requested' THEN wallet_cash_refund_actor_valid(o.maker,'finance_operator',wallet_single_operator()) END,
+ coalesce(a.actor,''),coalesce(a.sanitized_diff->>'reason',''),a.created_at
+ FROM cash_refund_orders o LEFT JOIN audit_events a ON a.id=o.ineligible_close_audit_id`
 
 func scanCashRefundOrder(row pgx.Row) (CashRefundOrder, error) {
 	var o CashRefundOrder
-	err := row.Scan(&o.ID, &o.TenantID, &o.LotID, &o.BusinessRef, &o.CoinAmount, &o.Reason, &o.State, &o.RequestedBy, &o.Maker, &o.Approver, &o.TransferExecutor, &o.FiatCurrency, &o.FiatAmount, &o.BuyRateVersionID, &o.RefundRateVersionID, &o.SingleOperator, &o.TransferOrderRef, &o.TransferProofRef, &o.PaidFiatAmount, &o.HoldJournalID, &o.RetireJournalID, &o.ReleaseJournalID, &o.ApprovedAt, &o.CreatedAt, &o.RequestID)
+	err := row.Scan(&o.ID, &o.TenantID, &o.LotID, &o.BusinessRef, &o.CoinAmount, &o.Reason, &o.State, &o.RequestedBy, &o.Maker, &o.Approver, &o.TransferExecutor, &o.FiatCurrency, &o.FiatAmount, &o.BuyRateVersionID, &o.RefundRateVersionID, &o.SingleOperator, &o.TransferOrderRef, &o.TransferProofRef, &o.PaidFiatAmount, &o.HoldJournalID, &o.RetireJournalID, &o.ReleaseJournalID, &o.ApprovedAt, &o.CreatedAt, &o.RequestID,
+		&o.MakerEligible, &o.IneligibleClosedBy, &o.IneligibleCloseReason, &o.IneligibleClosedAt)
 	o.SingleOperatorException = o.SingleOperator && o.Approver == o.Maker && o.RequestedBy == o.Approver
+	o.CreatedAt = o.CreatedAt.UTC()
+	if o.ApprovedAt != nil {
+		utc := o.ApprovedAt.UTC()
+		o.ApprovedAt = &utc
+	}
+	if o.IneligibleClosedAt != nil {
+		utc := o.IneligibleClosedAt.UTC()
+		o.IneligibleClosedAt = &utc
+	}
 	return o, err
 }
 
 func cashRefundOrderRow(ctx context.Context, tx pgx.Tx, tenant, id string, lock bool) (CashRefundOrder, error) {
-	query := `SELECT ` + cashRefundOrderColumns + ` FROM cash_refund_orders WHERE tenant_id=$1 AND id=$2`
+	query := `SELECT ` + cashRefundOrderSelect + ` WHERE o.tenant_id=$1 AND o.id=$2`
 	if lock {
-		query += ` FOR UPDATE`
+		query += ` FOR UPDATE OF o`
 	}
 	return scanCashRefundOrder(tx.QueryRow(ctx, query, tenant, id))
 }
 
 func cashRefundBusinessRow(ctx context.Context, tx pgx.Tx, businessRef string) (CashRefundOrder, error) {
-	return scanCashRefundOrder(tx.QueryRow(ctx, `SELECT `+cashRefundOrderColumns+` FROM cash_refund_orders WHERE business_ref=$1`, businessRef))
+	return scanCashRefundOrder(tx.QueryRow(ctx, `SELECT `+cashRefundOrderSelect+` WHERE o.business_ref=$1`, businessRef))
 }
 
 func cashRefundSourceTx(ctx context.Context, tx pgx.Tx, tenant, lot string, lock bool) (cashRefundSource, error) {

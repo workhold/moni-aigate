@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-08T06:24:56Z",
-  "review_reason": "新增管理台平台账号角色变更、最后管理员保护、会话撤销和审计，复核资金权限的写入检查、历史核对、恢复权限及 029 浏览器用例",
-  "snapshot_sha256": "2cc21f04a1f3f389d7c366d970db01698334d0a5c15192ca5ca7092df4872d72",
-  "architecture_sha256": "fd2340209252f024635abcc334441e0ea7e6411d071bd1b8bab5461f14b74ad1",
-  "history_sha256": "084620fecf5275c6bb4f1e04a3e55eaf99cf2e50397b57f980de9a33762a1817",
+  "reviewed_at": "2026-12-09T07:07:33Z",
+  "review_reason": "补齐现金退款失去制单资格后的独立审批关闭，复核授权、原单和关联申请、资金事实、备份恢复及 029 浏览器路径",
+  "snapshot_sha256": "c8603991c9084155958b1df33b857a3b71f0b70419603666dd93b330ab3a3a50",
+  "architecture_sha256": "338e38527a77524e055d5c58fd8b8a62ae8248d1b62134baec03e5d842246a6c",
+  "history_sha256": "2f9dca3b3ae5eced7b0cc6ef90b9d975d4d38c740d9088e37549d7614a9355b3",
   "files": [
     {
       "path": ".dockerignore",
@@ -193,7 +193,7 @@
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "b77091b6bda03fb444e9491dbf7b685c9dfec785174a5b008b232db402cd80b6"
+      "sha256": "f44c9daa8e6696757e9a967517ac147505a79636a82c2349c2e536ac84163ce1"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -309,7 +309,7 @@
     },
     {
       "path": "docs/verification/034-4-cash-refunds.md",
-      "sha256": "a70860e51ccd9b4308ae6b52a122348475601870c4ddcf31e090df491ff33a76"
+      "sha256": "57a5268549bda25f139a3670a92b058ae378453ca9fe5064366d9b32539f6938"
     },
     {
       "path": "docs/verification/034-5-reporting-wallet-composition.md",
@@ -3101,11 +3101,15 @@
     },
     {
       "path": "internal/billing/cash_refund.go",
-      "sha256": "e14f8d072cc57974736dcd053435d974e8a1eede20104509c9abab4695f24ba3"
+      "sha256": "ec5c11aa96bc0342ab9bc9a81444a38a650730b8f050e74f79524a1ed6e4c7b1"
     },
     {
       "path": "internal/billing/cash_refund_actions.go",
       "sha256": "f8e42c63772b0c9723c389b4c2c927160b814d5a1bc7a903ef0cf060bf94a8ce"
+    },
+    {
+      "path": "internal/billing/cash_refund_close.go",
+      "sha256": "8ef3e0f024065e96d18258b0054744f54bca7f6e0e44182ae6d48bf8baa336fc"
     },
     {
       "path": "internal/billing/cash_refund_commit_unknown_integration_test.go",
@@ -5488,6 +5492,10 @@
       "sha256": "83c7843ca75fceb29836e30a464c53bb68d219077cc5bde2880a44b1cb4701b9"
     },
     {
+      "path": "internal/operations/cash_refund_close_integration_test.go",
+      "sha256": "bbbfa634ea07f30a9705d74c31a59c8fe5ef2da71d6a03998e155700ca808a8b"
+    },
+    {
       "path": "internal/operations/channel_operations_integration_test.go",
       "sha256": "a0c0a39c5e4c150aca47e9f0a50eb1d55e224fec632eb39ef0ca0c1beb587e87"
     },
@@ -5565,7 +5573,7 @@
     },
     {
       "path": "internal/operations/payment_roles.go",
-      "sha256": "51700139ae514cedadf66481a4f69bc785becf50ef41b81203cac497d4a73653"
+      "sha256": "be7512da9c6b9d7c1fe600f93532b8374479aff765786186559c442ee7cfd2d0"
     },
     {
       "path": "internal/operations/payment_roles_functions.go",
@@ -7404,8 +7412,12 @@
       "sha256": "d7878c344f3e6cb1a74600e4a2dcf627f2509b76348bbccc7566787a907346e2"
     },
     {
+      "path": "internal/server/cash_refund_close_integration_test.go",
+      "sha256": "9a6a21c6426df9732215733e575cca247d330379762433f3275cfff3eb093439"
+    },
+    {
       "path": "internal/server/cash_refund_handlers.go",
-      "sha256": "761af9cc2d9a6232f9eab670170071ab55f659fc6a5986ed96f51f5d54962628"
+      "sha256": "dcf2c84d8b8838a25289edc4d63812cc381195930a939205791731b250fe38b9"
     },
     {
       "path": "internal/server/cash_refund_integration_test.go",
@@ -7893,7 +7905,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "10cf32ee16e0ced0d8778372b5dff595faf4de6066e3a14b0271148d6ed415bc"
+      "sha256": "76b540c160b9e80aaeb2785dccd8770d9b14f38f9a87ecc978b4053cfa475544"
     },
     {
       "path": "internal/server/static.go",
@@ -8276,6 +8288,10 @@
       "sha256": "19bec2f4e13de93d21a723da1cb8d8b4c246dce42fdf2f723db782a8f1d9b4ce"
     },
     {
+      "path": "migrations/current_022_close_ineligible_cash_refund.sql",
+      "sha256": "7457074a004192df607f969e045ec0c827ab4a7bcd96caa27efc2818c00bc8ee"
+    },
+    {
       "path": "migrations/current_mvp.sql",
       "sha256": "c3aba37f5fa194bf6f66018e25d1124fe3fd2ab886969d4349d440e85d35381e"
     },
@@ -8417,7 +8433,7 @@
     },
     {
       "path": "scripts/backup-restore-drill.go",
-      "sha256": "9891f1a13c8ea7ea6348fadf13c100e33a443f81c6534f9f258ec40bff66e5e9"
+      "sha256": "c40abcbd8151cb53d60f603f9ceefbc5647eb21aca0525f7f28df6fa564919c8"
     },
     {
       "path": "scripts/backup.sh",
@@ -8749,7 +8765,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "2dfcdc6271a401ed9de3592ef9d785774bad8b6ece702decb50a1557f5a49f9f"
+      "sha256": "8d875900b228d4f6fbd14f6bc61bb3454d01c788b4cc4446a6b531b616861cc9"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -8829,7 +8845,7 @@
     },
     {
       "path": "scripts/restore.sh",
-      "sha256": "a89fd5f3746d2edd506b967e63ff09d3400b9c655cd10252b4df16a05015ff58"
+      "sha256": "b6a266daf156fec4ff4605969993e73b8e3b5b3166a6633bed5c5c2657621f64"
     },
     {
       "path": "scripts/verification/payment-refund-v2-golden.py",
@@ -9956,12 +9972,16 @@
       "sha256": "7ccf834e3d9e38a0427dc5c7e6f939d51e4e4bff026799ac024e83cdb14273be"
     },
     {
+      "path": "specs/034-virtual-coin/close-ineligible-cash-refund.md",
+      "sha256": "793f7d8b84c4f33fe6133a938869b102bcc312a920502ff084d60ce2d008b33c"
+    },
+    {
       "path": "specs/034-virtual-coin/implementation-freeze.md",
       "sha256": "190a74753d613840594293661192ce685411e5d0a56fd1208c1886be37df79f2"
     },
     {
       "path": "specs/034-virtual-coin/spec.md",
-      "sha256": "ef05f16e43f3b409f6d5cabfd7d37c618741b412f2942b708558b13f16107174"
+      "sha256": "c076ea704f49eab825574a9edd9fdf7b95d28146a6ac12aa073d4f2a3c356f4e"
     },
     {
       "path": "specs/035-external-upstream-integration/spec.md",
@@ -10125,7 +10145,7 @@
     },
     {
       "path": "web/src/cash-refunds.ts",
-      "sha256": "3b48a8790dbdc39523e7b8d72a65f3f04fef8617e74b02d25f74a5bebbba7714"
+      "sha256": "d171dc1cefad88946abc8eaba1e8d35007b1801f92f0a27346194c06f5f8038e"
     },
     {
       "path": "web/src/channel-defaults.json",
@@ -10517,7 +10537,7 @@
     },
     {
       "path": "web/src/views/CashRefundsView.vue",
-      "sha256": "3c17c2fecc853200f36e907306ce483af688cdd764f84c6d2c557c2e30082e5b"
+      "sha256": "59ec7c88d32fa9f278c840d00c0c54c3ae532d152ce5a5691aa962ca99205cea"
     },
     {
       "path": "web/src/views/IdentityCompleteView.vue",
@@ -10633,7 +10653,7 @@
     },
     {
       "path": "web/tests/cash-refunds.test.mjs",
-      "sha256": "ffd39fdd61bbf1defa4e5e86ffec5ce25d7e6b874a8bc80b89800cdc79afb6cc"
+      "sha256": "311ac588183da11f7b396fd5534c20af742707f60f46c4855acdb8753e3cbd17"
     },
     {
       "path": "web/tests/channel-operations.test.mjs",

@@ -56,6 +56,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `POST /api/platform/credits`、`POST .../{id}/approve` | 财务制单/审批 | 记录已核款充值，审批入账；不同账号 |
 | `POST /api/platform/refunds`、`POST .../{id}/approve` | 财务制单/审批 | 退回平台钱包，绑定原结算及原因 |
 | `POST /api/platform/{credits,refunds}/{id}/{reject,withdraw}`、`GET .../{id}/termination` | 独立财务审批人拒绝，原制单人撤销，原操作者读回执 | 必填原因及 `Idempotency-Key`，同事务写终态回执及审计，关闭关联充值申请 |
+| `POST /api/platform/cash-refunds/{id}/close-ineligible` | 独立财务审批人 | 原制单人当前不合格且待审批单无冻结时，提交原因关闭原单及关联客户申请，保留完整审计 |
 | `POST /api/platform/reconciliations/{id}/resolve` | 财务操作员/审批员 | 申请有证据结算，或审批员直接释放；理由必填、完整审计 |
 | `POST /api/platform/reconciliations/{id}/approve` | 不同财务审批账号 | 核对新增客户收费的证据并审批，仍受R与deadline约束 |
 | `GET /health/live`、`GET /health/ready` | 探针 | live 与数据库/初始化 ready 分开 |
