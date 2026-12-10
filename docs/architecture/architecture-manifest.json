@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-10T08:32:49Z",
-  "review_reason": "041-P2 查单与收费核对双向导航。复核同租户原单与预占的只读关联、跨来源定位、现行平台和财务权限、终态历史以及 029 浏览器验收。未引入新资金写路径或表结构。",
-  "snapshot_sha256": "067afb3110a7e6018eeb9c4bfcd78ec88f08307b859659f4387a36c89731aae4",
+  "reviewed_at": "2026-12-10T08:41:09Z",
+  "review_reason": "修正收费核对 029 浏览器用例在 Python 3.9 下比较不定长小数微秒的兼容性。精确核对资金截止时刻，产品与数据库结构不变。",
+  "snapshot_sha256": "caa14b783233dac8277d8788abd94cff204ef704cf1094811935942f9433ae33",
   "architecture_sha256": "1c803d01acedcae52b8eb68c7260bce30c765d2deb9039dfecdeac9c980061b4",
-  "history_sha256": "7aaf8308f85e08e25bd52ddbe0584ed27cba3f83df42d83ee698b9b240638e90",
+  "history_sha256": "f0c6137cc58e79f999b9d3d7cc3b71bf85cacf9bb344953520a9aa0dd906ab06",
   "files": [
     {
       "path": ".dockerignore",
@@ -8789,11 +8789,11 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "e48002a7231cbd4760d96dc5766010c7377ad42843651167f9a14ba1d1e061dd"
+      "sha256": "64a9ab6dcdad7dd5b60c8622288a14e785ffcc3ebb35c6d66c0eea025c5ad91b"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
-      "sha256": "bc936409d342ff68f19218d545c614b65bc443dc0635d416ebe1fd7c50aa6d14"
+      "sha256": "e7edbbb16dbecd29581046657c7ca532b5c8c0c81f0869accfc43b67eb1a7e0e"
     },
     {
       "path": "scripts/phase1_mock_acceptance_test.py",

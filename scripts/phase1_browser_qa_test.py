@@ -15,6 +15,12 @@ SPEC.loader.exec_module(MODULE)
 
 
 class BrowserProtocolTest(unittest.TestCase):
+    def test_reconciliation_deadline_compares_exact_fractional_instants(self):
+        parse = MODULE.parse_reconciliation_deadline
+        self.assertEqual(parse("2026-12-11T08:39:33.99214Z"), parse("2026-12-11T16:39:33.992140+08:00"))
+        self.assertNotEqual(parse("2026-12-11T08:39:33.99214Z"), parse("2026-12-11T08:39:33.992141Z"))
+        self.assertEqual(parse("2026-12-11T08:39:33Z"), parse("2026-12-11T08:39:33.000Z"))
+
     def test_totp_matches_rfc6238_sha1_vector(self):
         with mock.patch.object(MODULE.time, "time", return_value=59):
             secret = base64.b32encode(b"12345678901234567890").decode()

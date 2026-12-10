@@ -51,6 +51,13 @@ def wire_now() -> str:
     return dt.datetime.now(dt.timezone.utc).replace(microsecond=123000).isoformat().replace("+00:00", "Z")
 
 
+def parse_reconciliation_deadline(value: str) -> dt.datetime:
+    # Go and PostgreSQL omit trailing fractional zeros. Python 3.9's
+    # fromisoformat accepts only three or six fractional digits.
+    fraction = ".%f" if "." in value else ""
+    return dt.datetime.strptime(value, f"%Y-%m-%dT%H:%M:%S{fraction}%z")
+
+
 def k3_psql(sql: str) -> None:
     schema = os.environ.get("PHASE1_DATABASE_SCHEMA", "")
     dsn = os.environ.get("TEST_DATABASE_URL", "")
@@ -681,7 +688,7 @@ class Browser:
         case = original["reconciliation"]
         if not case or case["state"] != "open" or not original["reservation"]:
             raise RuntimeError("failed lookup did not link the original open case and reservation deadline")
-        deadlines = [dt.datetime.fromisoformat(value.replace("Z", "+00:00")) for value in (case["deadline"], original["reservation"]["deadline"])]
+        deadlines = [parse_reconciliation_deadline(value) for value in (case["deadline"], original["reservation"]["deadline"])]
         if deadlines[0] != deadlines[1]:
             raise RuntimeError("reconciliation did not use the original reservation deadline")
         case_id = case["id"]
