@@ -36,6 +36,7 @@ REQUEST_LOOKUP_RESULT = '[data-testid="platform-request-lookup-result"]'
 REQUEST_RECONCILIATION_LINK = REQUEST_LOOKUP_RESULT + ' a[href^="/platform/reconciliations?"]'
 EXACT_RECONCILIATION = '[data-testid="exact-reconciliation"]'
 RECONCILIATION_ACTIONS = EXACT_RECONCILIATION + ' .reconciliation-actions'
+GATEWAY_PROBE_HISTORY = '[data-testid="gateway-probe-history-dialog"]'
 
 # 041-P1: the direct-only, test-only K3-Dynamic product is seeded as a database
 # fixture (management writes for offers are intentionally not exposed yet) and
@@ -58,11 +59,11 @@ def parse_reconciliation_deadline(value: str) -> dt.datetime:
     return dt.datetime.strptime(value, f"%Y-%m-%dT%H:%M:%S{fraction}%z")
 
 
-def k3_psql(sql: str) -> None:
+def phase1_fixture_psql(sql: str) -> None:
     schema = os.environ.get("PHASE1_DATABASE_SCHEMA", "")
     dsn = os.environ.get("TEST_DATABASE_URL", "")
     if dsn != "postgres://moni_test@127.0.0.1:55439/moni_test?sslmode=disable":
-        raise RuntimeError("browser k3 fixture requires the dedicated 55439 database")
+        raise RuntimeError("browser fixture requires the dedicated 55439 database")
     if schema and not re.fullmatch(r"phase1qa_[0-9]+_[0-9]+", schema):
         raise RuntimeError("invalid isolated browser schema")
     prefix = f'SET search_path TO "{schema}";\n' if schema else ""
@@ -117,11 +118,13 @@ INSERT INTO service_offer_states(offer_version_id,state,revision,updated_by) VAL
 """
 
 
-def k3_psql_value(sql: str) -> str:
+def phase1_fixture_psql_value(sql: str) -> str:
     schema = os.environ.get("PHASE1_DATABASE_SCHEMA", "")
     dsn = os.environ.get("TEST_DATABASE_URL", "")
     if dsn != "postgres://moni_test@127.0.0.1:55439/moni_test?sslmode=disable":
-        raise RuntimeError("browser k3 fixture requires the dedicated 55439 database")
+        raise RuntimeError("browser fixture requires the dedicated 55439 database")
+    if schema and not re.fullmatch(r"phase1qa_[0-9]+_[0-9]+", schema):
+        raise RuntimeError("invalid isolated browser schema")
     prefix = f'SET search_path TO "{schema}";\n' if schema else ""
     result = subprocess.run(["psql", dsn, "-XqAt", "-v", "ON_ERROR_STOP=1", "-c", prefix + sql], text=True, check=True, capture_output=True)
     return result.stdout.strip()
@@ -134,7 +137,7 @@ def seed_k3_dynamic(browser: "Browser", tenant_id: str, group_id: str) -> dict:
     for row in browser.api("/api/platform/models")["data"]:
         if row.get("public_name") == K3_MODEL_NAME:
             model_id = str(row["id"])
-            k3_psql(f"INSERT INTO tenant_model_grants(tenant_id,model_id) VALUES('{tenant_id}','{model_id}') ON CONFLICT DO NOTHING;")
+            phase1_fixture_psql(f"INSERT INTO tenant_model_grants(tenant_id,model_id) VALUES('{tenant_id}','{model_id}') ON CONFLICT DO NOTHING;")
             return {"model_id": model_id, "offer_revision": int(row["active_revision"]), "primary": K3_PRIMARY_MODEL, "resumed": True}
     # The cheaper disclosed primary must bind the healthy mock candidate (b);
     # candidate a answers reject_429 by default and only the unused alternative
@@ -176,8 +179,46 @@ def seed_k3_dynamic(browser: "Browser", tenant_id: str, group_id: str) -> dict:
         raise RuntimeError("k3-dynamic public visibility did not take effect")
     binding_ids = [str(uuid.uuid4()), str(uuid.uuid4())]
     ids = {name: str(uuid.uuid4()) for name in ("fx", "task", "quality", "execution", "economics", "disclosure", "transparency", "evidence_a", "evidence_b", "route2", "offer")}
-    k3_psql(k3_disclosure_sql(ids, model_id, tenant_id, price_id, binding_ids))
+    phase1_fixture_psql(k3_disclosure_sql(ids, model_id, tenant_id, price_id, binding_ids))
     return {"model_id": model_id, "offer_revision": 2, "primary": K3_PRIMARY_MODEL}
+
+
+def seed_gateway_probe_history(browser: "Browser", mock_config: pathlib.Path) -> dict:
+    channel_name = "qa-gateway-trial-history-" + uuid.uuid4().hex[:10]
+    secret = json.loads(mock_config.read_text())["candidates"]["b"]["secret"]
+    created = browser.api("/api/platform/channels", "POST", {
+        "name": channel_name, "base_url": "http://phase1-mock-upstream:8090/c/b/v1",
+        "channel_kind": "openai_compatible_gateway", "secret": secret, "allowed_cidrs": ["172.16.0.0/12"],
+    })["data"]
+    channel = str(uuid.UUID(created["id"]))
+    old_version = str(uuid.UUID(created["channel_version_id"]))
+    updated = browser.api(f"/api/platform/channels/{channel}", "PATCH", {"data_region": "global"})["data"]
+    current_version = str(uuid.UUID(updated["channel_version_id"]))
+    if current_version == old_version:
+        raise RuntimeError("trial history fixture did not create a second channel version")
+    actor = str(uuid.UUID(browser.api("/api/me")["data"]["user"]["id"]))
+    old_discovery, current_discovery, passed, failed, pending = (str(uuid.uuid4()) for _ in range(5))
+    # The isolated generation mock does not serve model directory GETs. Seed
+    # completed discovery facts against real saved versions and credentials.
+    phase1_fixture_psql(f"""BEGIN;
+WITH targets(id,version_id) AS (VALUES ('{old_discovery}','{old_version}'), ('{current_discovery}','{current_version}'))
+INSERT INTO channel_model_discoveries(id,actor,channel_id,channel_version_id,credential_id,format,bindings)
+ SELECT t.id,'{actor}',v.channel_id,v.channel_version_id,v.credential_id,'openai','[]'::jsonb
+ FROM targets t JOIN channel_version_credentials v ON v.channel_version_id=t.version_id
+ WHERE v.channel_id='{channel}' AND v.position=1;
+INSERT INTO channel_model_discovery_results(discovery_id,status,model_ids,pages) VALUES
+ ('{old_discovery}','completed','["glm-4.7-air"]',1),
+ ('{current_discovery}','completed','["chat","deepseek-chat"]',1);
+INSERT INTO gateway_onboarding_probes(id,actor,discovery_id,upstream_model,output_limit_field) VALUES
+ ('{passed}','{actor}','{old_discovery}','glm-4.7-air','max_tokens'),
+ ('{failed}','{actor}','{current_discovery}','deepseek-chat','max_tokens'),
+ ('{pending}','{actor}','{current_discovery}','chat','max_tokens');
+INSERT INTO gateway_onboarding_probe_results(probe_id,protocol_success,usage_status,consumption,error_code,latency_ms) VALUES
+ ('{passed}',true,'confirmed_final','confirmed','',24),
+ ('{failed}',true,'missing','unknown','gateway_onboarding_usage_unconfirmed',18);
+COMMIT;""")
+    return {"channel": channel, "name": channel_name, "current": current_version, "old": old_version,
+            "passed": passed, "failed": failed, "pending": pending}
 
 
 class CDP:
@@ -193,6 +234,7 @@ class CDP:
         if not response.startswith(b"HTTP/1.1 101"):
             raise RuntimeError("Chrome DevTools WebSocket upgrade failed")
         self.next_id = 0
+        self.network_requests: list[tuple[str, str]] | None = None
 
     def _read_until(self, suffix: bytes) -> bytes:
         data = b""
@@ -261,6 +303,9 @@ class CDP:
                 continue
             message = json.loads(payload)
             if message.get("id") != request_id:
+                if self.network_requests is not None and message.get("method") == "Network.requestWillBeSent":
+                    request = message["params"]["request"]
+                    self.network_requests.append((request["method"], request["url"]))
                 continue
             if "error" in message:
                 raise RuntimeError(f"CDP {method} failed with code {message['error'].get('code')}")
@@ -547,7 +592,7 @@ class Browser:
         if not echo or echo.get("status") != 200 or echo.get("model") != "k3-dynamic" or echo.get("finish") != "stop" or not re.fullmatch(r"[0-9a-f-]{36}", echo.get("request", "")):
             raise RuntimeError(f"k3 dynamic response did not echo the product id: {echo}")
         settlement_id = settlement_for_request(echo["request"])
-        reason = k3_psql_value(f"SELECT reason FROM settlements WHERE id='{settlement_id}'")
+        reason = phase1_fixture_psql_value(f"SELECT reason FROM settlements WHERE id='{settlement_id}'")
         if reason != "charged_fixed_full_reservation":
             raise RuntimeError(f"k3 dynamic settlement mode mismatch: {reason}")
         checks = {}
@@ -643,7 +688,7 @@ class Browser:
             Object.entries(expected).every(([key, value]) => params.get(key) === value);
         }})()""")
 
-    def check_reconciliation_layout(self, page: str):
+    def check_page_width(self, page: str):
         sizes = self.evaluate("({document:document.documentElement.scrollWidth,body:document.body.scrollWidth,viewport:innerWidth})")
         if max(sizes["document"], sizes["body"]) > sizes["viewport"]:
             raise RuntimeError(f"horizontal overflow on {page}: {sizes}")
@@ -673,7 +718,7 @@ class Browser:
         if (response["next_cursor"] or len(rows) != 1 or any(rows[0].get(key) != value for key, value in target.items())
                 or (rows[0]["id"], rows[0]["state"], rows[0]["reservation_status"]) != (case_id, state, reservation_status)):
             raise RuntimeError("reconciliation did not preserve the exact request, tenant, case, and reservation state")
-        self.check_reconciliation_layout(path)
+        self.check_page_width(path)
         return link
 
     def check_request_reconciliation(self, request_id: str, tenant_id: str, role: str, from_lookup: bool = False) -> dict:
@@ -716,7 +761,7 @@ class Browser:
           const result = document.querySelector({json.dumps(REQUEST_LOOKUP_RESULT)});
           return result && {json.dumps(expected)}.every(value => result.innerText.includes(value));
         }})()""")
-        self.check_reconciliation_layout("/platform/reports")
+        self.check_page_width("/platform/reports")
         result = self.api(api_request)["data"]
         if (result["request_id"], result["tenant_id"], result["source"], result["status"], result["protocol_outcome"]) != (request_id, tenant_id, "text", "failed", "failed") or result["attempts"] != original["attempts"]:
             raise RuntimeError("reconciliation link did not return to the original request and attempt evidence")
@@ -1429,6 +1474,116 @@ def close_release_dialog(browser: Browser):
     browser.wait("!document.querySelector('[data-testid=release-evidence-dialog]')")
 
 
+def close_gateway_probe_history(browser: Browser):
+    browser.click_text("关闭", f"{GATEWAY_PROBE_HISTORY} .history-footer button")
+    browser.wait(f"!document.querySelector({json.dumps(GATEWAY_PROBE_HISTORY)})")
+
+
+def wait_gateway_probe_history(browser: Browser, version: str, expected: list[tuple[str, list[str]]]):
+    try:
+        browser.wait(f"""(()=>{{
+          const dialog=document.querySelector({json.dumps(GATEWAY_PROBE_HISTORY)});
+          if(!dialog || dialog.querySelector('.el-loading-mask, .el-alert--error')) return false;
+          const rows=[...dialog.querySelectorAll('[data-testid="gateway-probe-history-row"]')];
+          const expected={json.dumps(expected)};
+          function rowMatches(row, status, cells) {{
+            const text=row.innerText;
+            const cost=[...row.querySelectorAll('dt')].find(term=>term.innerText === '采购成本');
+            return row.querySelector('.el-tag')?.innerText.trim() === status &&
+              cost?.nextElementSibling?.innerText.trim() === '待核对' && cells.every(cell=>text.includes(cell)) &&
+              (status !== '待核对' || ['完成时间','耗时','错误代码'].every(term=>!text.includes(term)));
+          }}
+          return dialog.querySelector('.history-id')?.innerText.trim() === {json.dumps(version)} &&
+            rows.length === expected.length && expected.every(([status,cells])=>rows.some(row=>rowMatches(row,status,cells)));
+        }})()""")
+    except RuntimeError as exc:
+        raise RuntimeError(f"trial history did not render the expected records for channel version {version}") from exc
+
+
+def select_gateway_probe_history_version(browser: Browser, version: str):
+    browser.click_visible(f"{GATEWAY_PROBE_HISTORY} .el-select__wrapper")
+    option = f'.el-select-dropdown__item[title="{version}"]'
+    browser.wait(f"!!document.querySelector({json.dumps(option)})?.getClientRects().length")
+    browser.click_visible(option)
+
+
+def check_gateway_probe_history(browser: Browser, fixture: dict, mock_container: str) -> dict:
+    def persisted_counts():
+        return phase1_fixture_psql_value("SELECT (SELECT count(*) FROM gateway_onboarding_probes), (SELECT count(*) FROM gateway_onboarding_probe_results)")
+
+    def receipt_count():
+        raw = docker_output("exec", mock_container, "wget", "-q", "-O", "-", "http://127.0.0.1:8090/__mock/receipts")
+        return len(json.loads(raw))
+
+    browser.navigate("/platform/channels", "上游渠道")
+    browser.wait(f"document.body.innerText.includes({json.dumps(fixture['name'])})")
+    before_intents, before_receipts = persisted_counts(), receipt_count()
+    if not before_receipts:
+        raise RuntimeError("the existing Playground fixture did not produce mock receipts before trial history readback")
+    current_rows = [
+        ("待核对", [fixture["pending"], "chat", "用量待确认"]),
+        ("未通过", [fixture["failed"], "deepseek-chat", "已收到终态", "用量缺失", "18 ms", "gateway_onboarding_usage_unconfirmed"]),
+    ]
+    old_rows = [("已通过", [fixture["passed"], "glm-4.7-air", "已收到终态", "最终量已确认", "24 ms"])]
+    browser.cdp.call("Network.enable")
+    browser.cdp.network_requests = []
+    try:
+        browser.click_row_action(fixture["name"], "试调历史")
+        wait_gateway_probe_history(browser, fixture["current"], current_rows)
+        select_gateway_probe_history_version(browser, fixture["old"])
+        wait_gateway_probe_history(browser, fixture["old"], old_rows)
+        browser.click_text("刷新试调历史", f"{GATEWAY_PROBE_HISTORY} .history-footer button")
+        wait_gateway_probe_history(browser, fixture["old"], old_rows)
+        select_gateway_probe_history_version(browser, fixture["current"])
+        wait_gateway_probe_history(browser, fixture["current"], current_rows)
+        browser.click_text("刷新试调历史", f"{GATEWAY_PROBE_HISTORY} .history-footer button")
+        wait_gateway_probe_history(browser, fixture["current"], current_rows)
+        close_gateway_probe_history(browser)
+        prior_document = browser.evaluate("performance.timeOrigin")
+        browser.cdp.call("Page.reload")
+        browser.wait(f"performance.timeOrigin !== {json.dumps(prior_document)}")
+        browser.click_row_action(fixture["name"], "试调历史")
+        wait_gateway_probe_history(browser, fixture["current"], current_rows)
+    finally:
+        browser.cdp.call("Network.disable")
+    network = browser.cdp.network_requests
+    browser.cdp.network_requests = None
+    if network is None:
+        raise RuntimeError("browser trial history network observation was unavailable")
+
+    root = f"/api/platform/channels/{fixture['channel']}"
+    versions_path, probes_path = root + "/onboarding-probe-versions", root + "/onboarding-probes"
+    origin = urllib.parse.urlsplit(browser.base_url)
+    versions_count, read_versions = 0, []
+    for method, request_url in network:
+        url = urllib.parse.urlsplit(request_url)
+        if url.scheme in ("http", "https") and (method != "GET" or (url.scheme, url.netloc) != (origin.scheme, origin.netloc)):
+            raise RuntimeError("trial history emitted a write or an external browser request")
+        if url.path == versions_path and not url.query:
+            versions_count += 1
+        elif url.path == probes_path:
+            query = urllib.parse.parse_qs(url.query)
+            if set(query) != {"version_id"} or len(query["version_id"]) != 1:
+                raise RuntimeError("trial history did not read exactly the selected version")
+            read_versions.append(query["version_id"][0])
+        elif url.path.startswith(root + "/"):
+            raise RuntimeError("trial history accessed another channel operation")
+    expected_versions = [fixture["current"], fixture["old"], fixture["old"], fixture["current"], fixture["current"], fixture["current"]]
+    if versions_count < 2 or read_versions != expected_versions:
+        raise RuntimeError("trial history did not read the displayed version after selection, refresh, or reopen")
+
+    after_intents, after_receipts = persisted_counts(), receipt_count()
+    if before_intents != after_intents or before_receipts != after_receipts:
+        raise RuntimeError("viewing trial history changed persisted probes or dispatched to the mocked upstream")
+    browser.check_page_width("gateway trial history")
+    intents, results = map(int, after_intents.split("|"))
+    return {"name": "上游网关试调历史默认当前版本，切换与刷新读取原记录，重载页面后重新打开仍可见待核对；浏览期间只读且上游未派发",
+            "channel_id": fixture["channel"], "current_version_id": fixture["current"], "old_version_id": fixture["old"],
+            "pending_probe_id": fixture["pending"], "passed_probe_id": fixture["passed"], "failed_probe_id": fixture["failed"],
+            "version_list_gets": versions_count, "probe_list_gets": len(read_versions), "intent_count": intents,
+            "terminal_count": results, "upstream_receipts_before": before_receipts, "upstream_receipts_after": after_receipts}
+
+
 def current_nav_visible(browser: Browser):
     browser.wait("(()=>{const nav=document.querySelector('.sidebar-nav'),current=document.querySelector('.sidebar .nav-link.selected');if(!nav||!current)return false;const n=nav.getBoundingClientRect(),c=current.getBoundingClientRect();return c.top>=n.top-1&&c.bottom<=n.bottom+1})()")
 
@@ -1680,8 +1835,13 @@ def run(args: argparse.Namespace) -> int:
             browser.login("admin@example.com", admin_password)
             browser.reauth(admin_password)
             alert_result = browser.acknowledge_budget_alert(alert_label)
+            gateway_history_fixture = seed_gateway_probe_history(browser, mock_runtime[1] / "config.json") if mock_runtime else None
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
+                if gateway_history_fixture and mock_runtime:
+                    history = check_gateway_probe_history(browser, gateway_history_fixture, mock_runtime[0])
+                    evidence.record(browser, "P1-UI-02", viewport, width, [history], args.final)
+                    close_gateway_probe_history(browser)
                 evidence.record(browser, "P1-OP-01", viewport, width, [alert_result, check_page(browser, "/platform/alerts", "共同确认"), check_page(browser, "/platform/audit", "操作审计")], args.final)
                 lookup = browser.check_platform_request_lookup(playground["request_id"], playground["settlement_id"], lookup_failures[viewport])
                 admin_link = browser.check_request_reconciliation(lookup_failures[viewport], tenant_id, "admin", from_lookup=True)

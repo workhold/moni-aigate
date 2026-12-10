@@ -132,15 +132,19 @@ flowchart LR
 
 041-P2 的[管理员网关接入](../../specs/041-profit-hybrid-platform/p2-gateway-onboarding.md)在“上游渠道”复用渠道创建和模型发现，支持 New API 预设及通用 `openai_compatible_gateway`。管理员可从已发现的模型发起隔离 Chat SSE 试调，再将绑定带入私有测试模型的路由编辑器。试调功能须由部署者显式开启，状态和结果保存在独立只追加表；目录与试调通过均不改变客户目录、资金、运行时健康或商业资格。
 
+上游渠道的[试调历史](../../specs/041-profit-hybrid-platform/p2-gateway-probe-history.md)按原发现绑定的渠道版本分页读取已有意图与可空终态。没有终态的意图在刷新和重开后仍可找到，显示待核对。管理员可查看停用或隔离渠道的历史；历史查询独立于试调开关，通过同源只读 API 访问。
+
 ```mermaid
 flowchart LR
     Admin[管理员 Vue 向导] -->|同源会话与再认证| Onboarding[渠道创建、目录发现、隔离试调]
     Onboarding -->|授权服务 Key / 目录与一次 Chat SSE| External[New API / OpenAI-compatible 网关]
     Onboarding -->|渠道版本、发现快照、探测意图与结果| PG[(aigate PostgreSQL)]
+    Admin -->|同源 GET| ProbeHistory[按版本查看试调历史]
+    ProbeHistory -->|读取意图与终态| PG
     Admin -->|预填草稿| Editor[既有路由编辑器]
 ```
 
-源码入口为[管理 API](../../internal/server/gateway_onboarding.go)、[探测事实](../../internal/catalog/gateway_onboarding.go)、[追加迁移](../../migrations/current_018_gateway_onboarding.sql)和[向导](../../web/src/components/GatewayOnboarding.vue)。客户请求和结算沿用原有链路。
+源码入口为[管理 API](../../internal/server/gateway_onboarding.go)、[探测事实](../../internal/catalog/gateway_onboarding.go)、[追加迁移](../../migrations/current_018_gateway_onboarding.sql)、[向导](../../web/src/components/GatewayOnboarding.vue)与[试调历史面板](../../web/src/components/GatewayProbeHistory.vue)。客户请求和结算沿用原有链路。
 
 ```mermaid
 flowchart LR

@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-10T08:41:09Z",
-  "review_reason": "修正收费核对 029 浏览器用例在 Python 3.9 下比较不定长小数微秒的兼容性。精确核对资金截止时刻，产品与数据库结构不变。",
-  "snapshot_sha256": "caa14b783233dac8277d8788abd94cff204ef704cf1094811935942f9433ae33",
-  "architecture_sha256": "1c803d01acedcae52b8eb68c7260bce30c765d2deb9039dfecdeac9c980061b4",
-  "history_sha256": "f0c6137cc58e79f999b9d3d7cc3b71bf85cacf9bb344953520a9aa0dd906ab06",
+  "reviewed_at": "2026-12-10T10:31:52Z",
+  "review_reason": "041-P2 上游网关试调历史。复核管理员只读边界、按版本的试调意图与终态、分页、未知采购成本以及桌面与移动端查看验收。沿用现有持久表与凭据角色。",
+  "snapshot_sha256": "20a5d8ef6ebd88bccfde45712492133f3ee1184e660caefa64b28acaf41a6e5a",
+  "architecture_sha256": "282c8e50ab9f966f2e77219b0fa0bff23d90234b38c64caa7c59a895b0377c08",
+  "history_sha256": "46baa3333faf3903a96261c093716789da90dc362b34b21e947fc8d5a8ec5175",
   "files": [
     {
       "path": ".dockerignore",
@@ -189,11 +189,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "1fb0d17777931cd4fda199c304b3405d49b8b0fa99209093a0318b42f316ab7c"
+      "sha256": "1a002b18e92a19733e9eada5399fdd49fdbfc80db0d9408e456365a369b62bdb"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "584acbfda29eeb351028d9aeeed9d363d0948c8ca920a6b7a7de166e7f5e60c5"
+      "sha256": "abadeffe753a48b2be6faa9ca9df30e9032614e7d472b42c1dbf07a1d7ff63e1"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -3678,6 +3678,10 @@
     {
       "path": "internal/catalog/gateway_onboarding.go",
       "sha256": "ec9e38fd2a3a042240b899112736a71064649345a8eed210338e4f31a6f9a30d"
+    },
+    {
+      "path": "internal/catalog/gateway_onboarding_history.go",
+      "sha256": "08519052585b14de29056a42fced0d399b4b26e54239733488b9713d115cfd58"
     },
     {
       "path": "internal/catalog/group_price_compile.go",
@@ -7540,6 +7544,14 @@
       "sha256": "3a69a831b98d495755dbfe5d837c1204b37639596d527eec5348b724b7e4cd1a"
     },
     {
+      "path": "internal/server/gateway_onboarding_history.go",
+      "sha256": "d928407f3d3eaad5bfe840c4788aaa4cf765f02b7cef59d97022b94bfca4eeef"
+    },
+    {
+      "path": "internal/server/gateway_onboarding_history_integration_test.go",
+      "sha256": "82421b1f0580aa3680a4569dcdf98bae06bd9146fb11b6d34e40556e3d7bea8d"
+    },
+    {
       "path": "internal/server/gateway_onboarding_integration_test.go",
       "sha256": "91e04329a831430a2deeb3674f5dc76f0520996ca8044aa1e732394d84a0d5d9"
     },
@@ -7925,7 +7937,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "de419ba9b136bf43c882436970879929b4a8e6ffdeab63079e1a7c2d4de68c38"
+      "sha256": "14d16a786e872e6e6066a3117aa5832c84a58dd29b277216c3a70b589fe20d08"
     },
     {
       "path": "internal/server/static.go",
@@ -8789,7 +8801,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "64a9ab6dcdad7dd5b60c8622288a14e785ffcc3ebb35c6d66c0eea025c5ad91b"
+      "sha256": "90cf8b44d9289f8dcfadedf3fd81c9098b6b18dba1898f6af858171c7ab8b323"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -10061,7 +10073,11 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-gateway-onboarding.md",
-      "sha256": "4611f04fb8b9b2e69ec700bafcfe6e390fe4804ee597abd16947bc5cc0841aca"
+      "sha256": "8c54b32f04718cc00ea879f8df41234f1fa4db3bc351807c135b1bc94a66fdf6"
+    },
+    {
+      "path": "specs/041-profit-hybrid-platform/p2-gateway-probe-history.md",
+      "sha256": "d0da19f206f805386021fefd7fcf0b3ab8be746ee40bc81fb179e88459e02f34"
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-request-lookup.md",
@@ -10077,7 +10093,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "71ef10f756aa9ada2e40f560535e728d19da10ee3390a9abe7eba83a96d27b4f"
+      "sha256": "a27b4fed2e54c0c1e92432bcf89ee2ca0b5033119bcf10a37ad4abfd1e1db652"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -10256,6 +10272,10 @@
       "sha256": "a1a7b6095426ae27f177f26e8bac8276b2a4f631efa8a349cec8c21e4e05f66f"
     },
     {
+      "path": "web/src/components/GatewayProbeHistory.vue",
+      "sha256": "21b64859e21776a369a9839a8083490c3885f562273e9e4e33b19c7c04f83379"
+    },
+    {
       "path": "web/src/components/GroupMultiplierCompiler.vue",
       "sha256": "5767399878f005b316c0217c09106263697fb0545a1c7aca75d184ccbc17222c"
     },
@@ -10398,6 +10418,10 @@
     {
       "path": "web/src/gateway-onboarding.ts",
       "sha256": "d1c7ab5121528c6a46b8f4bab6a30b12d7b5a0d4adbe9b665c3ddaf33c4f0fcd"
+    },
+    {
+      "path": "web/src/gateway-probe-history.ts",
+      "sha256": "c16deaac059e41108d1b11a66cdd0d54f0f791e589ca4beca000cd57f942e227"
     },
     {
       "path": "web/src/identity-proof.ts",
@@ -10621,7 +10645,7 @@
     },
     {
       "path": "web/src/views/PlatformView.vue",
-      "sha256": "6c1ce7d60d147d404faba2a39900fceab8a37c3c9e9bf9e04beb04b53db88bd3"
+      "sha256": "f247f07146a92b073d295655def7930ee24cc8653d306b157975887fc582f8c7"
     },
     {
       "path": "web/src/views/PlaygroundView.vue",
@@ -10746,6 +10770,10 @@
     {
       "path": "web/tests/gateway-onboarding.test.mjs",
       "sha256": "8cf6f9e10488479587c5629c220f50537ac25ed0d0b05788bf2423aa36f10dcf"
+    },
+    {
+      "path": "web/tests/gateway-probe-history.test.mjs",
+      "sha256": "ce425d3b30246b382d21e603e9a65a2ead7d4d72151ad3294b6fc67022a39f7f"
     },
     {
       "path": "web/tests/gemini.test.mjs",

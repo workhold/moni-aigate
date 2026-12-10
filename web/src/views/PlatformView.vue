@@ -7,6 +7,7 @@ import PageHeader from '../components/PageHeader.vue'
 import ErrorNotice from '../components/ErrorNotice.vue'
 import ChannelDiscovery from '../components/ChannelDiscovery.vue'
 import GatewayOnboarding from '../components/GatewayOnboarding.vue'
+import GatewayProbeHistory from '../components/GatewayProbeHistory.vue'
 import CredentialPool from '../components/CredentialPool.vue'
 import ChannelOperations from '../components/ChannelOperations.vue'
 import RouteEditor from '../components/RouteEditor.vue'
@@ -34,6 +35,8 @@ import { parseTextRetailQuantitiesWire } from '../metering-wire'
 import type { DiscoveryChannel } from '../discovery'
 import { gatewayKind, gatewayKinds, parseGatewayChannel } from '../gateway-onboarding'
 import type { GatewayBindingDraft, GatewayChannel, GatewayRouteTarget } from '../gateway-onboarding'
+import { externalProbeHistoryChannel, probeHistoryChannel } from '../gateway-probe-history'
+import type { ProbeHistoryChannel } from '../gateway-probe-history'
 import { parseWalletOperatorSettings } from '../wallet-operator-settings'
 import { platformRoleAccount } from '../platform-account-role'
 import type { PlatformRoleAccount } from '../platform-account-role'
@@ -151,6 +154,15 @@ const detailLabels: Record<string, string> = { terminal_actor: '终止操作人'
 const discoveryChannel = ref<DiscoveryChannel | null>(null); const discoveryOpen = ref(false)
 const gatewayOpen = ref(false), existingGateway = ref<GatewayChannel | null>(null)
 const gatewayDraft = ref<GatewayBindingDraft | null>(null)
+const probeHistoryOpen = ref(false), probeHistoryTarget = ref<ProbeHistoryChannel | null>(null)
+const canReadProbeHistory = computed(() => session.me?.user.platform_role === 'admin' && !session.mfaPending && !session.enrollmentRequired)
+function openProbeHistory(row: Row) {
+  if (!canReadProbeHistory.value || resource.value !== 'channels') return
+  try {
+    probeHistoryTarget.value = probeHistoryChannel(row)
+    probeHistoryOpen.value = true
+  } catch (e) { ElMessage.error(errorText(e)) }
+}
 function openGateway(row?: Row) {
   if (!isAdmin.value || resource.value !== 'channels') return
   try {
@@ -583,6 +595,7 @@ watch([resource, platformContext, reconciliationRoute, reconciliationAccess], ()
   void load(); void lookup(); void loadWalletOperator()
 }, { flush: 'sync' })
 watch([resource, platformContext], () => { gatewayOpen.value = false; existingGateway.value = null; gatewayDraft.value = null }, { flush: 'sync' })
+watch([resource, platformContext], () => { probeHistoryOpen.value = false; probeHistoryTarget.value = null }, { flush: 'sync' })
 watch([resource, platformContext], () => { roleEditorOpen.value = false; roleTarget.value = null }, { flush: 'sync' })
 watch([resource, platformContext], () => {
   membersOpen.value = false
@@ -656,7 +669,16 @@ onBeforeUnmount(() => listScope.reset())
             <el-button v-if="session.me?.user.platform_role === 'admin'" link type="primary" :disabled="loading" @click="editPlatformRole(row)">修改角色</el-button>
             <el-button link type="primary" @click="showDetail(row)">明细</el-button>
           </template>
-          <template v-else-if="resource === 'channels'"><el-button link type="primary" @click="editChannel(row)">更新</el-button><el-button v-if="isAdmin" link type="primary" @click="showChannelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="manageCredentials(row)">凭据池</el-button><el-button link type="primary" @click="probe(row)">探测</el-button><el-button v-if="isAdmin" link type="primary" @click="discoverModels(row)">发现模型</el-button><el-button v-if="isAdmin && gatewayKind(row.channel_kind)" link type="primary" @click="openGateway(row)">接入试调</el-button><el-button link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
+          <template v-else-if="resource === 'channels'">
+            <el-button link type="primary" @click="editChannel(row)">更新</el-button>
+            <el-button v-if="isAdmin" link type="primary" @click="showChannelRelease(row)">资格证据</el-button>
+            <el-button v-if="isAdmin" link type="primary" @click="manageCredentials(row)">凭据池</el-button>
+            <el-button link type="primary" @click="probe(row)">探测</el-button>
+            <el-button v-if="isAdmin" link type="primary" @click="discoverModels(row)">发现模型</el-button>
+            <el-button v-if="isAdmin && gatewayKind(row.channel_kind)" link type="primary" @click="openGateway(row)">接入试调</el-button>
+            <el-button v-if="canReadProbeHistory && externalProbeHistoryChannel(row)" link type="primary" @click="openProbeHistory(row)">试调历史</el-button>
+            <el-button link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button>
+          </template>
           <template v-else-if="resource === 'catalog'"><el-button link type="primary" @click="editRoute(row)">路由</el-button><el-button v-if="isAdmin" link type="primary" @click="showRouteHistory(row)">历史</el-button><el-button v-if="isAdmin" link type="primary" @click="showModelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="editAliases(row)">别名</el-button><el-button v-if="isAdmin" link type="primary" @click="editPublication(row)">公开设置</el-button><el-button link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
           <template v-else-if="resource === 'wallet-requests'"><el-button v-if="row.state === 'open' && canCreateWalletFinance" link type="warning" @click="rejectWalletRequest(row)">拒绝并关闭</el-button><el-button link type="primary" @click="showDetail(row)">明细</el-button></template>
           <template v-else-if="walletOrderResource(resource)">
@@ -682,6 +704,7 @@ onBeforeUnmount(() => listScope.reset())
   <PricingWriter v-model="priceOpen" kind="default_price.publish" @changed="load()" />
   <ChannelDiscovery v-model="discoveryOpen" :channel="discoveryChannel" />
   <GatewayOnboarding v-if="resource === 'channels' && isAdmin" v-model="gatewayOpen" :existing="existingGateway" @changed="load('')" @review="reviewGatewayDraft" />
+  <GatewayProbeHistory v-if="resource === 'channels' && canReadProbeHistory" v-model="probeHistoryOpen" :channel="probeHistoryTarget" />
   <ReleaseQualification v-model="releaseOpen" :channel="releaseChannel" :model="releaseModel" />
   <CredentialPool v-model="credentialOpen" :channel="credentialChannel" @saved="load()" />
   <ChannelOperations v-model="operationsOpen" :mode="operationsMode" :action="operationsAction" :targets="operationsTargets" :selection-epoch="selectionEpoch" :names="operationsNames" @applied="channelOperationApplied" />
