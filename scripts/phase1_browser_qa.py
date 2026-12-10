@@ -560,6 +560,67 @@ class Browser:
         self.wait(f"[...document.querySelectorAll('.el-table__row')].some(x=>x.innerText.includes({json.dumps(name)})&&x.innerText.includes('已撤销'))")
         return {"echo": {"model": echo["model"], "finish": echo["finish"]}, "settlement_id": settlement_id, "settlement_reason": reason, "checks": checks}
 
+    def request_lookup_failure(self, api_key: str, model: str) -> str:
+        # Use the isolated deterministic mock; keep the credential and stream
+        # body out of the browser evidence. An interrupted stream is not retried.
+        payload = {
+            "model": model, "stream": True, "max_tokens": 16,
+            "messages": [{"role": "user", "content": "查单验收 [[mock:fault=drop_after_events:2]]"}],
+        }
+        observation = self.evaluate(f"""(async()=>{{
+          const response=await fetch('/v1/chat/completions',{{method:'POST',credentials:'omit',headers:{{'Content-Type':'application/json','Authorization':'Bearer '+{json.dumps(api_key)}}},body:JSON.stringify({json.dumps(payload)})}});
+          const stream=await response.text();
+          return {{status:response.status,requestID:response.headers.get('X-Request-ID'),done:stream.includes('data: [DONE]'),failed:stream.includes('stream_failed')}};
+        }})()""")
+        if not observation or observation["status"] != 200 or observation["done"] or not observation["failed"] or not observation["requestID"]:
+            raise RuntimeError(f"interrupted request did not expose its expected stream failure: {observation}")
+        return observation["requestID"]
+
+    def check_platform_request_lookup(self, direct_id: str, direct_settlement: str, failed_id: str) -> dict:
+        self.navigate("/platform/reports", "按请求 ID 查单")
+        panel = 'section[aria-label="按请求 ID 查单"]'
+        result = '[data-testid="platform-request-lookup-result"]'
+        summaries = []
+        for request_id, kind in ((direct_id, "direct_success"), (failed_id, "interrupted_missing_usage")):
+            if kind == "interrupted_missing_usage":
+                self.fill(f'{panel} input[aria-label="完整请求 ID"]', str(uuid.uuid4()))
+                self.click_text("查单", f"{panel} button")
+                self.wait(f"!!document.querySelector({json.dumps(panel + ' .lookup-error')}) && !document.querySelector({json.dumps(result)})")
+            self.fill(f'{panel} input[aria-label="完整请求 ID"]', request_id)
+            self.click_text("查单", f"{panel} button")
+            self.wait(f"document.querySelector({json.dumps(result)})?.innerText.includes({json.dumps(request_id)}) || !!document.querySelector({json.dumps(panel + ' .lookup-error')})")
+            projection = self.api(f"/api/platform/requests/{request_id}")["data"]
+            attempts = projection["attempts"]
+            if kind == "direct_success":
+                final_attempt = attempts[-1] if attempts else {}
+                states = projection["status"], projection["billing_status"], projection["protocol_outcome"]
+                if (states != ("succeeded", "settled", "completed")
+                        or (projection["settlement"] or {}).get("id") != direct_settlement
+                        or final_attempt.get("channel_kind") != "direct"
+                        or (final_attempt.get("usage") or {}).get("status") != "confirmed_final"):
+                    raise RuntimeError("direct request lookup did not retain its confirmed attempt and original settlement")
+                expected = ["已结算", "最终量已确认", "直连供应商", direct_settlement]
+            else:
+                states = projection["status"], projection["billing_status"], projection["protocol_outcome"]
+                if (states != ("failed", "pending_reconciliation", "failed")
+                        or projection["settlement"] is not None
+                        or len(attempts) != 1
+                        or (attempts[0]["usage"] or {}).get("status") != "missing"
+                        or attempts[0]["cost"]["amount"] is not None):
+                    raise RuntimeError("interrupted request lookup acquired a settlement, known cost, or another dispatch")
+                expected = ["待核对", "用量缺失"]
+            expected.extend(attempt["id"] for attempt in attempts)
+            expected.extend(attempt["channel_version_id"] for attempt in attempts if attempt["channel_version_id"])
+            visible = self.evaluate(f"""(()=>{{
+              const root=document.querySelector({json.dumps(result)});
+              const text=root?.innerText??'';
+              return {{matched:{json.dumps([request_id, *expected])}.every(value=>text.includes(value)),width:document.documentElement.scrollWidth,viewport:innerWidth}};
+            }})()""")
+            if not visible["matched"] or visible["width"] > visible["viewport"]:
+                raise RuntimeError(f"request lookup UI mismatch for {kind}: {visible}")
+            summaries.append({"kind": kind, "request_id": request_id, "billing_status": projection["billing_status"], "attempt_count": len(attempts)})
+        return {"name": "请求 ID 查单区分直连结算与断流缺量，原尝试和版本可见，找不到时清除旧明细", "scenarios": summaries}
+
     def create_key_use_playground_and_revoke(self, name: str, model: str) -> dict:
         self.navigate("/keys", "API 密钥")
         self.click_text("创建密钥")
@@ -597,12 +658,13 @@ class Browser:
         self.wait("document.body.innerText.includes('已结算')")
         self.navigate("/requests?request_id=" + urllib.parse.quote(request_id), "调用记录")
         observation = {"name": "Key 一次性展示、Playground 文本与双工具实际完成并分别结算、随后撤销", "request_id": request_id, "settlement_id": settlement_id, "tool_request_id": tool_request_id, "path": "/requests", "title": self.evaluate("document.title")}
+        lookup_failure_id = self.request_lookup_failure(api_key, model)
         self.navigate("/keys", "API 密钥")
         self.click_row_action(name, "撤销")
         self.click_text("确认撤销", ".el-message-box button")
         self.wait(f"[...document.querySelectorAll('.el-table__row')].some(x=>x.innerText.includes({json.dumps(name)})&&x.innerText.includes('已撤销'))")
         api_key = ""
-        return {**observation, "tool": tool_observations}
+        return {**observation, "tool": tool_observations, "lookup_failure_id": lookup_failure_id}
 
     def check_route_edit_preserves_policy(self, model: str, viewport: str) -> dict:
         source = next(row for row in self.api("/api/platform/models")["data"] if row["public_name"] == model)
@@ -1502,6 +1564,8 @@ def run(args: argparse.Namespace) -> int:
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
                 evidence.record(browser, "P1-OP-01", viewport, width, [alert_result, check_page(browser, "/platform/alerts", "共同确认"), check_page(browser, "/platform/audit", "操作审计")], args.final)
+                lookup = browser.check_platform_request_lookup(playground["request_id"], playground["settlement_id"], playground["lookup_failure_id"])
+                evidence.record(browser, "P1-RP-01", viewport, width, [lookup], args.final)
             cash_refunds_to_close = browser.prepare_ineligible_cash_refunds(account_payload["tenant"]["id"])
             browser.logout()
             browser.login(approver["email"], approver["password"])
