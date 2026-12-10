@@ -1503,7 +1503,14 @@ def wait_gateway_probe_history(browser: Browser, version: str, expected: list[tu
 def select_gateway_probe_history_version(browser: Browser, version: str):
     browser.click_visible(f"{GATEWAY_PROBE_HISTORY} .el-select__wrapper")
     option = f'.el-select-dropdown__item[title="{version}"]'
-    browser.wait(f"!!document.querySelector({json.dumps(option)})?.getClientRects().length")
+    browser.wait(f"""(()=>{{
+      const option = document.querySelector({json.dumps(option)});
+      if (!option) return false;
+      const bounds = option.getBoundingClientRect();
+      if (bounds.width <= 0 || bounds.height <= 0) return false;
+      const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+      return hit === option || option.contains(hit);
+    }})()""")
     browser.click_visible(option)
 
 

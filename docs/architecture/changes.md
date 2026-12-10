@@ -9719,3 +9719,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - added `web/tests/gateway-probe-history.test.mjs`
 
 </details>
+
+## 2026-12-10T10:40:21Z · b1a718f5c9dc
+
+试调历史浏览器验收在选项动画完成且可命中时点击。仍验证真实版本切换和只读请求。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2741 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+
+</details>

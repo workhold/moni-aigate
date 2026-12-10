@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-10T10:31:52Z",
-  "review_reason": "041-P2 上游网关试调历史。复核管理员只读边界、按版本的试调意图与终态、分页、未知采购成本以及桌面与移动端查看验收。沿用现有持久表与凭据角色。",
-  "snapshot_sha256": "20a5d8ef6ebd88bccfde45712492133f3ee1184e660caefa64b28acaf41a6e5a",
+  "reviewed_at": "2026-12-10T10:40:21Z",
+  "review_reason": "试调历史浏览器验收在选项动画完成且可命中时点击。仍验证真实版本切换和只读请求。",
+  "snapshot_sha256": "b1a718f5c9dc407c3394ce29b2c6a76593c7f82688c60a0ab279d19a881b5d8b",
   "architecture_sha256": "282c8e50ab9f966f2e77219b0fa0bff23d90234b38c64caa7c59a895b0377c08",
-  "history_sha256": "46baa3333faf3903a96261c093716789da90dc362b34b21e947fc8d5a8ec5175",
+  "history_sha256": "c27fe78df7ab5f38ff414defa53c613d129d60e940dcbcbc69cbf5d04650d45e",
   "files": [
     {
       "path": ".dockerignore",
@@ -8801,7 +8801,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "90cf8b44d9289f8dcfadedf3fd81c9098b6b18dba1898f6af858171c7ab8b323"
+      "sha256": "c5bbfceb5ea05ee288064aaa820f4c2fd912a98fab2a8f96b132bc876caa98f4"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
