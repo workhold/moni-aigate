@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-09T07:39:32Z",
-  "review_reason": "同步现行应用角色权限矩阵，验证只新增现金退款关闭审计外键的列更新权限",
-  "snapshot_sha256": "b069284f4ff4ae0302d2c2e8c919ddf9064415900ea7dbf100df710a3b7ec6ca",
-  "architecture_sha256": "338e38527a77524e055d5c58fd8b8a62ae8248d1b62134baec03e5d842246a6c",
-  "history_sha256": "5257b00eb6acaec4ad40bb58b4cca2b21873170242a194751f41b3a99f9b2a4c",
+  "reviewed_at": "2026-12-10T03:57:15Z",
+  "review_reason": "浏览器验收修正查单路由版本的十进制字符串合同。核对媒体空版本、文本精度与 HTTP 合同断言，路由和资金写路径不变。",
+  "snapshot_sha256": "2c57e6e14327b9f35b1c508eb1d2d60bd6b42d9e52221cb364248c094da51a81",
+  "architecture_sha256": "ce60dd6e0d6ca53660d3ec53e84b05b6498a45063f7de29e92a410b6162a0bf5",
+  "history_sha256": "d2f12e7edfb5d4d3c78384be2e83cc779be84fbdedbf86192d1b9ad5063a3e61",
   "files": [
     {
       "path": ".dockerignore",
@@ -189,11 +189,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "2fe804564f4847b8d36256bae5fef8866c3ca055d3e4f839dc3ddd63e3cbd461"
+      "sha256": "9c0f61aae0f7342cab85917cfb0c8816139708cee71abf234d8a56e5f48b12e1"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "f44c9daa8e6696757e9a967517ac147505a79636a82c2349c2e536ac84163ce1"
+      "sha256": "82de807670511bfec3b8c9ff9a23db4d723076a62f90ae15044da4f80229fc98"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -7505,7 +7505,7 @@
     },
     {
       "path": "internal/server/dynamic_routing_integration_test.go",
-      "sha256": "1a0c331d547c70b0bf7571910f6301d8121d7419ce368fc71110cd08598ba367"
+      "sha256": "3a0449e52f749bdc7797e1125be6fa3d632f4e47ed54673266f3d500f8974e7d"
     },
     {
       "path": "internal/server/external_relay_integration_test.go",
@@ -7864,6 +7864,22 @@
       "sha256": "ca9a0b6459998ff992255ea9b4b4699959f8464e74d6dd9a4c16e11acbccb7fe"
     },
     {
+      "path": "internal/server/request_lookup.go",
+      "sha256": "f749ee0454e588961e84640587b6e60ca1b0b629649c5b4cd72e254ce0f687f4"
+    },
+    {
+      "path": "internal/server/request_lookup_e2e_integration_test.go",
+      "sha256": "3b00fadcef1fcb1c83499f648559554766b33ee7b51aab0cc5ac9b4b6787e83d"
+    },
+    {
+      "path": "internal/server/request_lookup_integration_test.go",
+      "sha256": "9cee480b59cdc88d8b48505298d48822544900bcb4eaeac93b12337f4522a419"
+    },
+    {
+      "path": "internal/server/request_lookup_queries.go",
+      "sha256": "25b32d6f381b2ca8c0581462788d9eef0aa8d9db8f4c1cc998ddd7c9ea014883"
+    },
+    {
       "path": "internal/server/retrieval_integration_test.go",
       "sha256": "c94f4e1e365e23857acf50d6f2df60ea553bedba900fcfdbc6efcbd989f561ca"
     },
@@ -7905,7 +7921,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "76b540c160b9e80aaeb2785dccd8770d9b14f38f9a87ecc978b4053cfa475544"
+      "sha256": "de419ba9b136bf43c882436970879929b4a8e6ffdeab63079e1a7c2d4de68c38"
     },
     {
       "path": "internal/server/static.go",
@@ -8290,6 +8306,10 @@
     {
       "path": "migrations/current_022_close_ineligible_cash_refund.sql",
       "sha256": "7457074a004192df607f969e045ec0c827ab4a7bcd96caa27efc2818c00bc8ee"
+    },
+    {
+      "path": "migrations/current_023_media_request_lookup_index.sql",
+      "sha256": "8d510685924a08fbe509ea89d2fcfe4a52d21f5b18ccd2979796e71e8e94724e"
     },
     {
       "path": "migrations/current_mvp.sql",
@@ -8765,7 +8785,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "8d875900b228d4f6fbd14f6bc61bb3454d01c788b4cc4446a6b531b616861cc9"
+      "sha256": "c1f8e4f6567544cdd0d696b91dcc74cd2c63bfdfde355e954427b6239e4ad995"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -10040,12 +10060,16 @@
       "sha256": "4611f04fb8b9b2e69ec700bafcfe6e390fe4804ee597abd16947bc5cc0841aca"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p2-request-lookup.md",
+      "sha256": "6ced55c0f67057cfce0c83cb7d3c3df0d7a9fff81d1dcb9176f26021a46b19d7"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/spec.md",
       "sha256": "28813e43a05da9f5b01d51f9f75c31074265f6128ee989642c72ed2297d92b48"
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "53ae04df48f3809fbcfe873a8342a8777eae5ac6e79f2cfc05c430d314928efc"
+      "sha256": "e83c9bfef9d51509e8e0f3c9b979e0b4cb0864bef36f9ed65d8103fa367c2751"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -10272,6 +10296,10 @@
       "sha256": "f791fa4f84408bbaa67d3bc05e390cc875a2d515422268213d90ad5c6580f2b3"
     },
     {
+      "path": "web/src/components/PlatformRequestLookup.vue",
+      "sha256": "b695896eb62987e589ea23ca0931c09127ad2f64df8691fbb2ec95da049032f0"
+    },
+    {
       "path": "web/src/components/PlatformRoleEditor.vue",
       "sha256": "38e6c61f6ceeaefa2257837e306d54596d3941d24f91ef5e0910057d64b8c8b3"
     },
@@ -10297,7 +10325,7 @@
     },
     {
       "path": "web/src/components/RouteAttempts.vue",
-      "sha256": "dd6089a1baaa3b4ce89123c4d32e7b17e80b2b59cdba11111eccb6203c352d80"
+      "sha256": "9ba61ae5bbc0c3686c6b0adc1494e7f2d568ddf4977ea37b068ad6f5548c0be7"
     },
     {
       "path": "web/src/components/RouteEditor.vue",
@@ -10464,6 +10492,10 @@
       "sha256": "e2822b315d871e0d48250889bdfaf53e1a429567b69850a872b032f8e3e37026"
     },
     {
+      "path": "web/src/platform-request-lookup.ts",
+      "sha256": "926307b88b51c446b978b57f37be4117675f1db6948e784ef71eccce24821f74"
+    },
+    {
       "path": "web/src/playground-state.ts",
       "sha256": "87ff0b548fce842f90f130486f3be5cbc857e5bf37efff61ab0d628751108f8b"
     },
@@ -10597,7 +10629,7 @@
     },
     {
       "path": "web/src/views/ReportsView.vue",
-      "sha256": "7f7fccf204b34abe8329b9f616538a220a9317c7eadaeebfc03f9d964b17ef14"
+      "sha256": "01992ed74a0525101c08573a27b2449a473e1123b3454e64490ad79ca1c2ffe5"
     },
     {
       "path": "web/src/views/RequestsView.vue",
@@ -10802,6 +10834,10 @@
     {
       "path": "web/tests/platform-account-role.test.mjs",
       "sha256": "7459dc1502ee0353d69f587687444a4bec8513e6a3e7421c80773af54126df6d"
+    },
+    {
+      "path": "web/tests/platform-request-lookup.test.mjs",
+      "sha256": "54eab5fe8eba964f314cb1cd122f4d9e43a07753c2eaae0235e5ae09601a5e86"
     },
     {
       "path": "web/tests/pricing-state.test.mjs",

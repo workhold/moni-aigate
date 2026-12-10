@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -186,5 +187,16 @@ func TestDynamicRouteNoCandidatePersistsFailurePoolBeforeRelease(t *testing.T) {
 	}
 	if attempts != 0 || decisions != 1 || candidates != 1 || settlement != "released" || reason != "quality_below_floor" {
 		t.Fatalf("attempts=%d decisions=%d candidates=%d settlement=%s reason=%s", attempts, decisions, candidates, settlement, reason)
+	}
+	_ = response.Body.Close()
+	adminSession, _ := probeAdmin(t, f)
+	lookup := authHTTP(t, f.server, http.MethodGet, "/api/platform/requests/"+requestID, adminSession, "", "", nil)
+	requireAuthStatus(t, lookup, http.StatusOK)
+	var detail requestLookup
+	if err := json.Unmarshal(authData(t, lookup), &detail); err != nil || detail.RequestID != requestID ||
+		len(detail.Attempts) != 0 || len(detail.RouteDecisions) != 1 || detail.RouteDecisions[0].AttemptID != nil ||
+		len(detail.RouteDecisions[0].Candidates) != 1 || detail.RouteDecisions[0].Candidates[0].Reason != reason ||
+		!strings.Contains(string(detail.Settlement), `"status":"released"`) {
+		t.Fatalf("exact lookup lost the unselected candidate or release: %+v, error=%v", detail, err)
 	}
 }

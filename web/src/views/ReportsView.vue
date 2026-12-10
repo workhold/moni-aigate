@@ -8,6 +8,7 @@ import ErrorNotice from '../components/ErrorNotice.vue'
 import RouteAttempts from '../components/RouteAttempts.vue'
 import MetricMoney from '../components/MetricMoney.vue'
 import OperatingReport from '../components/OperatingReport.vue'
+import PlatformRequestLookup from '../components/PlatformRequestLookup.vue'
 import { errorText, request, stableOperationKey } from '../api'
 import { cnyToMicro, integer, label, shortId, time } from '../format'
 import { parseProviderCostRows, parseReportSummary, providerCostText } from '../reporting'
@@ -73,6 +74,7 @@ onMounted(async () => {
   <PageHeader :eyebrow="platform ? 'OPERATING REPORTS & PROVIDER COSTS' : 'WORKSPACE REPORTS'" :title="platform ? '运营与成本报表' : '用量与资金报表'" :description="platform ? '上方按请求创建窗口核对经营事实，下方查看累计钱包指标与供应商成本更正。' : '按累计钱包入账、消费、退款与释放，查看本工作空间的资金与请求情况。'"><el-button :icon="Refresh" :loading="loading" @click="load()">刷新累计指标</el-button></PageHeader>
   <el-alert v-if="!allowed" title="当前角色没有资金报表查看权限。请联系租户所有者。" type="info" :closable="false" />
   <template v-else>
+    <PlatformRequestLookup v-if="platform" />
     <OperatingReport v-if="platform" />
     <section v-if="platform" class="panel"><div class="filters"><span class="muted">累计钱包指标与成本核对</span><el-select v-model="tenantId" clearable filterable placeholder="全部客户" style="width:250px" aria-label="报表客户范围" @change="filterTenant"><el-option v-for="tenant in tenants" :key="tenant.id" :label="tenant.name" :value="tenant.id" /></el-select><span class="muted small-text">全生命周期累计 · 钱包 COIN / 供应商成本 CNY</span></div></section>
     <ErrorNotice :message="error" @retry="load()" />

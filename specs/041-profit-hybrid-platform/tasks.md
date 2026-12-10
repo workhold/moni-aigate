@@ -1,6 +1,6 @@
 # 041 实施任务与验收台账
 
-状态：R0 已通过 PR #32 合入；P0 聚焦经济基础已实现并完成本地专用环境验收（PR #33）。P1 已实现并通过专项 PG/HTTP/前端与 race 验证，完整 029 与最终 PR 见[P1 验证记录](../../docs/verification/041-p1-k3-dynamic.md)；P2/P3 仍未实施，不授予真实供应商、正式支付、external commercial 或生产资格。
+状态：R0 已通过 PR #32 合入；P0 聚焦经济基础已实现并完成本地专用环境验收（PR #33）。P1 已实现并通过专项 PG/HTTP/前端与 race 验证，完整 029 与最终 PR 见[P1 验证记录](../../docs/verification/041-p1-k3-dynamic.md)；P2 分片实施，P3 仍未实施，不授予真实供应商、正式支付、external commercial 或生产资格。
 
 ## R0：总体设计
 
@@ -45,6 +45,7 @@
 
 - [x] 上游网关接入首片，支持 New API 与通用 OpenAI 兼容渠道的管理员连接、目录发现、独立试调和路由草稿。[子规格](p2-gateway-onboarding.md) · [验收](../../docs/verification/041-p2-gateway-onboarding.md)
 - [x] 管理台支持同渠道多上游模型的路由编辑，按活动版本保留高级策略，商品路由使用专用发布流程。已补客户地域授权、关联已有成员与财务制单按钮的权限展示。[维护合同](p2-gateway-onboarding.md#管理台维护) · [验收](../../docs/verification/041-p2-gateway-onboarding.md#管理台维护验收)
+- [x] 在「运营与成本报表」按完整请求 ID 查看结果、结算、路由、逐次用量与成本。[子规格](p2-request-lookup.md)
 - [ ] ExecutionAdapter 不改变现有选择/首事件/取消/重试结果，ExecutionEvidence 只追加原 attempt。
 - [ ] 完成供应与执行、商品与路由、请求与利润三个工作台。
 - [ ] AdminConnector 先只读 Capabilities/ReadSnapshot/BuildChangePlan； unmanaged 默认不写。

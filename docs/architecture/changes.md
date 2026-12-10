@@ -9608,3 +9608,47 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `internal/operations/wallet_sources_roles_test.go`
 
 </details>
+
+## 2026-12-10T03:47:15Z · 869bd83bba08
+
+041-P2 运营按请求 ID 查单。复核平台报表权限、文本与媒体唯一定位、同一只读快照、路由与计量来源、原币成本、控制台与 029 浏览器用例。新增媒体查单索引，不改动派发、结算或采购写路径。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2729 个源文件；本次 17 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/server/dynamic_routing_integration_test.go`
+- added `internal/server/request_lookup.go`
+- added `internal/server/request_lookup_e2e_integration_test.go`
+- added `internal/server/request_lookup_integration_test.go`
+- added `internal/server/request_lookup_queries.go`
+- modified `internal/server/server.go`
+- added `migrations/current_023_media_request_lookup_index.sql`
+- modified `scripts/phase1_browser_qa.py`
+- added `specs/041-profit-hybrid-platform/p2-request-lookup.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- added `web/src/components/PlatformRequestLookup.vue`
+- modified `web/src/components/RouteAttempts.vue`
+- added `web/src/platform-request-lookup.ts`
+- modified `web/src/views/ReportsView.vue`
+- added `web/tests/platform-request-lookup.test.mjs`
+
+</details>
+
+## 2026-12-10T03:57:15Z · 2c57e6e14327
+
+浏览器验收修正查单路由版本的十进制字符串合同。核对媒体空版本、文本精度与 HTTP 合同断言，路由和资金写路径不变。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2729 个源文件；本次 5 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/server/request_lookup.go`
+- modified `internal/server/request_lookup_e2e_integration_test.go`
+- modified `internal/server/request_lookup_integration_test.go`
+- modified `internal/server/request_lookup_queries.go`
+- modified `specs/041-profit-hybrid-platform/p2-request-lookup.md`
+
+</details>

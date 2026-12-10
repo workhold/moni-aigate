@@ -47,6 +47,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `GET/POST /api/keys`、`DELETE /api/keys/{id}` | 租户 owner/受限成员 | 创建一次性可见 Key、只读元数据、撤销 |
 | `GET /api/wallet`、`GET /api/journals` | owner/billing viewer | 本租户可用、冻结、净入账与消费；游标分页 |
 | `GET /api/requests`、`GET /api/requests/{id}` | 租户会话 | 本租户请求和收费状态，隐藏供应商秘密 |
+| `GET /api/platform/requests/{id}` | 平台管理员、财务经办、财务审批 | 按完整请求 ID 读历史结果、结算、路由和逐次用量及采购成本，可用 `tenant_id` 消解歧义 |
 | `GET /api/models`、`GET /api/prices` | 租户会话 | 能力/售价版本/生效时间 |
 | `POST /api/platform/tenants` | 平台管理员 | 邀请开户，创建租户及 owner |
 | `POST /api/platform/channels`、`PATCH .../{id}` | 平台管理员 | 平台渠道与凭据，返回值不含密钥 |
@@ -552,6 +553,8 @@ SSRF 防护覆盖主调用、探测、模型发现：限制 scheme/port、拒绝
 ```
 
 以上为低保真信息草图，不是成品 UI。金额分列显示可用/冻结，不能只显示一个让客户误以为已消费的余额；未知显示“待核对”，不能用 0 代替。Key 创建页必须醒目提示仅显示一次。人工入账页必须显示“已核实线下收款”，不能模拟在线支付成功。
+
+「运营与成本报表」已提供[按请求 ID 查单](../../specs/041-profit-hybrid-platform/p2-request-lookup.md)，查询独立于报表时间窗。控制台以请求发生时的路由和渠道版本展示结果，现有客户结算、用量证据与采购成本分别显示。
 
 可选Open WebUI接入单独标为未验证集成；它可能额外生成标题/标签等任务，每个实际推理请求单独收费。客户自有实例应配置本租户受限Key并按需关闭未支持功能；平台代管跨客户共享聊天实例需另立身份与凭据隔离规格。
 

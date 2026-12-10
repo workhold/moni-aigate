@@ -776,6 +776,12 @@ sequenceDiagram
 
 `cash_refunded` 只汇总报表时间窗及可选 tenant 内 completed 订单的实际法币，不冲减付款基准，也不按模型或请求重复分摊；summary 展示汇总，model/request 映射和请求级 CSV 现金退款列为空。JSON/CSV 与[控制台](../../web/src/operating-report.ts)严格区分 COIN 微币和 CNY/USD 微法币，拒绝旧 `micro_cny` 消费口径。权限沿用平台报表与现有 APP SELECT，没有新增表、第二事实源、运行时写权限或供应商/生产验收。完整验证见[034.5验证记录](../verification/034-5-reporting-wallet-composition.md)。
 
+### 041-P2 平台请求查单
+
+「运营与成本报表」按完整请求 ID 读取单次调用，独立于经营报表日期窗。管理员、财务经办和财务审批沿用平台报表权限。查询在同一有界只读快照读取文本或媒体的请求、资金、路由和尝试，按所属客户绑定来源事实。媒体请求按 ID 定位使用 `current_023` 索引；多条记录命中时返回冲突，由操作员指定客户后重查。
+
+客户币数与供应商原币成本分别显示。尝试使用实际持久化的计量证据、渠道版本、上游模型和当前成本，采购成本可见已记录的 outer 与 inner 组件。缺值保持待核对，控制台只渲染业务字段。参见[查询](../../internal/server/request_lookup.go)、[控制台](../../web/src/components/PlatformRequestLookup.vue)和[子规格](../../specs/041-profit-hybrid-platform/p2-request-lookup.md)。
+
 ### 034.6 独立展示版本与约合
 
 [`current_010_coin_display.sql`](../../migrations/current_010_coin_display.sql)新增独立 `coin_display_versions`，创世为“币”且约合关闭，后续显示名/比例版本追加不可变。它不是 `coin_rate_versions` 的扩展，也没有钱包、settlement、route或metering外键。当前只取最大version；显示名限1..32字节，约合关闭时三个字段全NULL，开启时只允许CNY/USD和正int64有理数。APP仅SELECT/INSERT，worker/projection无业务写入，历史schema按capability处理，既有68个受审函数不变。
