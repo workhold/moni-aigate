@@ -52,6 +52,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `POST /api/platform/tenants` | 平台管理员 | 邀请开户，创建租户及 owner |
 | `POST /api/platform/channels`、`PATCH .../{id}` | 平台管理员 | 平台渠道与凭据，返回值不含密钥 |
 | `POST /api/platform/channels/{id}/probe` | 平台管理员 | 受相同出口安全策略约束的探测 |
+| `GET /api/platform/channels/{id}/onboarding-probe-versions`、`GET /api/platform/channels/{id}/onboarding-probes` | 平台管理员 | 分页读取外部网关版本及其历史试调；保留有意图但尚无结果的原单 |
 | `PUT /api/platform/models/{id}/bindings` | 平台管理员 | 原子替换账号池映射，需配置 revision 防覆盖 |
 | `POST /api/platform/price-versions` | 平台管理员 | 创建未来生效售价，不能原地修改生效版本 |
 | `POST /api/platform/credits`、`POST .../{id}/approve` | 财务制单/审批 | 记录已核款充值，审批入账；不同账号 |

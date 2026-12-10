@@ -208,6 +208,8 @@ func (s *Server) Engine() *gin.Engine {
 	p.POST("/channels/:id/probe", s.probe)
 	p.GET("/channels/:id/onboarding-probe", s.readGatewayOnboardingProbe)
 	p.POST("/channels/:id/onboarding-probe", s.gatewayOnboardingProbe)
+	p.GET("/channels/:id/onboarding-probe-versions", s.gatewayOnboardingVersions)
+	p.GET("/channels/:id/onboarding-probes", s.gatewayOnboardingProbes)
 	p.POST("/channels/:id/discover-models", s.discoverModels)
 	p.GET("/channels/:id/model-discoveries", s.modelDiscoveries)
 	p.GET("/channels/:id/model-discoveries/:discoveryID", s.modelDiscovery)

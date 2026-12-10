@@ -9694,3 +9694,40 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `scripts/phase1_browser_qa_test.py`
 
 </details>
+
+## 2026-12-10T10:31:52Z · 20a5d8ef6ebd
+
+041-P2 上游网关试调历史。复核管理员只读边界、按版本的试调意图与终态、分页、未知采购成本以及桌面与移动端查看验收。沿用现有持久表与凭据角色。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2741 个源文件；本次 14 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `internal/catalog/gateway_onboarding_history.go`
+- added `internal/server/gateway_onboarding_history.go`
+- added `internal/server/gateway_onboarding_history_integration_test.go`
+- modified `internal/server/server.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/p2-gateway-onboarding.md`
+- added `specs/041-profit-hybrid-platform/p2-gateway-probe-history.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- added `web/src/components/GatewayProbeHistory.vue`
+- added `web/src/gateway-probe-history.ts`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/gateway-probe-history.test.mjs`
+
+</details>
+
+## 2026-12-10T10:40:21Z · b1a718f5c9dc
+
+试调历史浏览器验收在选项动画完成且可命中时点击。仍验证真实版本切换和只读请求。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2741 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+
+</details>
