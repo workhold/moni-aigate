@@ -11,11 +11,15 @@ import { protocolInfo } from '../inference'
 import { operatingFiatText } from '../operating-report'
 import { knownLookupCost, parsePlatformRequestLookup, platformLookupRouteEvidence, platformRequestLookupPath } from '../platform-request-lookup'
 import type { PlatformRequestLookup } from '../platform-request-lookup'
+import { lookupRouteTarget, reconciliationLink, reconciliationStateLabel } from '../request-reconciliation'
+import type { RequestSource } from '../request-reconciliation'
 import { session } from '../session'
 
 const route = useRoute(), scope = createCommerceScope()
 const requestID = ref(''), tenantID = ref(''), needsTenant = ref(false)
+const source = ref<RequestSource>(), needsSource = ref(false)
 const result = shallowRef<PlatformRequestLookup | null>(null)
+const reconciliationTarget = computed(() => result.value?.reconciliation ? reconciliationLink(result.value) : null)
 const routeEvidence = computed(() => result.value?.source === 'text' ? platformLookupRouteEvidence(result.value) : undefined)
 const busy = ref(false), error = ref('')
 const allowed = computed(() => route.path === '/platform/reports' &&
@@ -34,11 +38,15 @@ async function lookup() {
   if (!allowed.value) return
   clearResult()
   let path: string
-  const id = requestID.value.trim(), tenant = tenantID.value.trim()
-  try { path = platformRequestLookupPath(id, tenant) }
+  const id = requestID.value.trim(), tenant = tenantID.value.trim(), filter = source.value
+  try { path = platformRequestLookupPath(id, tenant, filter) }
   catch (cause) { error.value = errorText(cause); return }
   if (needsTenant.value && !tenant) {
     error.value = '此请求 ID 对应多条记录，请输入完整客户 ID。'
+    return
+  }
+  if (needsSource.value && !filter) {
+    error.value = '请选择文本或媒体来源。'
     return
   }
   const ticket = scope.ticket('lookup')
@@ -46,24 +54,36 @@ async function lookup() {
   busy.value = true
   try {
     const response = await request<unknown>(path, 'GET', undefined, undefined, active)
-    if (active()) result.value = parsePlatformRequestLookup(response.data, id, tenant)
+    if (active()) result.value = parsePlatformRequestLookup(response.data, id, tenant, filter)
   } catch (cause) {
     if (!active()) return
-    if (cause instanceof ApiError && cause.status === 409 && cause.code === 'request_id_ambiguous') needsTenant.value = true
+    if (cause instanceof ApiError && cause.status === 409 && cause.code === 'request_id_ambiguous') {
+      needsTenant.value = true
+      needsSource.value = !!tenant
+    }
     error.value = errorText(cause)
   } finally { if (active()) busy.value = false }
 }
 
 watch(requestID, () => {
-  needsTenant.value = false; tenantID.value = ''
+  needsTenant.value = false; tenantID.value = ''; source.value = undefined; needsSource.value = false
   clearResult()
 }, { flush: 'sync' })
-watch(tenantID, clearResult, { flush: 'sync' })
+watch(tenantID, () => { source.value = undefined; needsSource.value = false; clearResult() }, { flush: 'sync' })
+watch(source, clearResult, { flush: 'sync' })
 watch(context, () => {
   scope.reset(context.value)
-  requestID.value = ''; tenantID.value = ''; needsTenant.value = false
+  requestID.value = ''; tenantID.value = ''; needsTenant.value = false; source.value = undefined; needsSource.value = false
   clearResult()
-}, { flush: 'sync' })
+  if (!allowed.value) return
+  try {
+    const target = lookupRouteTarget(route.query)
+    if (!target) return
+    requestID.value = target.request; tenantID.value = target.tenant; source.value = target.source
+    needsTenant.value = !!target.tenant; needsSource.value = !!target.source
+    void lookup()
+  } catch (cause) { error.value = errorText(cause) }
+}, { immediate: true, flush: 'sync' })
 onBeforeUnmount(() => scope.reset())
 
 function channelKind(kind: string | null) {
@@ -93,7 +113,11 @@ const costSourceLabels: Record<string, string> = { correction: '成本更正', f
       <form class="lookup-form" @submit.prevent="lookup">
         <el-input v-model="requestID" placeholder="完整请求 ID" aria-label="完整请求 ID" autocomplete="off" clearable />
         <el-input v-if="needsTenant" v-model="tenantID" placeholder="完整客户 ID" aria-label="完整客户 ID" autocomplete="off" clearable />
-        <el-button type="primary" native-type="submit" :icon="Search" :loading="busy" :disabled="!requestID.trim() || (needsTenant && !tenantID.trim())">查单</el-button>
+        <el-select v-if="needsSource" v-model="source" placeholder="请求来源" aria-label="请求来源" class="lookup-source">
+          <el-option label="文本" value="text" />
+          <el-option label="媒体" value="media" />
+        </el-select>
+        <el-button type="primary" native-type="submit" :icon="Search" :loading="busy" :disabled="!requestID.trim() || (needsTenant && !tenantID.trim()) || (needsSource && !source)">查单</el-button>
       </form>
       <el-alert v-if="error" class="lookup-error" :title="error" type="error" :closable="false" show-icon />
       <section v-if="result" class="lookup-result" data-testid="platform-request-lookup-result" aria-label="请求明细">
@@ -114,6 +138,15 @@ const costSourceLabels: Record<string, string> = { correction: '成本更正', f
           <dt>本地交付阶段</dt><dd>{{ label(result.delivery_stage) }}</dd>
           <dt v-if="result.finalization_source">收尾依据</dt><dd v-if="result.finalization_source">{{ result.finalization_source === 'cache' ? '同租户精确缓存' : label(result.finalization_source) }}</dd>
         </dl>
+        <section v-if="result.reconciliation" class="lookup-reconciliation" aria-label="收费核对关联">
+          <h3>收费核对</h3>
+          <dl class="detail-list">
+            <dt>核对单 ID</dt><dd class="mono">{{ result.reconciliation.id }}</dd>
+            <dt>核对状态</dt><dd>{{ reconciliationStateLabel(result.reconciliation.state) }}</dd>
+            <dt>资金截止</dt><dd>{{ time(result.reconciliation.deadline) }}</dd>
+          </dl>
+          <router-link v-if="reconciliationTarget" :to="reconciliationTarget" class="reconciliation-link">查看收费核对</router-link>
+        </section>
         <h3>计量与结算</h3>
         <dl class="detail-list">
           <dt>客户计量</dt><dd>
@@ -186,10 +219,13 @@ const costSourceLabels: Record<string, string> = { correction: '成本更正', f
 <style scoped>
 .lookup-form { display: flex; align-items: center; gap: 12px; max-width: 850px; }
 .lookup-form .el-input { min-width: 0; }
+.lookup-source { flex: 0 0 120px; }
 .lookup-error { margin-top: 14px; }
 .lookup-result { min-width: 0; margin-top: 20px; padding-top: 18px; border-top: 1px solid #e4eaf0; }
 .lookup-result h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
 .lookup-result .detail-list { gap: 10px 12px; margin: 0 0 16px; }
+.lookup-reconciliation { padding: 14px; border: 1px solid #e4eaf0; border-radius: 8px; margin-bottom: 16px; }
+.reconciliation-link { color: var(--el-color-primary); font-size: 13px; font-weight: 500; }
 .lookup-attempt { min-width: 0; margin: 12px 0; padding: 16px; border: 1px solid #e4eaf0; border-radius: 8px; }
 .lookup-attempt .detail-list { margin-bottom: 0; }
 .attempt-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }

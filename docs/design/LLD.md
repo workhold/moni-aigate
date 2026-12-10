@@ -58,6 +58,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `POST /api/platform/refunds`、`POST .../{id}/approve` | 财务制单/审批 | 退回平台钱包，绑定原结算及原因 |
 | `POST /api/platform/{credits,refunds}/{id}/{reject,withdraw}`、`GET .../{id}/termination` | 独立财务审批人拒绝，原制单人撤销，原操作者读回执 | 必填原因及 `Idempotency-Key`，同事务写终态回执及审计，关闭关联充值申请 |
 | `POST /api/platform/cash-refunds/{id}/close-ineligible` | 独立财务审批人 | 原制单人当前不合格且待审批单无冻结时，提交原因关闭原单及关联客户申请，保留完整审计 |
+| `GET /api/platform/reconciliations` | 平台管理员、财务经办、财务审批 | 浏览现有分页，或按完整 `request_id` 与 `tenant_id` 精确读取原核对单与预占状态 |
 | `POST /api/platform/reconciliations/{id}/resolve` | 财务操作员/审批员 | 申请有证据结算，或审批员直接释放；理由必填、完整审计 |
 | `POST /api/platform/reconciliations/{id}/approve` | 不同财务审批账号 | 核对新增客户收费的证据并审批，仍受R与deadline约束 |
 | `GET /health/live`、`GET /health/ready` | 探针 | live 与数据库/初始化 ready 分开 |
@@ -555,6 +556,8 @@ SSRF 防护覆盖主调用、探测、模型发现：限制 scheme/port、拒绝
 以上为低保真信息草图，不是成品 UI。金额分列显示可用/冻结，不能只显示一个让客户误以为已消费的余额；未知显示“待核对”，不能用 0 代替。Key 创建页必须醒目提示仅显示一次。人工入账页必须显示“已核实线下收款”，不能模拟在线支付成功。
 
 「运营与成本报表」已提供[按请求 ID 查单](../../specs/041-profit-hybrid-platform/p2-request-lookup.md)，查询独立于报表时间窗。控制台以请求发生时的路由和渠道版本展示结果，现有客户结算、用量证据与采购成本分别显示。
+
+请求明细与收费核对通过已持久化请求关联。进入精确核对视图时按所属客户和请求 ID 读取原单，回查附文本来源以消解偶然同 ID 的媒体请求。链接只读取已有事实，核对写操作仍在原资源执行。[联动合同](../../specs/041-profit-hybrid-platform/p2-request-reconciliation-links.md)
 
 可选Open WebUI接入单独标为未验证集成；它可能额外生成标题/标签等任务，每个实际推理请求单独收费。客户自有实例应配置本租户受限Key并按需关闭未支持功能；平台代管跨客户共享聊天实例需另立身份与凭据隔离规格。
 

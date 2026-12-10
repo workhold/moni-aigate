@@ -36,8 +36,15 @@ type requestLookup struct {
 	Reservation        json.RawMessage        `json:"reservation"`
 	Settlement         json.RawMessage        `json:"settlement"`
 	Usage              json.RawMessage        `json:"usage"`
+	Reconciliation     *requestReconciliation `json:"reconciliation"`
 	Attempts           []requestLookupAttempt `json:"attempts"`
 	RouteDecisions     []requestLookupRoute   `json:"route_decisions"`
+}
+
+type requestReconciliation struct {
+	ID       string    `json:"id"`
+	State    string    `json:"state"`
+	Deadline time.Time `json:"deadline"`
 }
 
 type requestLookupAttempt struct {
@@ -94,14 +101,14 @@ func (s *Server) platformRequestLookup(c *gin.Context) {
 	request := c.Param("id")
 	params, err := url.ParseQuery(c.Request.URL.RawQuery)
 	tenant := params.Get("tenant_id")
-	if err != nil || !canonicalUUID(request) || request == uuid.Nil.String() ||
-		(c.Request.URL.RawQuery != "" && (len(params) != 1 || len(params["tenant_id"]) != 1 || !canonicalUUID(tenant) || tenant == uuid.Nil.String())) {
-		s.fail(c, http.StatusBadRequest, "invalid_request_lookup", "请提供规范的请求 ID 和可选客户 ID")
+	source := params.Get("source")
+	if err != nil || !canonicalRequestLookupID(request) || !validRequestLookupQuery(c.Request.URL.RawQuery, params) {
+		s.fail(c, http.StatusBadRequest, "invalid_request_lookup", "请提供规范的请求 ID，可指定客户及其文本或媒体来源")
 		return
 	}
-	result, err := s.readPlatformRequest(c.Request.Context(), request, tenant)
+	result, err := s.readPlatformRequest(c.Request.Context(), request, tenant, source)
 	if errors.Is(err, errRequestIDAmbiguous) {
-		s.fail(c, http.StatusConflict, "request_id_ambiguous", "请求 ID 指向多条记录，请指定所属客户；同一客户的重复记录需平台核对")
+		s.fail(c, http.StatusConflict, "request_id_ambiguous", "请求 ID 指向多条记录，请指定客户；同一客户有多条记录时也需指定来源")
 		return
 	}
 	if err != nil {
@@ -111,7 +118,22 @@ func (s *Server) platformRequestLookup(c *gin.Context) {
 	s.ok(c, result)
 }
 
-func (s *Server) readPlatformRequest(ctx context.Context, id, tenant string) (requestLookup, error) {
+func canonicalRequestLookupID(value string) bool {
+	return canonicalUUID(value) && value != uuid.Nil.String()
+}
+
+func validRequestLookupQuery(raw string, params url.Values) bool {
+	if raw == "" {
+		return true
+	}
+	if len(params["tenant_id"]) != 1 || !canonicalRequestLookupID(params.Get("tenant_id")) {
+		return false
+	}
+	return len(params) == 1 || len(params) == 2 && len(params["source"]) == 1 &&
+		(params.Get("source") == "text" || params.Get("source") == "media")
+}
+
+func (s *Server) readPlatformRequest(ctx context.Context, id, tenant, source string) (requestLookup, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	tx, err := s.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
@@ -128,10 +150,10 @@ func (s *Server) readPlatformRequest(ctx context.Context, id, tenant string) (re
 	}
 	type requestMatch struct{ Source, Tenant string }
 	rows, err := tx.Query(ctx, `SELECT source,tenant_id FROM (
-		SELECT 'text' AS source,tenant_id FROM request_records WHERE id=$1 AND ($2='' OR tenant_id=$2)
+		SELECT 'text' AS source,tenant_id FROM request_records WHERE id=$1 AND ($2='' OR tenant_id=$2) AND ($3='' OR $3='text')
 		UNION ALL
-		SELECT 'media' AS source,tenant_id FROM media_requests WHERE id=$1 AND ($2='' OR tenant_id=$2)
-	) matches LIMIT 2`, id, tenant)
+		SELECT 'media' AS source,tenant_id FROM media_requests WHERE id=$1 AND ($2='' OR tenant_id=$2) AND ($3='' OR $3='media')
+	) matches LIMIT 2`, id, tenant, source)
 	if err != nil {
 		return requestLookup{}, err
 	}
@@ -154,11 +176,14 @@ func (s *Server) readPlatformRequest(ctx context.Context, id, tenant string) (re
 	err = tx.QueryRow(ctx, history, id, match.Tenant).Scan(&result.TenantName, &result.ModelID, &result.ModelName,
 		&result.Protocol, &result.ExecutionKind, &result.ProfileVersion, &result.Status, &result.BillingStatus, &result.CreatedAt,
 		&result.RouteRevision, &result.ProtocolOutcome, &result.TransportEndReason, &result.DeliveryStage, &result.FinalizationSource,
-		&result.Reservation, &result.Settlement, &result.Usage)
+		&result.Reservation, &result.Settlement, &result.Usage, &result.Reconciliation)
 	if err != nil {
 		return requestLookup{}, err
 	}
 	result.CreatedAt = result.CreatedAt.UTC()
+	if result.Reconciliation != nil {
+		result.Reconciliation.Deadline = result.Reconciliation.Deadline.UTC()
+	}
 	rows, err = tx.Query(ctx, attempts, id, match.Tenant)
 	if err != nil {
 		return requestLookup{}, err

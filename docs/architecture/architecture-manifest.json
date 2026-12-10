@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-10T03:57:15Z",
-  "review_reason": "浏览器验收修正查单路由版本的十进制字符串合同。核对媒体空版本、文本精度与 HTTP 合同断言，路由和资金写路径不变。",
-  "snapshot_sha256": "2c57e6e14327b9f35b1c508eb1d2d60bd6b42d9e52221cb364248c094da51a81",
-  "architecture_sha256": "ce60dd6e0d6ca53660d3ec53e84b05b6498a45063f7de29e92a410b6162a0bf5",
-  "history_sha256": "d2f12e7edfb5d4d3c78384be2e83cc779be84fbdedbf86192d1b9ad5063a3e61",
+  "reviewed_at": "2026-12-10T08:41:09Z",
+  "review_reason": "修正收费核对 029 浏览器用例在 Python 3.9 下比较不定长小数微秒的兼容性。精确核对资金截止时刻，产品与数据库结构不变。",
+  "snapshot_sha256": "caa14b783233dac8277d8788abd94cff204ef704cf1094811935942f9433ae33",
+  "architecture_sha256": "1c803d01acedcae52b8eb68c7260bce30c765d2deb9039dfecdeac9c980061b4",
+  "history_sha256": "f0c6137cc58e79f999b9d3d7cc3b71bf85cacf9bb344953520a9aa0dd906ab06",
   "files": [
     {
       "path": ".dockerignore",
@@ -189,11 +189,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "9c0f61aae0f7342cab85917cfb0c8816139708cee71abf234d8a56e5f48b12e1"
+      "sha256": "1fb0d17777931cd4fda199c304b3405d49b8b0fa99209093a0318b42f316ab7c"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "82de807670511bfec3b8c9ff9a23db4d723076a62f90ae15044da4f80229fc98"
+      "sha256": "584acbfda29eeb351028d9aeeed9d363d0948c8ca920a6b7a7de166e7f5e60c5"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -7377,7 +7377,7 @@
     },
     {
       "path": "internal/server/billing_handlers.go",
-      "sha256": "a0075f0f9105a5c3b10cf80b0c3aee88ae7ee7cc24a84f81fa892f71adbefbca"
+      "sha256": "86074b6d493445b19faa96264157c2dd0552f7b6d047d9f2d444378aab0946c4"
     },
     {
       "path": "internal/server/binding_isolation.go",
@@ -7865,7 +7865,7 @@
     },
     {
       "path": "internal/server/request_lookup.go",
-      "sha256": "f749ee0454e588961e84640587b6e60ca1b0b629649c5b4cd72e254ce0f687f4"
+      "sha256": "8373576eb0fe2db529bf2747d1b0fab82315502a45a33d372451d66876e01b38"
     },
     {
       "path": "internal/server/request_lookup_e2e_integration_test.go",
@@ -7873,11 +7873,15 @@
     },
     {
       "path": "internal/server/request_lookup_integration_test.go",
-      "sha256": "9cee480b59cdc88d8b48505298d48822544900bcb4eaeac93b12337f4522a419"
+      "sha256": "503c20f4b14dc806d8a12be4a220958eea532eec2bd0105cb2f2d79d4ce14dd7"
     },
     {
       "path": "internal/server/request_lookup_queries.go",
-      "sha256": "25b32d6f381b2ca8c0581462788d9eef0aa8d9db8f4c1cc998ddd7c9ea014883"
+      "sha256": "21136b517e0414f47c7b83415cb616a4f678ecf0aa008c7cbaeb68c94ecbee01"
+    },
+    {
+      "path": "internal/server/request_reconciliation_integration_test.go",
+      "sha256": "c5d01df587b7a797226be3b6614312486a3c05139e9db7268f8deb8a80d9d8a6"
     },
     {
       "path": "internal/server/retrieval_integration_test.go",
@@ -8785,11 +8789,11 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "c1f8e4f6567544cdd0d696b91dcc74cd2c63bfdfde355e954427b6239e4ad995"
+      "sha256": "64a9ab6dcdad7dd5b60c8622288a14e785ffcc3ebb35c6d66c0eea025c5ad91b"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
-      "sha256": "bc936409d342ff68f19218d545c614b65bc443dc0635d416ebe1fd7c50aa6d14"
+      "sha256": "e7edbbb16dbecd29581046657c7ca532b5c8c0c81f0869accfc43b67eb1a7e0e"
     },
     {
       "path": "scripts/phase1_mock_acceptance_test.py",
@@ -10061,7 +10065,11 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-request-lookup.md",
-      "sha256": "6ced55c0f67057cfce0c83cb7d3c3df0d7a9fff81d1dcb9176f26021a46b19d7"
+      "sha256": "cd67a2b398c6dbef205fd63526667ee3dccd2ae19d33e1cc8c5b00776e4a26ae"
+    },
+    {
+      "path": "specs/041-profit-hybrid-platform/p2-request-reconciliation-links.md",
+      "sha256": "7fb5f623c1cab734405da3ae33ca58a0e5bd5ea1513fab008850197322e1faf7"
     },
     {
       "path": "specs/041-profit-hybrid-platform/spec.md",
@@ -10069,7 +10077,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "e83c9bfef9d51509e8e0f3c9b979e0b4cb0864bef36f9ed65d8103fa367c2751"
+      "sha256": "71ef10f756aa9ada2e40f560535e728d19da10ee3390a9abe7eba83a96d27b4f"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -10297,7 +10305,7 @@
     },
     {
       "path": "web/src/components/PlatformRequestLookup.vue",
-      "sha256": "b695896eb62987e589ea23ca0931c09127ad2f64df8691fbb2ec95da049032f0"
+      "sha256": "19842697e7eacadcdb141c5f1c20776427460684ce61acbe1f58c511ee299eb4"
     },
     {
       "path": "web/src/components/PlatformRoleEditor.vue",
@@ -10314,6 +10322,10 @@
     {
       "path": "web/src/components/ProcurementWriter.vue",
       "sha256": "170ed6bbb4619809fa3f5972e7296260e055d066e6042f3217865a1776ec675f"
+    },
+    {
+      "path": "web/src/components/ReconciliationActions.vue",
+      "sha256": "ba45eaeca08fe50ab58f6bcf757b794655212d697f3b4962c13e9179d65663b6"
     },
     {
       "path": "web/src/components/ReleaseQualification.vue",
@@ -10493,7 +10505,7 @@
     },
     {
       "path": "web/src/platform-request-lookup.ts",
-      "sha256": "926307b88b51c446b978b57f37be4117675f1db6948e784ef71eccce24821f74"
+      "sha256": "30117ef109ddce10bb36e17feb3c25cc2ee61c1855453ef4096427fa4d98f99e"
     },
     {
       "path": "web/src/playground-state.ts",
@@ -10538,6 +10550,10 @@
     {
       "path": "web/src/reporting.ts",
       "sha256": "ce887456a811f3f8df7460d86f7e259efc3aaf093ec55ed878403c84783e315a"
+    },
+    {
+      "path": "web/src/request-reconciliation.ts",
+      "sha256": "d19d26aef4f0f89c765cd6535f2a2cf93ae9b8d353905517a44bff6768ccf7cb"
     },
     {
       "path": "web/src/request-wire.ts",
@@ -10605,7 +10621,7 @@
     },
     {
       "path": "web/src/views/PlatformView.vue",
-      "sha256": "15e87520daf1b9651a346e51d8f2ecdb6256141383bd2d8b6800ab5d0d20913f"
+      "sha256": "6c1ce7d60d147d404faba2a39900fceab8a37c3c9e9bf9e04beb04b53db88bd3"
     },
     {
       "path": "web/src/views/PlaygroundView.vue",
@@ -10837,7 +10853,7 @@
     },
     {
       "path": "web/tests/platform-request-lookup.test.mjs",
-      "sha256": "54eab5fe8eba964f314cb1cd122f4d9e43a07753c2eaae0235e5ae09601a5e86"
+      "sha256": "bec50fe4935b1dd101cb7326bab104f523b96eef3db0776780921dd3352366ef"
     },
     {
       "path": "web/tests/pricing-state.test.mjs",
@@ -10878,6 +10894,10 @@
     {
       "path": "web/tests/reporting.test.mjs",
       "sha256": "7245dd939b137842a0ba1850da2c40474bb7adffa612cc96a31b2427fc3ea596"
+    },
+    {
+      "path": "web/tests/request-reconciliation.test.mjs",
+      "sha256": "800c17fbf0a8fbf817b6dc892d02a52fdd0ba947f4f76afa9f85d79895234fd4"
     },
     {
       "path": "web/tests/request-wire.test.mjs",
