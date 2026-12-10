@@ -1,7 +1,7 @@
 package server
 
 const textRequestLookupSQL = `SELECT t.name,r.model_id,m.public_name,r.protocol,r.execution_kind,r.profile_version,r.status,r.billing_status,r.created_at,
- r.route_revision,f.protocol_outcome,f.transport_end_reason,f.delivery_stage,f.source,
+ r.route_revision::text,f.protocol_outcome,f.transport_end_reason,f.delivery_stage,f.source,
  CASE WHEN v.id IS NOT NULL THEN jsonb_build_object('id',v.id,'status',v.status,'amount',v.amount::text,'deadline',v.deadline) END,
  CASE WHEN st.id IS NOT NULL THEN jsonb_build_object('id',st.id,'status',st.status,'reason',st.reason,'charged_amount',st.charged_amount::text,
   'refunded_amount',st.refunded_amount::text,'raw_amount',st.raw_retail_amount::text,'waived_amount',st.waived_retail_amount::text,
@@ -64,7 +64,7 @@ const textRequestAttemptsSQL = `SELECT a.id,a.sequence,a.channel_id,c.name,a.cha
 
 const mediaRequestLookupSQL = `SELECT t.name,q.model_key,q.model_key,q.operation,
  CASE WHEN q.operation='video_generation' THEN 'asynchronous' ELSE 'synchronous' END,
- q.profile_version,q.state,COALESCE(st.status,q.state),q.created_at,NULL::bigint,NULL::text,NULL::text,NULL::text,o.source,
+ q.profile_version,q.state,COALESCE(st.status,q.state),q.created_at,NULL::text,NULL::text,NULL::text,NULL::text,o.source,
  CASE WHEN v.id IS NOT NULL THEN jsonb_build_object('id',v.id,'status',v.status,'amount',v.amount::text,'deadline',v.deadline) END,
  CASE WHEN st.id IS NOT NULL THEN jsonb_build_object('id',st.id,'status',st.status,'reason',st.reason,'charged_amount',st.charged_amount::text,
   'refunded_amount',NULL,'raw_amount',st.raw_amount::text,'waived_amount',NULL,'released_amount',st.released_amount::text,'created_at',st.created_at) END,

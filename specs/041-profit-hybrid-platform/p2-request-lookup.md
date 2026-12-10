@@ -13,7 +13,7 @@
 | `source`、`tenant_id`、`model_id`、`protocol`、`profile_version`、`created_at` | 请求来源（`text` 或 `media`）、所属客户、模型、协议、计量版本和发生时间 |
 | `status`、`billing_status`、`protocol_outcome`、`transport_end_reason`、`delivery_stage` | 请求与客户结算各自的状态，附已记录的交付和终止事实 |
 | `reservation`、`settlement`、`usage` | 预占、结算、释放与请求级客户计量；有记录时显示精确币数或计量维度 |
-| `route_revision`、`route_decisions` | 已冻结的路由版本与候选选择。文本保留已记录的筛选原因，媒体显示实际已有的派发事实 |
+| `route_revision`、`route_decisions` | 已冻结的路由版本（十进制字符串）与候选选择。文本保留已记录的筛选原因，媒体显示实际已有的派发事实 |
 | `attempts` | 按顺序展示尝试身份、渠道版本、上游模型、派发、供应商用量及当前 `cost`。有已记录的内层采购组件时，`cost_components` 只展示每个组件的最新修订 |
 
 客户币数和采购成本分别显示。采购成本标原币，金额与用量使用十进制字符串。只读详情仅暴露允许展示的业务字段，屏蔽请求正文、凭据、原始上游响应和证据引用。

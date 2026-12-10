@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-10T03:47:15Z",
-  "review_reason": "041-P2 运营按请求 ID 查单。复核平台报表权限、文本与媒体唯一定位、同一只读快照、路由与计量来源、原币成本、控制台与 029 浏览器用例。新增媒体查单索引，不改动派发、结算或采购写路径。",
-  "snapshot_sha256": "869bd83bba08db8c189a661bba4ab2fcd8135ff35e427d489e718fe09abe1a5c",
+  "reviewed_at": "2026-12-10T03:57:15Z",
+  "review_reason": "浏览器验收修正查单路由版本的十进制字符串合同。核对媒体空版本、文本精度与 HTTP 合同断言，路由和资金写路径不变。",
+  "snapshot_sha256": "2c57e6e14327b9f35b1c508eb1d2d60bd6b42d9e52221cb364248c094da51a81",
   "architecture_sha256": "ce60dd6e0d6ca53660d3ec53e84b05b6498a45063f7de29e92a410b6162a0bf5",
-  "history_sha256": "9494edca001ffd40fb32da7316be1d826f1e642100854d7e0dfbb7b2accdd6b3",
+  "history_sha256": "d2f12e7edfb5d4d3c78384be2e83cc779be84fbdedbf86192d1b9ad5063a3e61",
   "files": [
     {
       "path": ".dockerignore",
@@ -7865,19 +7865,19 @@
     },
     {
       "path": "internal/server/request_lookup.go",
-      "sha256": "502227fb21eb20b2596eabf8a8b70d3a9205c792be6d34941f1ace30b8ef0bf0"
+      "sha256": "f749ee0454e588961e84640587b6e60ca1b0b629649c5b4cd72e254ce0f687f4"
     },
     {
       "path": "internal/server/request_lookup_e2e_integration_test.go",
-      "sha256": "f17427d3da2e81ef7c1f401e43e422d199c2c37dd5c004aa539bf0b1451c7b0e"
+      "sha256": "3b00fadcef1fcb1c83499f648559554766b33ee7b51aab0cc5ac9b4b6787e83d"
     },
     {
       "path": "internal/server/request_lookup_integration_test.go",
-      "sha256": "1793113bf85a784c9c451bcb9282cbcf0766ffdac76af38c02d7944a2efa5084"
+      "sha256": "9cee480b59cdc88d8b48505298d48822544900bcb4eaeac93b12337f4522a419"
     },
     {
       "path": "internal/server/request_lookup_queries.go",
-      "sha256": "24b0a134b0c696b7a6f531a990442e9cd896bc975791e728886064c6f51c535d"
+      "sha256": "25b32d6f381b2ca8c0581462788d9eef0aa8d9db8f4c1cc998ddd7c9ea014883"
     },
     {
       "path": "internal/server/retrieval_integration_test.go",
@@ -10061,7 +10061,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-request-lookup.md",
-      "sha256": "ef6200e2766d9da15dae80943aa9223950dbdb939a0cb8be4407c5ef3d486b39"
+      "sha256": "6ced55c0f67057cfce0c83cb7d3c3df0d7a9fff81d1dcb9176f26021a46b19d7"
     },
     {
       "path": "specs/041-profit-hybrid-platform/spec.md",

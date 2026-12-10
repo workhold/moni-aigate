@@ -150,7 +150,7 @@ func TestPlatformRequestLookupActualNewAPIRelay(t *testing.T) {
 	}
 	if lookup.RequestID != requestID || lookup.TenantID != f.tenant || lookup.ModelID != f.model ||
 		lookup.Status != "succeeded" || lookup.BillingStatus != "settled" || lookup.RouteRevision == nil ||
-		*lookup.RouteRevision != revision || len(lookup.Attempts) != 1 {
+		*lookup.RouteRevision != strconv.FormatInt(revision, 10) || len(lookup.Attempts) != 1 {
 		t.Fatalf("lookup did not match the settled relay request %s", requestID)
 	}
 	attempt := lookup.Attempts[0]

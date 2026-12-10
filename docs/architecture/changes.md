@@ -9636,3 +9636,19 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - added `web/tests/platform-request-lookup.test.mjs`
 
 </details>
+
+## 2026-12-10T03:57:15Z · 2c57e6e14327
+
+浏览器验收修正查单路由版本的十进制字符串合同。核对媒体空版本、文本精度与 HTTP 合同断言，路由和资金写路径不变。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2729 个源文件；本次 5 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/server/request_lookup.go`
+- modified `internal/server/request_lookup_e2e_integration_test.go`
+- modified `internal/server/request_lookup_integration_test.go`
+- modified `internal/server/request_lookup_queries.go`
+- modified `specs/041-profit-hybrid-platform/p2-request-lookup.md`
+
+</details>

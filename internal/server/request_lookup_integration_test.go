@@ -60,8 +60,15 @@ func TestPlatformRequestLookupAuthorizationAndExactTextMediaFacts(t *testing.T) 
 				t.Fatalf("lookup exposed %q: %s", forbidden, response.Body.String())
 			}
 		}
+		payload := authData(t, response)
+		var wire struct {
+			RouteRevision *string `json:"route_revision"`
+		}
+		if err := json.Unmarshal(payload, &wire); err != nil {
+			t.Fatalf("route revision must use the console's exact decimal string contract: %v", err)
+		}
 		var data requestLookup
-		if err := json.Unmarshal(authData(t, response), &data); err != nil {
+		if err := json.Unmarshal(payload, &data); err != nil {
 			t.Fatal(err)
 		}
 		return data

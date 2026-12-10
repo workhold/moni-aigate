@@ -28,7 +28,7 @@ type requestLookup struct {
 	Status             string                 `json:"status"`
 	BillingStatus      string                 `json:"billing_status"`
 	CreatedAt          time.Time              `json:"created_at"`
-	RouteRevision      *int64                 `json:"route_revision"`
+	RouteRevision      *string                `json:"route_revision"`
 	ProtocolOutcome    *string                `json:"protocol_outcome"`
 	TransportEndReason *string                `json:"transport_end_reason"`
 	DeliveryStage      *string                `json:"delivery_stage"`
