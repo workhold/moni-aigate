@@ -85,6 +85,9 @@ func TestPlatformRequestLookupAuthorizationAndExactTextMediaFacts(t *testing.T) 
 		if result.RequestID != id || result.Source != "text" || result.TenantID != fixture.tenant || result.TenantName != "Lookup test tenant" || result.BillingStatus != "settled" || result.RouteRevision == nil || len(result.Attempts) != 2 || len(result.RouteDecisions) != 2 {
 			t.Fatalf("incorrect text identity, settlement, or attempt sequence: %+v", result)
 		}
+		if result.Reconciliation != nil {
+			t.Fatalf("ordinary settled text request unexpectedly had a reconciliation: %+v", result.Reconciliation)
+		}
 		first, second := result.Attempts[0], result.Attempts[1]
 		if first.Sequence != 1 || second.Sequence != 2 || second.ID != attemptID || first.ChannelVersionID == nil || second.ChannelVersionID == nil ||
 			!strings.Contains(string(first.Cost), `"amount":"0"`) || !strings.Contains(string(first.Usage), `"status":"missing"`) ||
@@ -138,6 +141,16 @@ func TestPlatformRequestLookupAuthorizationAndExactTextMediaFacts(t *testing.T) 
 	reserveMedia(id)
 	lookup(id, adminSession, http.StatusConflict, "request_id_ambiguous")
 	lookup(id+"?tenant_id="+fixture.tenant, adminSession, http.StatusConflict, "request_id_ambiguous")
+	for _, source := range []string{"text", "media"} {
+		qualified := lookup(id+"?tenant_id="+fixture.tenant+"&source="+source, adminSession, http.StatusOK, "")
+		if qualified.RequestID != id || qualified.Source != source || qualified.TenantID != fixture.tenant || qualified.Reconciliation != nil {
+			t.Fatalf("source did not disambiguate request: %+v", qualified)
+		}
+	}
+	lookup(mediaID+"?tenant_id="+fixture.tenant+"&source=text", adminSession, http.StatusNotFound, "not_found")
+	for _, query := range []string{"source=text", "tenant_id=" + fixture.tenant + "&source=", "tenant_id=" + fixture.tenant + "&source=other", "tenant_id=" + fixture.tenant + "&source=media&source=text"} {
+		lookup(id+"?"+query, adminSession, http.StatusBadRequest, "invalid_request_lookup")
+	}
 	if fixture.posts.Load() != 2 {
 		t.Fatal("lookup triggered upstream work")
 	}
@@ -162,7 +175,7 @@ func TestPlatformRequestLookupRetainsProvisionalRetailAndSupplierQuantities(t *t
 	if err != nil {
 		t.Fatal(err)
 	}
-	lookup, err := fixture.server.readPlatformRequest(ctx, id, fixture.tenant)
+	lookup, err := fixture.server.readPlatformRequest(ctx, id, fixture.tenant, "")
 	if err != nil || len(lookup.Attempts) != 1 || lookup.BillingStatus != "pending_reconciliation" || lookup.Settlement != nil {
 		t.Fatalf("provisional observation changed the pending request: %+v err=%v", lookup, err)
 	}

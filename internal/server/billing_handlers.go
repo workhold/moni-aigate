@@ -3,12 +3,14 @@ package server
 import (
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+
 	"github.com/gin-gonic/gin"
 	"github.com/moni-ai/moni-aigate/internal/billing"
 	"github.com/moni-ai/moni-aigate/internal/strictjson"
-	"io"
-	"net/http"
-	"strings"
 )
 
 func billingError(c *gin.Context, s *Server, e error) bool {
@@ -267,10 +269,32 @@ func (s *Server) approveRefund(c *gin.Context) {
 	}
 	s.ok(c, v)
 }
-func (s *Server) reconciliations(c *gin.Context) {
-	s.page(c, `SELECT x.id,x.request_id,x.tenant_id,x.reason,x.state,x.state AS status,
+
+const reconciliationListSQL = `SELECT x.id,x.request_id,x.tenant_id,x.reason,x.state,x.state AS status,
  CASE WHEN x.proposed_observation_canonical IS NULL THEN NULL ELSE convert_from(x.proposed_observation_canonical,'UTF8')::jsonb END AS retail_quantities,
-	 x.requester,x.approver,x.created_at,v.deadline,s.schema_id FROM reconciliation_cases x JOIN reservations v ON v.request_id=x.request_id JOIN request_meter_snapshots s ON s.tenant_id=x.tenant_id AND s.request_id=x.request_id`)
+ x.requester,x.approver,x.created_at,v.deadline,s.schema_id,v.status AS reservation_status
+ FROM reconciliation_cases x JOIN reservations v ON v.tenant_id=x.tenant_id AND v.request_id=x.request_id
+ JOIN request_meter_snapshots s ON s.tenant_id=x.tenant_id AND s.request_id=x.request_id`
+
+func (s *Server) reconciliations(c *gin.Context) {
+	params, err := url.ParseQuery(c.Request.URL.RawQuery)
+	if err != nil {
+		s.fail(c, http.StatusBadRequest, "invalid_reconciliation_filter", "收费核对筛选参数无效")
+		return
+	}
+	if !params.Has("request_id") && !params.Has("tenant_id") {
+		s.page(c, reconciliationListSQL)
+		return
+	}
+	request, tenant := params.Get("request_id"), params.Get("tenant_id")
+	if len(params) != 2 || len(params["request_id"]) != 1 || len(params["tenant_id"]) != 1 ||
+		!canonicalRequestLookupID(request) || !canonicalRequestLookupID(tenant) {
+		s.fail(c, http.StatusBadRequest, "invalid_reconciliation_filter", "精确核对需要规范的请求 ID 与客户 ID")
+		return
+	}
+	// request_id is unique. The tenant predicate keeps other customers' IDs
+	// indistinguishable from an absent record and the pagination cursor empty.
+	s.page(c, reconciliationListSQL+` WHERE x.request_id=$1 AND x.tenant_id=$2`, request, tenant)
 }
 
 type reconciliationResolveRequest struct {

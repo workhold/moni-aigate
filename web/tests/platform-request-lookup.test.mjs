@@ -46,7 +46,7 @@ const textLookup = {
     { dimension: 'text_input_token', unit: 'token', quantity: '9007199254740993' },
     { dimension: 'text_output_token', unit: 'token', quantity: '0' },
   ] },
-  attempts: [attempt], route_decisions: [decision],
+  attempts: [attempt], route_decisions: [decision], reconciliation: null,
 }
 
 test('retains the lookup snapshot of amounts, null evidence and candidate details without rounding', () => {
@@ -91,4 +91,16 @@ test('refuses a mismatched request or tenant, unrelated route decision, and unde
   assert.throws(() => parsePlatformRequestLookup({ ...textLookup, route_decisions: [{ ...decision, attempt_id: 'different-attempt' }] }, id))
   assert.throws(() => parsePlatformRequestLookup({ ...textLookup, attempts: [{ ...attempt, raw_upstream_response: 'private' }] }, id))
   assert.throws(() => parsePlatformRequestLookup({ ...textLookup, settlement: { ...textLookup.settlement, charged_amount: 1 } }, id))
+})
+
+test('source scopes and original case evidence survive the exact lookup round trip', () => {
+  const reconciliation = { id: 'ef9ca0c1-7892-47e7-b2b5-b8271eca33e1', state: 'closed', deadline: created }
+  assert.equal(platformRequestLookupPath(id, tenant, 'text'), `/platform/requests/${id}?tenant_id=${tenant}&source=text`)
+  assert.equal(platformRequestLookupPath(id, tenant, 'media'), `/platform/requests/${id}?tenant_id=${tenant}&source=media`)
+  assert.throws(() => platformRequestLookupPath(id, '', 'text'), /客户 ID/)
+  assert.throws(() => platformRequestLookupPath(id, tenant, 'other'), /客户 ID/)
+  assert.deepEqual(parsePlatformRequestLookup({ ...textLookup, reconciliation }, id, tenant, 'text').reconciliation, reconciliation)
+  assert.throws(() => parsePlatformRequestLookup(textLookup, id, tenant, 'media'))
+  assert.throws(() => parsePlatformRequestLookup({ ...textLookup, reconciliation: { ...reconciliation, state: 'released' } }, id))
+  assert.throws(() => parsePlatformRequestLookup({ ...textLookup, source: 'media', route_decisions: [], reconciliation }, id))
 })

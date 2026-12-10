@@ -9652,3 +9652,32 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `specs/041-profit-hybrid-platform/p2-request-lookup.md`
 
 </details>
+
+## 2026-12-10T08:32:49Z · 067afb3110a7
+
+041-P2 查单与收费核对双向导航。复核同租户原单与预占的只读关联、跨来源定位、现行平台和财务权限、终态历史以及 029 浏览器验收。未引入新资金写路径或表结构。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2734 个源文件；本次 18 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/server/billing_handlers.go`
+- modified `internal/server/request_lookup.go`
+- modified `internal/server/request_lookup_integration_test.go`
+- modified `internal/server/request_lookup_queries.go`
+- added `internal/server/request_reconciliation_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/p2-request-lookup.md`
+- added `specs/041-profit-hybrid-platform/p2-request-reconciliation-links.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/components/PlatformRequestLookup.vue`
+- added `web/src/components/ReconciliationActions.vue`
+- modified `web/src/platform-request-lookup.ts`
+- added `web/src/request-reconciliation.ts`
+- modified `web/src/views/PlatformView.vue`
+- modified `web/tests/platform-request-lookup.test.mjs`
+- added `web/tests/request-reconciliation.test.mjs`
+
+</details>

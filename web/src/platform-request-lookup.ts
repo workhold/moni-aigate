@@ -1,10 +1,13 @@
 import { commerceObject, commerceUUID } from './commerce.ts'
+import { isReconciliationState } from './request-reconciliation.ts'
+import type { RequestSource } from './request-reconciliation.ts'
 
-export function platformRequestLookupPath(requestInput: string, tenantInput = ''): string {
+export function platformRequestLookupPath(requestInput: string, tenantInput = '', source?: RequestSource): string {
   const requestID = lookupID(requestInput, '请求 ID')
   const tenantID = tenantInput.trim()
   const path = `/platform/requests/${requestID}`
-  return tenantID ? `${path}?tenant_id=${lookupID(tenantID, '客户 ID')}` : path
+  if (source && (!tenantID || source !== 'text' && source !== 'media')) throw new Error('指定请求来源时须提供完整客户 ID。')
+  return tenantID ? `${path}?tenant_id=${lookupID(tenantID, '客户 ID')}${source ? `&source=${source}` : ''}` : path
 }
 
 function lookupID(value: string, field: string) {
@@ -15,7 +18,7 @@ function lookupID(value: string, field: string) {
 const lookupFields = ['request_id', 'source', 'tenant_id', 'tenant_name', 'model_id', 'model_name',
   'protocol', 'execution_kind', 'profile_version', 'status', 'billing_status', 'created_at', 'route_revision',
   'protocol_outcome', 'transport_end_reason', 'delivery_stage', 'finalization_source', 'reservation',
-  'settlement', 'usage', 'attempts', 'route_decisions'] as const
+  'settlement', 'usage', 'attempts', 'route_decisions', 'reconciliation'] as const
 const attemptFields = ['id', 'sequence', 'channel_id', 'channel_name', 'channel_version_id', 'channel_kind',
   'integration_mode', 'physical_model_id', 'upstream_model', 'delivery_state', 'created_at',
   'protocol_outcome', 'transport_end_reason', 'delivery_stage', 'usage', 'cost', 'cost_components'] as const
@@ -138,11 +141,21 @@ function parseAttempt(value: unknown) {
   }
 }
 
-export function parsePlatformRequestLookup(value: unknown, requestID: string, tenantID = '') {
+function parseLookupReconciliation(value: unknown) {
+  if (value === null) return null
+  const row = commerceObject(value, ['id', 'state', 'deadline'])
+  const state = row.state
+  if (!isReconciliationState(state)) return invalid()
+  return { id: commerceUUID(row.id), state, deadline: timestamp(row.deadline) }
+}
+
+export function parsePlatformRequestLookup(value: unknown, requestID: string, tenantID = '', sourceFilter?: RequestSource) {
   const row = commerceObject(value, lookupFields)
   const source = row.source
-  if (source !== 'text' && source !== 'media' || row.request_id !== requestID || tenantID && row.tenant_id !== tenantID ||
-      !Array.isArray(row.attempts) || !Array.isArray(row.route_decisions) || source === 'media' && row.route_decisions.length > 0) return invalid()
+  if (source !== 'text' && source !== 'media' || sourceFilter && sourceFilter !== source ||
+      row.request_id !== requestID || tenantID && row.tenant_id !== tenantID ||
+      !Array.isArray(row.attempts) || !Array.isArray(row.route_decisions) ||
+      source === 'media' && (row.route_decisions.length > 0 || row.reconciliation !== null)) return invalid()
   const attempts = row.attempts.map(parseAttempt)
   const byID = new Set(attempts.map(attempt => attempt.id))
   if (byID.size !== attempts.length || attempts.some((attempt, index) => index > 0 && attempt.sequence <= attempts[index - 1]!.sequence)) return invalid()
@@ -156,7 +169,7 @@ export function parsePlatformRequestLookup(value: unknown, requestID: string, te
     route_revision: nullableDecimal(row.route_revision),
     ...outcome(row), finalization_source: nullableText(row.finalization_source),
     reservation: parseLookupReservation(row.reservation), settlement: parseLookupSettlement(row.settlement),
-    usage: parseLookupUsage(row.usage), attempts, route_decisions,
+    usage: parseLookupUsage(row.usage), attempts, route_decisions, reconciliation: parseLookupReconciliation(row.reconciliation),
   }
 }
 

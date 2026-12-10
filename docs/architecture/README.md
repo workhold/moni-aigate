@@ -782,6 +782,8 @@ sequenceDiagram
 
 客户币数与供应商原币成本分别显示。尝试使用实际持久化的计量证据、渠道版本、上游模型和当前成本，采购成本可见已记录的 outer 与 inner 组件。缺值保持待核对，控制台只渲染业务字段。参见[查询](../../internal/server/request_lookup.go)、[控制台](../../web/src/components/PlatformRequestLookup.vue)和[子规格](../../specs/041-profit-hybrid-platform/p2-request-lookup.md)。
 
+查单快照同时读取同租户、同文本请求的唯一收费核对单及原预占截止。收费核对列表支持请求和租户联合精确查询，并复用既有权限与制复核入口。回查附文本来源，便于跨来源 ID 冲突时精确定位；历史核对状态随原单读取。[联动合同](../../specs/041-profit-hybrid-platform/p2-request-reconciliation-links.md)、[收费核对 HTTP](../../internal/server/billing_handlers.go)、[控制台](../../web/src/views/PlatformView.vue)。
+
 ### 034.6 独立展示版本与约合
 
 [`current_010_coin_display.sql`](../../migrations/current_010_coin_display.sql)新增独立 `coin_display_versions`，创世为“币”且约合关闭，后续显示名/比例版本追加不可变。它不是 `coin_rate_versions` 的扩展，也没有钱包、settlement、route或metering外键。当前只取最大version；显示名限1..32字节，约合关闭时三个字段全NULL，开启时只允许CNY/USD和正int64有理数。APP仅SELECT/INSERT，worker/projection无业务写入，历史schema按capability处理，既有68个受审函数不变。

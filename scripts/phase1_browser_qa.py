@@ -32,6 +32,10 @@ import uuid
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 VIEWPORTS = (("desktop", 1440, 1000), ("mobile390", 390, 844))
+REQUEST_LOOKUP_RESULT = '[data-testid="platform-request-lookup-result"]'
+REQUEST_RECONCILIATION_LINK = REQUEST_LOOKUP_RESULT + ' a[href^="/platform/reconciliations?"]'
+EXACT_RECONCILIATION = '[data-testid="exact-reconciliation"]'
+RECONCILIATION_ACTIONS = EXACT_RECONCILIATION + ' .reconciliation-actions'
 
 # 041-P1: the direct-only, test-only K3-Dynamic product is seeded as a database
 # fixture (management writes for offers are intentionally not exposed yet) and
@@ -579,7 +583,7 @@ class Browser:
     def check_platform_request_lookup(self, direct_id: str, direct_settlement: str, failed_id: str) -> dict:
         self.navigate("/platform/reports", "按请求 ID 查单")
         panel = 'section[aria-label="按请求 ID 查单"]'
-        result = '[data-testid="platform-request-lookup-result"]'
+        result = REQUEST_LOOKUP_RESULT
         summaries = []
         for request_id, kind in ((direct_id, "direct_success"), (failed_id, "interrupted_missing_usage")):
             if kind == "interrupted_missing_usage":
@@ -596,9 +600,12 @@ class Browser:
                 states = projection["status"], projection["billing_status"], projection["protocol_outcome"]
                 if (states != ("succeeded", "settled", "completed")
                         or (projection["settlement"] or {}).get("id") != direct_settlement
+                        or projection["reconciliation"] is not None
                         or final_attempt.get("channel_kind") != "direct"
                         or (final_attempt.get("usage") or {}).get("status") != "confirmed_final"):
-                    raise RuntimeError("direct request lookup did not retain its confirmed attempt and original settlement")
+                    raise RuntimeError("direct request lookup did not retain its confirmed attempt, original settlement and no reconciliation")
+                if self.evaluate(f"!!document.querySelector({json.dumps(REQUEST_RECONCILIATION_LINK)})"):
+                    raise RuntimeError("settled direct request displayed a reconciliation link")
                 expected = ["已结算", "最终量已确认", "直连供应商", direct_settlement]
             else:
                 states = projection["status"], projection["billing_status"], projection["protocol_outcome"]
@@ -620,6 +627,105 @@ class Browser:
                 raise RuntimeError(f"request lookup UI mismatch for {kind}: {visible}")
             summaries.append({"kind": kind, "request_id": request_id, "billing_status": projection["billing_status"], "attempt_count": len(attempts)})
         return {"name": "请求 ID 查单区分直连结算与断流缺量，原尝试和版本可见，找不到时清除旧明细", "scenarios": summaries}
+
+    def check_browser_path(self, path: str, query: dict[str, str]):
+        self.wait(f"""(()=>{{
+          const params = new URLSearchParams(location.search), expected = {json.dumps(query)};
+          return location.pathname === {json.dumps(path)} &&
+            [...params].length === Object.keys(expected).length &&
+            Object.entries(expected).every(([key, value]) => params.get(key) === value);
+        }})()""")
+
+    def check_reconciliation_layout(self, page: str):
+        sizes = self.evaluate("({document:document.documentElement.scrollWidth,body:document.body.scrollWidth,viewport:innerWidth})")
+        if max(sizes["document"], sizes["body"]) > sizes["viewport"]:
+            raise RuntimeError(f"horizontal overflow on {page}: {sizes}")
+
+    def check_exact_reconciliation(self, target: dict[str, str], case_id: str, closed: bool, actions: list[str]) -> str:
+        path = "/platform/reconciliations"
+        self.check_browser_path(path, target)
+        link = RECONCILIATION_ACTIONS + ' a[href^="/platform/reports?"]'
+        labels = ["已关闭", "已释放"] if closed else ["待核对"]
+        expected = [case_id, *target.values(), *labels]
+        self.wait(f"""(()=>{{
+          const scope = document.querySelector({json.dumps(EXACT_RECONCILIATION)});
+          return scope && {json.dumps(expected)}.every(value => scope.innerText.includes(value)) &&
+            !!scope.querySelector('a[href="/platform/reconciliations"]') &&
+            document.querySelectorAll({json.dumps(link)}).length === 1 &&
+            !scope.querySelector('.el-loading-mask');
+        }})()""")
+        controls = self.evaluate(f"""[...document.querySelectorAll({json.dumps(RECONCILIATION_ACTIONS + ' button')})]
+          .filter(button => button.getClientRects().length)
+          .map(button => ({{text: button.innerText.trim(), disabled: button.disabled}}))
+          .filter(button => ['提交证据', '释放', '批准'].includes(button.text))""")
+        if sorted(button["text"] for button in controls) != sorted(actions) or any(button["disabled"] for button in controls):
+            raise RuntimeError(f"unexpected reconciliation actions: {controls}, expected: {actions}")
+        response = self.api("/api" + path + "?" + urllib.parse.urlencode(target))
+        state, reservation_status = ("closed", "released") if closed else ("open", "pending_reconciliation")
+        rows = response["data"]
+        if (response["next_cursor"] or len(rows) != 1 or any(rows[0].get(key) != value for key, value in target.items())
+                or (rows[0]["id"], rows[0]["state"], rows[0]["reservation_status"]) != (case_id, state, reservation_status)):
+            raise RuntimeError("reconciliation did not preserve the exact request, tenant, case, and reservation state")
+        self.check_reconciliation_layout(path)
+        return link
+
+    def check_request_reconciliation(self, request_id: str, tenant_id: str, role: str, from_lookup: bool = False) -> dict:
+        target = {"request_id": request_id, "tenant_id": tenant_id}
+        request_query = {**target, "source": "text"}
+        report_path = "/platform/reports?" + urllib.parse.urlencode(request_query)
+        api_request = f"/api/platform/requests/{request_id}?" + urllib.parse.urlencode({"tenant_id": tenant_id, "source": "text"})
+        if not from_lookup:
+            self.navigate(report_path, "按请求 ID 查单")
+        self.wait(f"!!document.querySelector({json.dumps(REQUEST_RECONCILIATION_LINK)})")
+        original = self.api(api_request)["data"]
+        case = original["reconciliation"]
+        if not case or case["state"] != "open" or not original["reservation"]:
+            raise RuntimeError("failed lookup did not link the original open case and reservation deadline")
+        deadlines = [dt.datetime.fromisoformat(value.replace("Z", "+00:00")) for value in (case["deadline"], original["reservation"]["deadline"])]
+        if deadlines[0] != deadlines[1]:
+            raise RuntimeError("reconciliation did not use the original reservation deadline")
+        case_id = case["id"]
+        self.wait(f"document.querySelector({json.dumps(REQUEST_LOOKUP_RESULT)})?.innerText.includes({json.dumps(case_id)})")
+        self.click_visible(REQUEST_RECONCILIATION_LINK)
+        actions = {"admin": [], "finance_operator": ["提交证据"], "finance_approver": ["释放"]}[role]
+        back_link = self.check_exact_reconciliation(target, case_id, closed=False, actions=actions)
+        released = role == "finance_approver"
+        if released:
+            self.click_visible(RECONCILIATION_ACTIONS + ' button')
+            self.wait("!!document.querySelector('.el-dialog textarea') && document.body.innerText.includes('释放冻结')")
+            self.fill_form_item("处理理由", "验收断流缺量，释放原请求预占")
+            self.click_text("确认提交", ".el-dialog button")
+            self.wait("!document.querySelector('.el-dialog textarea')")
+            self.check_exact_reconciliation(target, case_id, closed=True, actions=[])
+            prior_document = self.evaluate("performance.timeOrigin")
+            self.cdp.call("Page.reload")
+            self.wait(f"performance.timeOrigin !== {json.dumps(prior_document)}")
+            back_link = self.check_exact_reconciliation(target, case_id, closed=True, actions=[])
+        self.click_visible(back_link)
+        self.check_browser_path("/platform/reports", request_query)
+        expected_label = "已关闭" if released else "待核对"
+        expected = [request_id, case_id, expected_label, "用量缺失", *(["已释放"] if released else [])]
+        self.wait(f"""(()=>{{
+          const result = document.querySelector({json.dumps(REQUEST_LOOKUP_RESULT)});
+          return result && {json.dumps(expected)}.every(value => result.innerText.includes(value));
+        }})()""")
+        self.check_reconciliation_layout("/platform/reports")
+        result = self.api(api_request)["data"]
+        if (result["request_id"], result["tenant_id"], result["source"], result["status"], result["protocol_outcome"]) != (request_id, tenant_id, "text", "failed", "failed") or result["attempts"] != original["attempts"]:
+            raise RuntimeError("reconciliation link did not return to the original request and attempt evidence")
+        if released:
+            settlement = result["settlement"] or {}
+            if (result["reconciliation"] != {**case, "state": "closed"}
+                    or result["billing_status"] != "released" or result["reservation"]["status"] != "released"
+                    or (settlement.get("status"), settlement.get("reason"), settlement.get("charged_amount")) != ("released", "released_reconciliation", "0")
+                    or settlement.get("released_amount") != original["reservation"]["amount"]):
+                raise RuntimeError("original request did not display a closed case and full manual release")
+        elif result["reconciliation"] != case or result["billing_status"] != "pending_reconciliation" or result["settlement"] is not None:
+            raise RuntimeError("read-only navigation changed pending reconciliation or billing facts")
+        self.evaluate("document.querySelector('.lookup-reconciliation').scrollIntoView({block:'center'})")
+        return {"name": f"{role} 双向返回原请求：{'有理由释放，刷新后原核对单关闭' if released else '按角色显示核对操作，导航保持资金待核对'}",
+                "request_id": request_id, "reconciliation_id": case_id, "state": result["reconciliation"]["state"],
+                "billing_status": result["billing_status"]}
 
     def create_key_use_playground_and_revoke(self, name: str, model: str) -> dict:
         self.navigate("/keys", "API 密钥")
@@ -658,13 +764,15 @@ class Browser:
         self.wait("document.body.innerText.includes('已结算')")
         self.navigate("/requests?request_id=" + urllib.parse.quote(request_id), "调用记录")
         observation = {"name": "Key 一次性展示、Playground 文本与双工具实际完成并分别结算、随后撤销", "request_id": request_id, "settlement_id": settlement_id, "tool_request_id": tool_request_id, "path": "/requests", "title": self.evaluate("document.title")}
-        lookup_failure_id = self.request_lookup_failure(api_key, model)
+        lookup_failure_ids = {viewport: self.request_lookup_failure(api_key, model) for viewport, _, _ in VIEWPORTS}
+        if len(set(lookup_failure_ids.values())) != len(VIEWPORTS):
+            raise RuntimeError("the reconciliation scenarios require one separate interrupted request per viewport")
         self.navigate("/keys", "API 密钥")
         self.click_row_action(name, "撤销")
         self.click_text("确认撤销", ".el-message-box button")
         self.wait(f"[...document.querySelectorAll('.el-table__row')].some(x=>x.innerText.includes({json.dumps(name)})&&x.innerText.includes('已撤销'))")
         api_key = ""
-        return {**observation, "tool": tool_observations, "lookup_failure_id": lookup_failure_id}
+        return {**observation, "tool": tool_observations, "lookup_failure_ids": lookup_failure_ids}
 
     def check_route_edit_preserves_policy(self, model: str, viewport: str) -> dict:
         source = next(row for row in self.api("/api/platform/models")["data"] if row["public_name"] == model)
@@ -1518,6 +1626,8 @@ def run(args: argparse.Namespace) -> int:
             business_ref = "phase1-browser-credit-" + uuid.uuid4().hex[:12]
             browser.create_credit(account_payload["tenant"]["name"], business_ref)
             approval_refund_id = browser.create_refund(account_payload["tenant"]["name"], playground["settlement_id"])
+            tenant_id = account_payload["tenant"]["id"]
+            lookup_failures = playground["lookup_failure_ids"]
             wallet_orders_to_reject = {}
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
@@ -1528,6 +1638,8 @@ def run(args: argparse.Namespace) -> int:
                 evidence.record(browser, "P1-FN-02", viewport, width, [
                     browser.terminate_pending_wallet_orders(wallet_orders_to_withdraw, "withdraw")
                 ], args.final)
+                operator_link = browser.check_request_reconciliation(lookup_failures[viewport], tenant_id, "finance_operator")
+                evidence.record(browser, "P1-FN-02", viewport, width, [operator_link], args.final)
             purpose = "phase1-browser-voucher-" + uuid.uuid4().hex[:12]
             voucher_code = browser.create_voucher_batch(purpose)
             for viewport, width, height in VIEWPORTS:
@@ -1564,8 +1676,9 @@ def run(args: argparse.Namespace) -> int:
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
                 evidence.record(browser, "P1-OP-01", viewport, width, [alert_result, check_page(browser, "/platform/alerts", "共同确认"), check_page(browser, "/platform/audit", "操作审计")], args.final)
-                lookup = browser.check_platform_request_lookup(playground["request_id"], playground["settlement_id"], playground["lookup_failure_id"])
-                evidence.record(browser, "P1-RP-01", viewport, width, [lookup], args.final)
+                lookup = browser.check_platform_request_lookup(playground["request_id"], playground["settlement_id"], lookup_failures[viewport])
+                admin_link = browser.check_request_reconciliation(lookup_failures[viewport], tenant_id, "admin", from_lookup=True)
+                evidence.record(browser, "P1-RP-01", viewport, width, [lookup, admin_link], args.final)
             cash_refunds_to_close = browser.prepare_ineligible_cash_refunds(account_payload["tenant"]["id"])
             browser.logout()
             browser.login(approver["email"], approver["password"])
@@ -1573,6 +1686,9 @@ def run(args: argparse.Namespace) -> int:
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
                 evidence.record(browser, "P1-FN-02", viewport, width, [browser.close_ineligible_cash_refund(cash_refunds_to_close[viewport])], args.final)
+                released_link = browser.check_request_reconciliation(lookup_failures[viewport], tenant_id, "finance_approver")
+                evidence.record(browser, "P1-FN-02", viewport, width, [released_link], args.final)
+                evidence.record(browser, "P1-RP-01", viewport, width, [released_link], args.final)
             browser.navigate("/")
             browser.logout()
             browser.login(operator["email"], operator["password"])

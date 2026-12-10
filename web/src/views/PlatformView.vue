@@ -17,6 +17,7 @@ import ModelPublicationEditor from '../components/ModelPublicationEditor.vue'
 import ModelAliases from '../components/ModelAliases.vue'
 import ReleaseQualification from '../components/ReleaseQualification.vue'
 import PlatformRoleEditor from '../components/PlatformRoleEditor.vue'
+import ReconciliationActions from '../components/ReconciliationActions.vue'
 import { parsePublication, publicationPath, publicationLabel } from '../public-catalog'
 import { keyAccessContext } from '../key-access-policy'
 import { ApiError, errorText, newOperationKey, request, stableOperationKey } from '../api'
@@ -36,6 +37,7 @@ import type { GatewayBindingDraft, GatewayChannel, GatewayRouteTarget } from '..
 import { parseWalletOperatorSettings } from '../wallet-operator-settings'
 import { platformRoleAccount } from '../platform-account-role'
 import type { PlatformRoleAccount } from '../platform-account-role'
+import { parseExactReconciliationRows, reconciliationActions, reconciliationScope, reconciliationStateLabel } from '../request-reconciliation'
 import { createChannelOperationsScope, selectedChannelOperationTargets } from '../channel-operations'
 import type { ChannelOperationAction, ChannelOperationTarget } from '../channel-operations'
 import { memberAccountInput, tenantGrantPatch } from '../tenant-access'
@@ -49,6 +51,11 @@ interface Field { key: string; title: string; kind?: FieldKind; required?: boole
 interface Column { key: string; title: string; type?: 'money' | 'coin' | 'date' | 'status' | 'id' | 'bool' | 'integer'; width?: number; minWidth?: number }
 interface Config { title: string; eyebrow: string; description: string; endpoint: string; columns: Column[]; fields?: Field[]; createTitle?: string; note?: string; finance?: boolean }
 const route = useRoute(); const resource = computed(() => String(route.params.resource))
+const reconciliationView = computed(() => resource.value === 'reconciliations')
+const reconciliationRoute = computed(() => reconciliationView.value ? route.fullPath : '')
+const reconciliationAllowed = computed(() => !session.mfaPending && !session.enrollmentRequired &&
+  ['admin', 'finance_operator', 'finance_approver'].includes(session.me?.user.platform_role || ''))
+const reconciliationAddress = computed(() => reconciliationView.value ? reconciliationScope(route.query) : { kind: 'list' } as const)
 const canCreateFinance = computed(() => session.me?.user.platform_role === 'finance_operator')
 const walletSingleOperator = ref(false)
 const canCreateWalletFinance = computed(() => canCreateFinance.value || isAdmin.value && walletSingleOperator.value)
@@ -93,9 +100,11 @@ function openChannelOperation(action: ChannelOperationAction) {
 function openChannelOperationHistory() { operationsTargets.value = []; operationsNames.value = {}; operationsMode.value = 'history'; operationsOpen.value = true }
 function channelOperationApplied() { if (resource.value === 'channels') void load() }
 watch(search, clearChannelSelection, { flush: 'sync' })
-watch(isAdmin, () => { clearChannelSelection(); operationsOpen.value = false; listScope.reset() })
+watch(isAdmin, () => { clearChannelSelection(); operationsOpen.value = false })
 const dialog = ref(false); const dialogTitle = ref(''); const fields = ref<Field[]>([]); const values = ref<InputValues>({}); const savePath = ref(''); const saveMethod = ref('POST'); const saving = ref(false); const formError = ref('')
 const reconciliationSchemaID = ref('')
+const reconciliationForm = ref<{ id: unknown; action: 'release' | 'settle' } | null>(null)
+const reconciliationApproving = ref(false)
 const memberAccountMode = ref<MemberAccountMode | null>(null)
 const originalTenantGrant = ref<TenantGrantDraft | null>(null)
 const modelForm = computed(() => savePath.value === '/platform/models')
@@ -199,14 +208,23 @@ function parseReadRows(resourceName: string, value: unknown): Row[] {
 }
 async function load(page = cursors.value.at(-1) || '') {
   if (!config.value) return
+  const reconciliation = reconciliationAddress.value
+  if (reconciliationView.value && (!reconciliationAllowed.value || reconciliation.kind === 'invalid')) {
+    rows.value = []; nextCursor.value = ''; loading.value = false
+    error.value = reconciliation.kind === 'invalid' ? reconciliation.message : '当前角色没有收费核对查看权限。'
+    return
+  }
   const ticket = listScope.ticket('list'), endpoint = config.value.endpoint
   const active = () => listScope.accepts(ticket)
   clearChannelSelection()
   loading.value = true; error.value = ''
+  const query = reconciliation.kind === 'exact' ? `?${new URLSearchParams({ ...reconciliation.target })}` : page ? `?cursor=${encodeURIComponent(page)}` : ''
+  if (reconciliation.kind === 'exact') { rows.value = []; nextCursor.value = '' }
   try {
-    const res = await request<unknown>(`${endpoint}${page ? `?cursor=${encodeURIComponent(page)}` : ''}`, 'GET', undefined, undefined, active)
+    const res = await request<unknown>(endpoint + query, 'GET', undefined, undefined, active)
     if (!active()) return
-    rows.value = parseReadRows(resource.value, res.data); nextCursor.value = res.next_cursor || ''
+    rows.value = reconciliation.kind === 'exact' ? parseExactReconciliationRows(res.data, res.next_cursor, reconciliation.target) : parseReadRows(resource.value, res.data)
+    nextCursor.value = reconciliation.kind === 'exact' ? '' : res.next_cursor || ''
     return rows.value
   } catch (e) { if (active()) error.value = errorText(e) }
   finally { if (active()) loading.value = false }
@@ -255,6 +273,12 @@ function create() {
 }
 async function save() {
   if (saving.value) return
+  const formTarget = reconciliationForm.value
+  const reconciliation = reconciliationView.value
+  const row = reconciliation && formTarget && rows.value.find(item => item.id === formTarget.id)
+  if (reconciliation && (!dialog.value || !formTarget || !row || !canReconciliationAction(row, formTarget.action))) return
+  const ticket = reconciliation ? listScope.ticket('reconciliation-save') : null
+  const active = () => ticket === null || listScope.accepts(ticket)
   saving.value = true; formError.value = ''
   try {
     const original = originalTenantGrant.value
@@ -286,10 +310,11 @@ async function save() {
     }
     if (modelForm.value) Object.assign(body, modelGenerationSettings(values.value.protocol, values.value.output_limit, values.value.default_output_limit, values.value.supports_tools))
     const financial = ['/platform/credits', '/platform/refunds', '/platform/reconciliations'].some(path => savePath.value === path || savePath.value.startsWith(`${path}/`))
-    await request(savePath.value, saveMethod.value, body, financial ? stableOperationKey(savePath.value, body) : undefined)
+    await request(savePath.value, saveMethod.value, body, financial ? stableOperationKey(savePath.value, body) : undefined, active)
+    if (!active()) return
     dialog.value = false; values.value = {}; ElMessage.success('操作已完成。'); await load()
     if (membersOpen.value && memberTenant.value) await loadMembers(memberTenant.value)
-  } catch (e) { formError.value = errorText(e) } finally { saving.value = false }
+  } catch (e) { if (active()) formError.value = errorText(e) } finally { if (active()) saving.value = false }
 }
 async function toggle(row: Row) {
   const originalResource = resource.value, originalContext = platformContext.value
@@ -316,18 +341,23 @@ async function probe(row: Row) {
 async function approve(row: Row) {
   if (!canApprove(row)) return
   const kind = resource.value, context = platformContext.value, isWalletOrder = walletOrderResource(kind)
+  const reconciliation = reconciliationView.value, address = reconciliationRoute.value
+  const ticket = listScope.ticket('approval'), active = () => listScope.accepts(ticket)
   const selfException = isWalletOrder && isAdmin.value && String(row.requester || row.requester_id || '') === session.me?.user.id
   const prompt = selfException ? '你正在以 admin 同时制单并审批。该操作会记录 single_operator_exception，不属于双人审批；请核实原始凭证、客户、付款基准与金额。' : '审批将产生正式资金操作。请先核实原始凭证、客户与金额，且确认自己不是制单人。'
   try { await ElMessageBox.confirm(prompt, '确认财务审批', { type: 'warning', confirmButtonText: '核实并批准', cancelButtonText: '取消' }) } catch { return }
-  if (resource.value !== kind || platformContext.value !== context || !canApprove(row)) return
+  if (!active() || resource.value !== kind || platformContext.value !== context || reconciliationRoute.value !== address || !canApprove(row)) return
   const path = `/platform/${kind}/${encodeURIComponent(String(row.id))}/approve`
-  const ticket = listScope.ticket('approval'), active = () => listScope.accepts(ticket)
   if (isWalletOrder) approvingOrder.value = row.id
+  if (reconciliation) reconciliationApproving.value = true
   try {
     await request(path, 'POST', {}, stableOperationKey(path, {}), active)
     if (active()) { ElMessage.success('审批已完成。'); await load() }
   } catch (e) { if (active()) ElMessage.error(errorText(e)) }
-  finally { if (active() && isWalletOrder) approvingOrder.value = null }
+  finally {
+    if (active() && isWalletOrder) approvingOrder.value = null
+    if (active() && reconciliation) reconciliationApproving.value = false
+  }
 }
 async function rejectWalletRequest(row: Row) {
   if (resource.value !== 'wallet-requests' || row.state !== 'open' || !canCreateWalletFinance.value) return
@@ -340,6 +370,7 @@ async function rejectWalletRequest(row: Row) {
   try { await request(path, 'POST', { reason }, stableOperationKey(path, { reason })); ElMessage.success('申请已关闭，未产生钱包效果。'); await load() } catch (e) { ElMessage.error(errorText(e)) }
 }
 function canApprove(row: Row) {
+  if (reconciliationView.value) return canReconciliationAction(row, 'approve')
   const pending = ['pending', 'proposed', 'pending_approval'].includes(String(row.state || row.status))
   if (['credits', 'refunds'].includes(resource.value)) {
     if (!pending || orderJournalError.value || pendingOrder(row) || approvingOrder.value !== null) return false
@@ -518,7 +549,13 @@ function showRouteHistory(row: Row) { if (isAdmin.value) { historyModel.value = 
 function editPublication(row: Row) { if (isAdmin.value) { publicationModel.value = { id: String(row.id), public_name: String(row.public_name) }; publicationOpen.value = true } }
 function editAliases(row: Row) { if (isAdmin.value) { aliasModel.value = { id: String(row.id), public_name: String(row.public_name) }; aliasOpen.value = true } }
 function rowPublicationLabel(row: Row) { return typeof row.public_visible === 'boolean' ? publicationLabel({ enabled: row.enabled === true, public_visible: row.public_visible }) : '查看公开设置' }
+function canReconciliationAction(row: Row, action: 'release' | 'settle' | 'approve') {
+  if (!reconciliationView.value || !reconciliationAllowed.value || loading.value || error.value || reconciliationApproving.value) return false
+  const current = rows.value.find(item => item.id === row.id)
+  return !!current && reconciliationActions(current, session.me?.user.platform_role, session.me?.user.id)[action]
+}
 function resolve(row: Row, action: 'release' | 'settle') {
+  if (!canReconciliationAction(row, action)) return
   const fs: Field[] = [{ key: 'reason', title: '处理理由', kind: 'textarea', required: true }]
   if (action === 'settle') {
     const schemaID = String(row.schema_id || '')
@@ -529,12 +566,22 @@ function resolve(row: Row, action: 'release' | 'settle') {
   if (action === 'release') reconciliationSchemaID.value = ''
   fs.push({ key: 'action', title: '处理方式', kind: 'select', required: true, initial: action, options: [{ label: action === 'release' ? '释放客户冻结' : '提交收费复核', value: action }] })
   openForm(action === 'release' ? '释放冻结' : '提交有证据收费', fs, `/platform/reconciliations/${encodeURIComponent(String(row.id))}/resolve`)
+  reconciliationForm.value = { id: row.id, action }
 }
 function showDetail(row: Row) { detailRow.value = row; detailOpen.value = true }
 function formatDetail(value: unknown): string { return typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value ?? '—') }
 async function next() { const page = nextCursor.value; cursors.value.push(page); await load(page) }
 async function previous() { cursors.value.pop(); await load() }
-watch([resource, platformContext], () => { listScope.reset(); clearChannelSelection(); operationsOpen.value = false; discoveryOpen.value = false; discoveryChannel.value = null; releaseOpen.value = false; releaseChannel.value = null; releaseModel.value = null; credentialOpen.value = false; credentialChannel.value = null; routeOpen.value = false; routeModel.value = null; historyOpen.value = false; historyModel.value = null; publicationOpen.value = false; publicationModel.value = null; aliasOpen.value = false; aliasModel.value = null; costOpen.value = false; dialog.value = false; values.value = {}; reconciliationSchemaID.value = ''; rows.value = []; search.value = ''; cursors.value = []; lookups.value = { tenants: [], models: [], channels: [] }; void load(); void lookup(); void loadWalletOperator() }, { flush: 'sync' })
+const reconciliationAccess = computed(() => reconciliationView.value && reconciliationAllowed.value)
+watch([resource, platformContext, reconciliationRoute, reconciliationAccess], () => {
+  listScope.reset(); clearChannelSelection(); operationsOpen.value = false; discoveryOpen.value = false; discoveryChannel.value = null; releaseOpen.value = false; releaseChannel.value = null; releaseModel.value = null; credentialOpen.value = false; credentialChannel.value = null; routeOpen.value = false; routeModel.value = null; historyOpen.value = false; historyModel.value = null; publicationOpen.value = false; publicationModel.value = null; aliasOpen.value = false; aliasModel.value = null; costOpen.value = false
+  if (reconciliationForm.value) saving.value = false
+  dialog.value = false; values.value = {}
+  reconciliationForm.value = null; reconciliationApproving.value = false; reconciliationSchemaID.value = ''
+  rows.value = []; search.value = ''; cursors.value = []; nextCursor.value = ''
+  lookups.value = { tenants: [], models: [], channels: [] }
+  void load(); void lookup(); void loadWalletOperator()
+}, { flush: 'sync' })
 watch([resource, platformContext], () => { gatewayOpen.value = false; existingGateway.value = null; gatewayDraft.value = null }, { flush: 'sync' })
 watch([resource, platformContext], () => { roleEditorOpen.value = false; roleTarget.value = null }, { flush: 'sync' })
 watch([resource, platformContext], () => {
@@ -572,12 +619,37 @@ onBeforeUnmount(() => listScope.reset())
         </div>
       </div>
     </section>
-    <section class="panel"><div class="filters"><el-input v-model="search" placeholder="搜索当前页记录" :prefix-icon="Search" clearable /><span class="muted small-text">当前页 {{ rows.length }} 条</span><template v-if="resource === 'channels' && isAdmin"><span class="muted small-text">已选 {{ selectedChannelIDs.length }} 个（仅当前页）</span><el-button :disabled="loading || !selectedChannelIDs.length" @click="openChannelOperation('enable')">批量启用</el-button><el-button :disabled="loading || !selectedChannelIDs.length" @click="openChannelOperation('disable')">批量停用</el-button><el-button @click="openChannelOperationHistory">批量回执</el-button></template></div>
+    <section v-if="reconciliationView && reconciliationAddress.kind !== 'list'" class="panel" data-testid="exact-reconciliation" aria-label="按请求精确核对">
+      <div class="panel-header reconciliation-heading">
+        <h2 class="panel-title">按请求精确核对</h2>
+        <router-link to="/platform/reconciliations" class="reconciliation-list-link">查看完整列表</router-link>
+      </div>
+      <div v-if="reconciliationAllowed && reconciliationAddress.kind === 'exact'" class="panel-body">
+        <dl class="detail-list exact-reconciliation-facts">
+          <dt>请求 ID</dt><dd class="mono">{{ reconciliationAddress.target.request_id }}</dd>
+          <dt>客户 ID</dt><dd class="mono">{{ reconciliationAddress.target.tenant_id }}</dd>
+        </dl>
+        <el-table v-if="!error" v-loading="loading" :data="rows" :show-header="false" row-key="id" aria-label="原收费核对单" :empty-text="loading ? '正在读取收费核对单' : '该请求在指定客户下没有收费核对单。'">
+          <el-table-column><template #default="{ row }">
+            <dl class="detail-list exact-reconciliation-facts">
+              <dt>核对单 ID</dt><dd class="mono">{{ row.id }}</dd>
+              <dt>核对状态</dt><dd>{{ reconciliationStateLabel(row.state) }}</dd>
+              <dt>预占状态</dt><dd>{{ label(row.reservation_status) }}</dd>
+              <dt>核对原因</dt><dd>{{ row.reason || '—' }}</dd>
+              <dt>资金截止</dt><dd>{{ time(row.deadline) }}</dd>
+            </dl>
+            <ReconciliationActions :row="row" :disabled="loading || saving || reconciliationApproving" @settle="resolve(row, 'settle')" @release="resolve(row, 'release')" @approve="approve(row)" />
+          </template></el-table-column>
+        </el-table>
+      </div>
+    </section>
+    <section v-else-if="!reconciliationView || reconciliationAllowed" class="panel"><div class="filters"><el-input v-model="search" placeholder="搜索当前页记录" :prefix-icon="Search" clearable /><span class="muted small-text">当前页 {{ rows.length }} 条</span><template v-if="resource === 'channels' && isAdmin"><span class="muted small-text">已选 {{ selectedChannelIDs.length }} 个（仅当前页）</span><el-button :disabled="loading || !selectedChannelIDs.length" @click="openChannelOperation('enable')">批量启用</el-button><el-button :disabled="loading || !selectedChannelIDs.length" @click="openChannelOperation('disable')">批量停用</el-button><el-button @click="openChannelOperationHistory">批量回执</el-button></template></div>
       <el-table ref="channelTable" v-loading="loading" :data="filtered" row-key="id" empty-text="暂无记录。完成相关业务操作后，数据将显示在这里。" @selection-change="channelSelectionChanged">
         <el-table-column v-if="resource === 'channels' && isAdmin" type="selection" width="44" :reserve-selection="false" :selectable="() => !loading" />
         <el-table-column v-for="column in config.columns" :key="column.key" :label="column.title" :width="column.width" :min-width="column.minWidth || 120"><template #default="{ row }"><span v-if="column.type === 'coin'">{{ coin(cell(row, column.key)) }}</span><span v-else-if="column.type === 'money'">{{ money(cell(row, column.key)) }}</span><span v-else-if="column.type === 'date'">{{ time(cell(row, column.key)) }}</span><el-tag v-else-if="column.type === 'status'" :type="tagType(cell(row, column.key))">{{ label(cell(row, column.key)) }}</el-tag><el-tag v-else-if="column.type === 'bool'" :type="cell(row, column.key) ? (column.key === 'quarantined' ? 'danger' : 'success') : 'info'">{{ cell(row, column.key) ? '是' : '否' }}</el-tag><span v-else-if="column.type === 'id'" class="mono" :title="String(cell(row, column.key) || '')">{{ shortId(cell(row, column.key)) }}</span><span v-else-if="column.type === 'integer'">{{ integer(cell(row, column.key)) }}</span><span v-else>{{ cell(row, column.key) ?? '—' }}</span></template></el-table-column>
         <el-table-column v-if="resource === 'catalog'" label="公开目录" min-width="180"><template #default="{ row }"><el-tag :type="row.public_visible === true && row.enabled === true ? 'success' : 'info'">{{ rowPublicationLabel(row) }}</el-tag></template></el-table-column>
         <el-table-column v-if="resource === 'channels'" label="渠道类型" min-width="150"><template #default="{ row }">{{ channelKindLabel(row.channel_kind) }}</template></el-table-column>
+        <el-table-column v-if="reconciliationView" label="预占状态" min-width="120"><template #default="{ row }">{{ label(row.reservation_status) }}</template></el-table-column>
         <el-table-column label="操作" :width="resource === 'channels' ? 520 : resource === 'tenants' ? 350 : resource === 'catalog' ? 400 : resource === 'reconciliations' ? 225 : walletOrderResource(resource) ? 190 : resource === 'users' ? 150 : 100" fixed="right"><template #default="{ row }"><div class="list-action">
           <template v-if="resource === 'tenants'"><el-button link type="primary" @click="loadMembers(row)">成员</el-button><el-button link type="primary" @click="editGrant(row)">授权</el-button><router-link :to="{ path: '/platform/price-groups', query: { tenant: String(row.id) } }" class="tenant-pricing-link">定价</router-link><router-link :to="{ path: '/platform/periodic-budget', query: { tenant: String(row.id) } }" class="tenant-pricing-link">周期预算</router-link><el-button link :type="row.status === 'active' ? 'danger' : 'primary'" @click="toggle(row)">{{ row.status === 'active' ? '暂停' : '启用' }}</el-button></template>
           <template v-else-if="resource === 'users'">
@@ -594,7 +666,7 @@ onBeforeUnmount(() => listScope.reset())
             <el-button v-if="canTerminate(row, 'withdraw')" link type="warning" :disabled="terminationBusy" @click="openTermination(row, 'withdraw')">撤销</el-button>
             <el-button link type="primary" @click="showDetail(row)">明细</el-button>
           </template>
-          <template v-else-if="resource === 'reconciliations'"><el-button v-if="canCreateFinance" link type="primary" @click="resolve(row, 'settle')">提交证据</el-button><el-button v-if="isApprover" link type="warning" @click="resolve(row, 'release')">释放</el-button><el-button v-if="canApprove(row)" link type="primary" @click="approve(row)">批准</el-button></template>
+          <ReconciliationActions v-else-if="reconciliationView" :row="row" :disabled="loading || saving || !!error || reconciliationApproving" @settle="resolve(row, 'settle')" @release="resolve(row, 'release')" @approve="approve(row)" />
           <el-button v-else link type="primary" @click="showDetail(row)">明细</el-button>
         </div></template></el-table-column>
       </el-table><div class="table-footer"><span>仅展示当前角色获授权的记录</span><div><el-button size="small" :disabled="!cursors.length || loading" @click="previous">上一页</el-button><el-button size="small" :disabled="!nextCursor || loading" @click="next">下一页</el-button></div></div>
@@ -630,14 +702,14 @@ onBeforeUnmount(() => listScope.reset())
     </template>
   </el-dialog>
 
-  <el-dialog v-model="dialog" :title="dialogTitle" width="570px" destroy-on-close :close-on-click-modal="false" @close="values = {}"><p class="dialog-description">请核对内容后提交。涉及敏感操作时，服务端会要求近期身份再认证。</p><el-alert v-if="formError" :title="formError" type="error" :closable="false" style="margin-bottom:20px" />
+  <el-dialog v-model="dialog" :title="dialogTitle" :width="reconciliationView ? 'min(570px, calc(100vw - 24px))' : '570px'" :data-testid="reconciliationView ? 'reconciliation-resolve-dialog' : undefined" destroy-on-close :close-on-click-modal="false" @close="values = {}"><p class="dialog-description">请核对内容后提交。涉及敏感操作时，服务端会要求近期身份再认证。</p><el-alert v-if="formError" :title="formError" type="error" :closable="false" style="margin-bottom:20px" />
     <el-alert v-if="inputOnlyModel" title="仅输入计费：输出上限和默认输出固定为 0，工具与 SSE 关闭。发布前须核实供应商对整个请求的聚合输入硬上界及可信 usage 合同。" type="info" :closable="false" style="margin-bottom:20px" />
     <el-alert v-if="geminiModel" title="Gemini 当前仅支持无状态纯文本 JSON / SSE，函数工具固定关闭。渠道基础 URL 使用供应商的版本路径，如 /v1beta。" type="info" :closable="false" style="margin-bottom:20px" />
     <el-form label-position="top" @submit.prevent="save"><el-form-item v-for="field in visibleFields" :key="field.key" :label="field.title" :required="field.required">
       <el-checkbox v-if="field.kind === 'check'" v-model="values[field.key]">{{ field.title }}</el-checkbox>
       <el-select v-else-if="field.kind === 'select' || field.kind === 'multi'" v-model="values[field.key]" :multiple="field.kind === 'multi'" filterable :allow-create="field.allowCreate" :default-first-option="field.allowCreate" :placeholder="field.placeholder || '请选择'" style="width:100%"><el-option v-for="option in options(field)" :key="option.value" :label="option.label" :value="option.value" /></el-select>
       <el-input-number v-else-if="field.kind === 'integer'" v-model="values[field.key]" :min="field.min" :step="1" :precision="0" :placeholder="field.placeholder" controls-position="right" style="width:100%" />
-      <el-input v-else-if="field.kind === 'textarea'" v-model="values[field.key]" type="textarea" :rows="3" :placeholder="field.placeholder" maxlength="2000" />
+      <el-input v-else-if="field.kind === 'textarea'" v-model="values[field.key]" type="textarea" :rows="3" :aria-label="reconciliationView ? field.title : undefined" :placeholder="field.placeholder" maxlength="2000" />
       <el-input v-else v-model="values[field.key]" :type="field.kind === 'password' ? 'password' : field.kind === 'date' ? 'datetime-local' : 'text'" :show-password="field.kind === 'password'" :autocomplete="field.kind === 'password' ? 'new-password' : 'off'" :placeholder="field.placeholder || (field.kind === 'money' ? '0.000000' : '')" :maxlength="field.kind === 'password' ? 256 : 1000" />
       <div v-if="field.hint" class="field-hint">{{ field.hint }}</div>
     </el-form-item></el-form><template #footer><el-button @click="dialog = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确认提交</el-button></template>
@@ -651,3 +723,9 @@ onBeforeUnmount(() => listScope.reset())
   </el-dialog>
   <el-dialog v-model="detailOpen" title="业务明细" width="650px" destroy-on-close><dl v-if="detailRow" class="detail-list"><template v-for="[key, value] in detailFields" :key="key"><dt>{{ detailLabels[key] || key }}</dt><dd :class="{ mono: typeof value !== 'object' }"><pre v-if="typeof value === 'object'" class="code-block" style="font-size:10px">{{ formatDetail(value) }}</pre><span v-else>{{ key === 'terminal_at' ? time(value) : formatDetail(value) }}</span></dd></template></dl></el-dialog>
 </template>
+
+<style scoped>
+.reconciliation-heading { flex-wrap: wrap; }
+.reconciliation-list-link { color: var(--el-color-primary); font-size: 13px; font-weight: 500; }
+.exact-reconciliation-facts { gap: 10px 12px; margin-bottom: 16px; grid-template-columns: minmax(75px, 110px) minmax(0, 1fr); }
+</style>

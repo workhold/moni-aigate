@@ -6,11 +6,13 @@ const textRequestLookupSQL = `SELECT t.name,r.model_id,m.public_name,r.protocol,
  CASE WHEN st.id IS NOT NULL THEN jsonb_build_object('id',st.id,'status',st.status,'reason',st.reason,'charged_amount',st.charged_amount::text,
   'refunded_amount',st.refunded_amount::text,'raw_amount',st.raw_retail_amount::text,'waived_amount',st.waived_retail_amount::text,
   'released_amount',CASE WHEN v.id IS NOT NULL THEN (v.amount-st.charged_amount)::text END,'created_at',st.created_at) END,
- CASE WHEN f.id IS NOT NULL THEN jsonb_build_object('status',f.retail_usage_state,'quantities',COALESCE(retail.quantities,provisional.quantities)) END
+ CASE WHEN f.id IS NOT NULL THEN jsonb_build_object('status',f.retail_usage_state,'quantities',COALESCE(retail.quantities,provisional.quantities)) END,
+ CASE WHEN x.id IS NOT NULL THEN jsonb_build_object('id',x.id,'state',x.state,'deadline',v.deadline) END
  FROM request_records r JOIN tenants t ON t.id=r.tenant_id JOIN models m ON m.id=r.model_id
  LEFT JOIN reservations v ON v.tenant_id=r.tenant_id AND v.request_id=r.id
  LEFT JOIN settlements st ON st.tenant_id=r.tenant_id AND st.request_id=r.id
  LEFT JOIN finalization_records f ON f.tenant_id=r.tenant_id AND f.request_id=r.id AND f.id=r.latest_finalization_id
+ LEFT JOIN reconciliation_cases x ON x.tenant_id=r.tenant_id AND x.request_id=r.id
  LEFT JOIN LATERAL (
   SELECT jsonb_agg(jsonb_build_object('dimension',q.value->>'dimension','unit',q.value->>'unit','quantity',q.value->>'quantity') ORDER BY q.ord) AS quantities
   FROM jsonb_array_elements(convert_from(f.retail_quantities_canonical,'UTF8')::jsonb->'quantities') WITH ORDINALITY AS q(value,ord)
@@ -69,7 +71,8 @@ const mediaRequestLookupSQL = `SELECT t.name,q.model_key,q.model_key,q.operation
  CASE WHEN st.id IS NOT NULL THEN jsonb_build_object('id',st.id,'status',st.status,'reason',st.reason,'charged_amount',st.charged_amount::text,
   'refunded_amount',NULL,'raw_amount',st.raw_amount::text,'waived_amount',NULL,'released_amount',st.released_amount::text,'created_at',st.created_at) END,
  CASE WHEN o.id IS NOT NULL THEN jsonb_build_object('status',o.usage_state,'quantities',
-  CASE WHEN o.usage_state='confirmed_final' THEN jsonb_build_array(jsonb_build_object('dimension',p.unit,'unit',p.unit,'quantity',o.quantity::text)) END) END
+  CASE WHEN o.usage_state='confirmed_final' THEN jsonb_build_array(jsonb_build_object('dimension',p.unit,'unit',p.unit,'quantity',o.quantity::text)) END) END,
+ NULL::jsonb
  FROM media_requests q JOIN tenants t ON t.id=q.tenant_id
  JOIN media_model_profiles p ON p.model_key=q.model_key AND p.operation=q.operation AND p.profile_version=q.profile_version
  LEFT JOIN media_reservations v ON v.tenant_id=q.tenant_id AND v.request_id=q.id
