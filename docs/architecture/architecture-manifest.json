@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-10T10:40:21Z",
-  "review_reason": "试调历史浏览器验收在选项动画完成且可命中时点击。仍验证真实版本切换和只读请求。",
-  "snapshot_sha256": "b1a718f5c9dc407c3394ce29b2c6a76593c7f82688c60a0ab279d19a881b5d8b",
-  "architecture_sha256": "282c8e50ab9f966f2e77219b0fa0bff23d90234b38c64caa7c59a895b0377c08",
-  "history_sha256": "c27fe78df7ab5f38ff414defa53c613d129d60e940dcbcbc69cbf5d04650d45e",
+  "reviewed_at": "2026-12-11T03:26:11Z",
+  "review_reason": "041-P2 增加按渠道版本读取文本上游尝试的管理台和只读 API，复核版本归属、计量及查单链路、权限、追加索引与浏览器证据",
+  "snapshot_sha256": "73b46c2fd32a4ddd782985bb387f09837e12f3d040edc2909dfd94ba37333534",
+  "architecture_sha256": "e0f1618e531e434af8527717c0cb9b220c0a132890269e499b020b8c5c1cfffb",
+  "history_sha256": "c04f27087673e740c8eeb29ff2bb0fadb6d08a1f0848a30816c705019041fd98",
   "files": [
     {
       "path": ".dockerignore",
@@ -189,11 +189,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "1a002b18e92a19733e9eada5399fdd49fdbfc80db0d9408e456365a369b62bdb"
+      "sha256": "ed62643a66b8610b6639b2707505178595699a886e534322f4f52b0b74106ad6"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "abadeffe753a48b2be6faa9ca9df30e9032614e7d472b42c1dbf07a1d7ff63e1"
+      "sha256": "16d40f26c43ae82ebfc9d7f90b03edc4269fc947d5fddb97e62b8bdb51e5d54b"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -3681,7 +3681,7 @@
     },
     {
       "path": "internal/catalog/gateway_onboarding_history.go",
-      "sha256": "08519052585b14de29056a42fced0d399b4b26e54239733488b9713d115cfd58"
+      "sha256": "f381f3c7ecbb325380e3eb6fd911e398b447458ace8d52834f48e85e844ccea6"
     },
     {
       "path": "internal/catalog/group_price_compile.go",
@@ -7440,12 +7440,24 @@
       "sha256": "b9e7f6c143f6a1830019c4373133f52f53db53e23b315331be7071239014174c"
     },
     {
+      "path": "internal/server/channel_history_page.go",
+      "sha256": "442a65da7254a7e90b3da0fa0b1363880432bbf5bd870cd5cac16132d4a96045"
+    },
+    {
       "path": "internal/server/channel_operations.go",
       "sha256": "80e091ab3dc11f9bb63433ea6a48844ccba919d483ec1025d7b9ffb1aa04f0be"
     },
     {
       "path": "internal/server/channel_operations_integration_test.go",
       "sha256": "b7655cea02f05f65d936ff0308b7474ff931d79a0c526068cfd265eed2c6f745"
+    },
+    {
+      "path": "internal/server/channel_request_history.go",
+      "sha256": "403b19a8613468cd9b2a9d965200ba5f663193ba98c72a6a4bcfd6f58fb4a226"
+    },
+    {
+      "path": "internal/server/channel_request_history_integration_test.go",
+      "sha256": "539fde8c2722af7aad5575dc9afd9469cd6cadca6af1c49b357edd7eb39ed2e5"
     },
     {
       "path": "internal/server/coin_display_handlers.go",
@@ -7545,11 +7557,11 @@
     },
     {
       "path": "internal/server/gateway_onboarding_history.go",
-      "sha256": "d928407f3d3eaad5bfe840c4788aaa4cf765f02b7cef59d97022b94bfca4eeef"
+      "sha256": "566cc61bc0f29c51e745cd52f73d884bec3cd496f1ab2c828cd2e326aa51650a"
     },
     {
       "path": "internal/server/gateway_onboarding_history_integration_test.go",
-      "sha256": "82421b1f0580aa3680a4569dcdf98bae06bd9146fb11b6d34e40556e3d7bea8d"
+      "sha256": "82d0cfbd234e16484720e39124160ac7e7d663c74635fa5f8489f4cd4b49d956"
     },
     {
       "path": "internal/server/gateway_onboarding_integration_test.go",
@@ -7889,7 +7901,7 @@
     },
     {
       "path": "internal/server/request_lookup_queries.go",
-      "sha256": "21136b517e0414f47c7b83415cb616a4f678ecf0aa008c7cbaeb68c94ecbee01"
+      "sha256": "cf0ba57a069a51d97c7e93cebb76909bd9b999373a0e3dd2970b22e909bc99f9"
     },
     {
       "path": "internal/server/request_reconciliation_integration_test.go",
@@ -7937,7 +7949,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "14d16a786e872e6e6066a3117aa5832c84a58dd29b277216c3a70b589fe20d08"
+      "sha256": "53bca9821a377e8e3035156f66e1529a19dcd43421657b278e59b7ebdbfc7baa"
     },
     {
       "path": "internal/server/static.go",
@@ -8326,6 +8338,10 @@
     {
       "path": "migrations/current_023_media_request_lookup_index.sql",
       "sha256": "8d510685924a08fbe509ea89d2fcfe4a52d21f5b18ccd2979796e71e8e94724e"
+    },
+    {
+      "path": "migrations/current_024_channel_request_history_index.sql",
+      "sha256": "e5299455bb61a148f14400d2b7a230a71dcfa01497d7e023baf7c3614a07b4bd"
     },
     {
       "path": "migrations/current_mvp.sql",
@@ -8801,7 +8817,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "c5bbfceb5ea05ee288064aaa820f4c2fd912a98fab2a8f96b132bc876caa98f4"
+      "sha256": "a2544844c6e2a74ab75554aaff9dcc30242454d623759362bedfc96c82538646"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -10072,6 +10088,10 @@
       "sha256": "1e528b78a144b5157e80eadb081a6efb4ad16ccc6395a53f89a278d1947089cf"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p2-channel-request-history.md",
+      "sha256": "2b88d3a625c2fd3f03fab014eed4864874c4d49ef908731f54af604834bd7752"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p2-gateway-onboarding.md",
       "sha256": "8c54b32f04718cc00ea879f8df41234f1fa4db3bc351807c135b1bc94a66fdf6"
     },
@@ -10093,7 +10113,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "a27b4fed2e54c0c1e92432bcf89ee2ca0b5033119bcf10a37ad4abfd1e1db652"
+      "sha256": "1d0dee4038b04b4903dabb9cab98d33d997588bb09c33b9642ea6cffc7d8effe"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -10204,6 +10224,10 @@
       "sha256": "fc1d09319c09ac60d2f900c1a43d0bea81c4bb5293ef3ec38edb553bdd6b33cf"
     },
     {
+      "path": "web/src/channel-request-history.ts",
+      "sha256": "afaa8d04eb770393c2e5245065c2f35dc2b7bd94a0f77e2d467c2416ab11cea7"
+    },
+    {
       "path": "web/src/chat-tools.ts",
       "sha256": "b4d1095428008d0dc597c922242cec1af6340acc3e3d86a07709b036d470ec5f"
     },
@@ -10238,6 +10262,10 @@
     {
       "path": "web/src/components/ChannelOperations.vue",
       "sha256": "656241f1ca4a590d9c2126b90707b997082b3b10fff94e6c57c689ca0fe4db20"
+    },
+    {
+      "path": "web/src/components/ChannelRequestHistory.vue",
+      "sha256": "27d6c802a4fac2c156d9d09555b68ee11960e3ec296b8d355379e05143412074"
     },
     {
       "path": "web/src/components/CoinDisplaySettings.vue",
@@ -10345,7 +10373,7 @@
     },
     {
       "path": "web/src/components/ReconciliationActions.vue",
-      "sha256": "ba45eaeca08fe50ab58f6bcf757b794655212d697f3b4962c13e9179d65663b6"
+      "sha256": "3fa4bdd151edeeaf561446499cd71a826f57f4dd97027eb65c21db23144cc11f"
     },
     {
       "path": "web/src/components/ReleaseQualification.vue",
@@ -10421,7 +10449,7 @@
     },
     {
       "path": "web/src/gateway-probe-history.ts",
-      "sha256": "c16deaac059e41108d1b11a66cdd0d54f0f791e589ca4beca000cd57f942e227"
+      "sha256": "5662d3bab1cd703538939fbae7cb3868fe5280a8c315f8d5d364af20a22bbc4d"
     },
     {
       "path": "web/src/identity-proof.ts",
@@ -10577,7 +10605,7 @@
     },
     {
       "path": "web/src/request-reconciliation.ts",
-      "sha256": "d19d26aef4f0f89c765cd6535f2a2cf93ae9b8d353905517a44bff6768ccf7cb"
+      "sha256": "495d0bcf69330c8d7cc086336d7e58f7ea67e7e0b7422ec59172f7cc2960b068"
     },
     {
       "path": "web/src/request-wire.ts",
@@ -10645,7 +10673,7 @@
     },
     {
       "path": "web/src/views/PlatformView.vue",
-      "sha256": "f247f07146a92b073d295655def7930ee24cc8653d306b157975887fc582f8c7"
+      "sha256": "747dfd0d9d7a207a8bfd70a30a3c306e810d1f08cb7b28eee3b03af7a798108d"
     },
     {
       "path": "web/src/views/PlaygroundView.vue",
@@ -10732,6 +10760,10 @@
       "sha256": "4ab6086de2b0faad7443af9365e1bd0980e02b23c0460c18fd5f7d67f105241d"
     },
     {
+      "path": "web/tests/channel-request-history.test.mjs",
+      "sha256": "0411c94457d7b0bf7ca5ffb9eedf3566ed8ad51e16878abc9d15e7198167edfb"
+    },
+    {
       "path": "web/tests/chat-tools.test.mjs",
       "sha256": "27321763e7184b0bf25a7250dcfd1d091ec6d87dca745b0ab7bcd4ef5834dbe1"
     },
@@ -10773,7 +10805,7 @@
     },
     {
       "path": "web/tests/gateway-probe-history.test.mjs",
-      "sha256": "ce425d3b30246b382d21e603e9a65a2ead7d4d72151ad3294b6fc67022a39f7f"
+      "sha256": "2201b8df56edc22e32ed153bad142264ebcc51d9c50a0a8ca32db688b3cd3a31"
     },
     {
       "path": "web/tests/gemini.test.mjs",
@@ -10925,7 +10957,7 @@
     },
     {
       "path": "web/tests/request-reconciliation.test.mjs",
-      "sha256": "800c17fbf0a8fbf817b6dc892d02a52fdd0ba947f4f76afa9f85d79895234fd4"
+      "sha256": "b41f76d81bbbe35cbb98f86e62c37d416e71bfca0183fc64443813be90d25603"
     },
     {
       "path": "web/tests/request-wire.test.mjs",

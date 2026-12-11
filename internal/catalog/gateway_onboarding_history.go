@@ -7,14 +7,14 @@ import (
 	"github.com/moni-ai/moni-aigate/internal/provider"
 )
 
-const GatewayOnboardingHistoryPageSize = 50
+const ChannelHistoryPageSize = 50
 
-type GatewayOnboardingHistoryCursor struct {
+type ChannelHistoryCursor struct {
 	CreatedAt time.Time `json:"t"`
 	ID        string    `json:"id"`
 }
 
-type GatewayOnboardingVersion struct {
+type ChannelHistoryVersion struct {
 	ID        string    `json:"id"`
 	ChannelID string    `json:"channel_id"`
 	CreatedAt time.Time `json:"created_at"`
@@ -36,10 +36,10 @@ type GatewayOnboardingHistoryEntry struct {
 	CostStatus       string                `json:"cost_status"`
 }
 
-// An owned external channel returns one aggregate row even after the last page.
-// A missing or direct channel returns pgx.ErrNoRows.
-func (s *Store) ListGatewayOnboardingVersions(ctx context.Context, channel string, after GatewayOnboardingHistoryCursor) ([]GatewayOnboardingVersion, error) {
-	var result []GatewayOnboardingVersion
+// An owned, eligible channel returns one aggregate row even after the last page.
+// Trial history restricts the current and historical versions to external relays.
+func (s *Store) ListChannelHistoryVersions(ctx context.Context, channel string, after ChannelHistoryCursor, externalOnly bool) ([]ChannelHistoryVersion, error) {
+	var result []ChannelHistoryVersion
 	err := s.Pool.QueryRow(ctx, `
 SELECT coalesce(jsonb_agg(to_jsonb(page) ORDER BY page.created_at DESC,page.id COLLATE "C" DESC)
                 FILTER (WHERE page.id IS NOT NULL),'[]'::jsonb)
@@ -48,13 +48,13 @@ JOIN channel_versions current ON current.id=c.current_version AND current.channe
 LEFT JOIN LATERAL (
     SELECT v.id,v.channel_id,v.created_at,v.id=c.current_version AS is_current
     FROM channel_versions v
-    WHERE v.channel_id=c.id AND v.channel_kind<>'direct' AND v.integration_mode='external_relay'
+    WHERE v.channel_id=c.id AND (NOT $5::boolean OR (v.channel_kind<>'direct' AND v.integration_mode='external_relay'))
       AND ($2::text='' OR (v.created_at,v.id COLLATE "C")<($3::timestamptz,$2::text COLLATE "C"))
     ORDER BY v.created_at DESC,v.id COLLATE "C" DESC
     LIMIT $4
 ) page ON true
-WHERE c.id=$1 AND current.channel_kind<>'direct' AND current.integration_mode='external_relay'
-GROUP BY c.id`, channel, after.ID, after.CreatedAt, GatewayOnboardingHistoryPageSize+1).Scan(&result)
+WHERE c.id=$1 AND (NOT $5::boolean OR (current.channel_kind<>'direct' AND current.integration_mode='external_relay'))
+GROUP BY c.id`, channel, after.ID, after.CreatedAt, ChannelHistoryPageSize+1, externalOnly).Scan(&result)
 	for index := range result {
 		result[index].CreatedAt = result[index].CreatedAt.UTC()
 	}
@@ -63,7 +63,7 @@ GROUP BY c.id`, channel, after.ID, after.CreatedAt, GatewayOnboardingHistoryPage
 
 // The version and its discoveries are scoped to the same channel. Joining the
 // immutable intent and its optional receipt uses one statement snapshot.
-func (s *Store) ListGatewayOnboardingProbes(ctx context.Context, channel, version string, after GatewayOnboardingHistoryCursor) ([]GatewayOnboardingHistoryEntry, error) {
+func (s *Store) ListGatewayOnboardingProbes(ctx context.Context, channel, version string, after ChannelHistoryCursor) ([]GatewayOnboardingHistoryEntry, error) {
 	var result []GatewayOnboardingHistoryEntry
 	err := s.Pool.QueryRow(ctx, `
 SELECT coalesce(jsonb_agg(to_jsonb(page) ORDER BY page.created_at DESC,page.id COLLATE "C" DESC)
@@ -85,7 +85,7 @@ LEFT JOIN LATERAL (
 ) page ON true
 WHERE c.id=$1 AND current.channel_kind<>'direct' AND current.integration_mode='external_relay'
   AND v.channel_kind<>'direct' AND v.integration_mode='external_relay'
-GROUP BY c.id`, channel, version, after.ID, after.CreatedAt, GatewayOnboardingHistoryPageSize+1).Scan(&result)
+GROUP BY c.id`, channel, version, after.ID, after.CreatedAt, ChannelHistoryPageSize+1).Scan(&result)
 	for index := range result {
 		entry := &result[index]
 		entry.CreatedAt = entry.CreatedAt.UTC()

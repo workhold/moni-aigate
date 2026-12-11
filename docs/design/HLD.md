@@ -169,6 +169,8 @@ PR-D 已实现最多两个 worker 的 14 片调度、双活动 cluster 的同名
 
 平台管理员在上游渠道按渠道版本查看[试调历史](../../specs/041-profit-hybrid-platform/p2-gateway-probe-history.md)。历史由试调意图及已落库的终态构成，保留待核对意图与原版本，并独立于试调开关。
 
+管理员也可从[渠道调用记录](../../specs/041-profit-hybrid-platform/p2-channel-request-history.md)按持久渠道版本查看客户文本请求的各次尝试，按上游模型和异常状态定位原请求。
+
 ### 4.15 041-P2 运营按请求查单
 
 [查单入口](../../specs/041-profit-hybrid-platform/p2-request-lookup.md)把平台的请求结果、客户结算、已记录的路由和每次上游尝试串在一起。aigate 按已持久化的版本与证据解释直连和网关转发请求；网关内部分流仅在有对应采购事实时可见。客户收费按币展示，采购成本按原币逐次展示，未知用量或成本保留待核对状态。

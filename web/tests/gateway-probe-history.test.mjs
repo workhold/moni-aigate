@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createProbeHistoryReader, externalProbeHistoryChannel, parseProbeHistory, parseProbeHistoryVersions, probeHistoryChannel, probeHistoryPath, probeHistoryVersionsPath } from '../src/gateway-probe-history.ts'
+import { createProbeHistoryReader, externalProbeHistoryChannel, parseProbeHistory, parseChannelHistoryVersions, probeHistoryChannel, probeHistoryPath, probeHistoryVersionsPath } from '../src/gateway-probe-history.ts'
 
 const uuid = n => `ba000000-1234-1234-1234-${String(n).padStart(12, '0')}`
 const channel = { id: uuid(1), name: 'Gateway', currentVersion: uuid(2) }
@@ -40,8 +40,8 @@ test('pending intent data differs from both terminal outcomes and cannot carry t
   assert.throws(() => parseProbeHistory([{ ...failed, error_code: 'raw provider text' }], '', channel.id, channel.currentVersion))
   assert.throws(() => parseProbeHistory([pending, pending], '', channel.id, channel.currentVersion))
   assert.throws(() => parseProbeHistory([passed, pending], '', channel.id, channel.currentVersion))
-  assert.throws(() => parseProbeHistoryVersions([version(3, true), version(2, true)], '', channel.id))
-  assert.throws(() => parseProbeHistoryVersions([version(2)], 'continuation', channel.id))
+  assert.throws(() => parseChannelHistoryVersions([version(3, true), version(2, true)], '', channel.id))
+  assert.throws(() => parseChannelHistoryVersions([version(2)], 'continuation', channel.id))
   assert.equal(parseProbeHistory([{ ...passed, completed_at: '2026-12-10T11:40:12.123456+08:00' }], '', channel.id, channel.currentVersion).rows[0].completed_at, time)
 })
 

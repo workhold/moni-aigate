@@ -141,8 +141,12 @@ flowchart LR
     Onboarding -->|渠道版本、发现快照、探测意图与结果| PG[(aigate PostgreSQL)]
     Admin -->|同源 GET| ProbeHistory[按版本查看试调历史]
     ProbeHistory -->|读取意图与终态| PG
+    Admin -->|同源 GET| ChannelRequests[按版本查看渠道调用记录]
+    ChannelRequests -->|读取客户请求及对应尝试| PG
     Admin -->|预填草稿| Editor[既有路由编辑器]
 ```
+
+上游渠道的[调用记录](../../specs/041-profit-hybrid-platform/p2-channel-request-history.md)按渠道和版本读取文本请求的上游尝试，默认查看最近 24 小时。每行展示所属请求与该次尝试的结果、用量和采购成本状态，可按失败或待核对筛选。请求 ID 与租户 ID 组成查单链接，查询沿用平台管理员权限。 [调用记录 API](../../internal/server/channel_request_history.go) · [控制台](../../web/src/components/ChannelRequestHistory.vue) · [渠道尝试时间索引](../../migrations/current_024_channel_request_history_index.sql)。
 
 源码入口为[管理 API](../../internal/server/gateway_onboarding.go)、[探测事实](../../internal/catalog/gateway_onboarding.go)、[追加迁移](../../migrations/current_018_gateway_onboarding.sql)、[向导](../../web/src/components/GatewayOnboarding.vue)与[试调历史面板](../../web/src/components/GatewayProbeHistory.vue)。客户请求和结算沿用原有链路。
 
