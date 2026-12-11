@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { lookupRouteTarget, parseExactReconciliationRows, reconciliationActions, reconciliationLink, reconciliationRequestLink, reconciliationScope, reconciliationStateLabel } from '../src/request-reconciliation.ts'
+import { lookupRouteTarget, parseExactReconciliationRows, reconciliationActions, reconciliationLink, reconciliationScope, reconciliationStateLabel, textRequestLookupLink } from '../src/request-reconciliation.ts'
 
 const request_id = '6025be08-67fc-44c9-a439-63016488ec15'
 const tenant_id = '459c9a66-2c72-40fb-8e99-89dc29b2fd86'
@@ -20,12 +20,12 @@ test('the only exact scope contains one canonical request and one canonical tena
 
 test('links preserve both IDs and pin reconciliation back to its text source', () => {
   assert.deepEqual(reconciliationLink(target), { path: '/platform/reconciliations', query: target })
-  const back = reconciliationRequestLink(row)
+  const back = textRequestLookupLink(row)
   assert.deepEqual(back, { path: '/platform/reports', query: { ...target, source: 'text' } })
   assert.deepEqual(lookupRouteTarget(back.query), { request: request_id, tenant: tenant_id, source: 'text' })
   assert.deepEqual(lookupRouteTarget({ request_id }), { request: request_id, tenant: '', source: undefined })
   assert.equal(lookupRouteTarget({}), null)
-  assert.equal(reconciliationRequestLink({ ...row, tenant_id: null }), null)
+  assert.equal(textRequestLookupLink({ ...row, tenant_id: null }), null)
   for (const invalid of [{ source: 'text', request_id }, { ...target, source: ['text', 'media'] }, { ...target, source: '' }]) {
     assert.throws(() => lookupRouteTarget(invalid), /查单链接无效/)
   }

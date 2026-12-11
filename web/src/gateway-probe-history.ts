@@ -31,29 +31,29 @@ export function probeHistoryChannel(row: Record<string, unknown>): ProbeHistoryC
   return { id: commerceUUID(row.id), name: row.name, currentVersion: commerceUUID(row.current_version) }
 }
 
-function cursorValue(value: unknown): string {
+export function historyCursor(value: unknown): string {
   if (typeof value !== 'string' || value.length > 512 || !/^[-_a-zA-Z0-9]*$/.test(value)) {
-    throw new Error('试调历史分页游标无效。')
+    throw new Error('历史分页游标无效。')
   }
   return value
 }
 
 export function probeHistoryVersionsPath(channel: string, cursor = '') {
-  const page = cursorValue(cursor)
+  const page = historyCursor(cursor)
   return `/platform/channels/${commerceUUID(channel)}/onboarding-probe-versions${page ? `?cursor=${page}` : ''}`
 }
 
 export function probeHistoryPath(channel: string, version: string, cursor = '') {
-  const page = cursorValue(cursor)
+  const page = historyCursor(cursor)
   return `/platform/channels/${commerceUUID(channel)}/onboarding-probes?version_id=${commerceUUID(version)}${page ? `&cursor=${page}` : ''}`
 }
 
-function historyTime(value: unknown) {
-  if (typeof value !== 'string') throw new Error('试调历史时间无效。')
+export function historyTime(value: unknown) {
+  if (typeof value !== 'string') throw new Error('历史记录时间无效。')
   const local = commerceTime(value.replace(/[+-]\d{2}:\d{2}$/, 'Z'), false)
   if (value.endsWith('Z')) return local
   const utc = new Date(value)
-  if (!Number.isFinite(utc.getTime())) throw new Error('试调历史时间无效。')
+  if (!Number.isFinite(utc.getTime())) throw new Error('历史记录时间无效。')
   return utc.toISOString().slice(0, -1) + local.slice(23)
 }
 
@@ -90,33 +90,33 @@ function parseProbe(value: unknown, channel: string, version: string): ProbeHist
 }
 
 interface HistoryPage<T> { rows: T[]; next: string }
-function parsePage<T extends { id: string; created_at: string }>(data: unknown, cursor: unknown, parse: (value: unknown) => T): HistoryPage<T> {
-  if (!Array.isArray(data) || data.length > 50) throw new Error('试调历史分页响应无效。')
-  const rows = data.map(parse), next = cursorValue(cursor)
+export function parseHistoryPage<T extends { id: string; created_at: string }>(data: unknown, cursor: unknown, parse: (value: unknown) => T): HistoryPage<T> {
+  if (!Array.isArray(data) || data.length > 50) throw new Error('历史分页响应无效。')
+  const rows = data.map(parse), next = historyCursor(cursor)
   if (new Set(rows.map(row => row.id)).size !== rows.length || next && rows.length !== 50 ||
       rows.some((row, index) => {
         const previous = rows[index - 1]
         return previous && (row.created_at > previous.created_at || row.created_at === previous.created_at && row.id >= previous.id)
-      })) throw new Error('试调历史的记录顺序或分页不完整。')
+      })) throw new Error('历史记录顺序或分页不完整。')
   return { rows, next }
 }
 
-export function parseProbeHistoryVersions(data: unknown, cursor: unknown, channel: string) {
-  const page = parsePage(data, cursor, value => parseVersion(value, commerceUUID(channel)))
+export function parseChannelHistoryVersions(data: unknown, cursor: unknown, channel: string) {
+  const page = parseHistoryPage(data, cursor, value => parseVersion(value, commerceUUID(channel)))
   if (page.rows.filter(row => row.is_current).length > 1) throw new Error('查到多个当前渠道版本。')
   return page
 }
 
 export function parseProbeHistory(data: unknown, cursor: unknown, channel: string, version: string) {
-  return parsePage(data, cursor, value => parseProbe(value, commerceUUID(channel), commerceUUID(version)))
+  return parseHistoryPage(data, cursor, value => parseProbe(value, commerceUUID(channel), commerceUUID(version)))
 }
 
 export type HistoryNavigation = 'refresh' | 'next' | 'previous'
-type HistoryTransport = (path: string, active: () => boolean) => Promise<Envelope<unknown>>
-const getHistory: HistoryTransport = (path, active) => request<unknown>(path, 'GET', undefined, undefined, active)
+export type HistoryTransport = (path: string, active: () => boolean) => Promise<Envelope<unknown>>
+export const getHistory: HistoryTransport = (path, active) => request<unknown>(path, 'GET', undefined, undefined, active)
 type HistoryState<T> = HistoryPage<T> & { cursor: string; history: string[]; loading: boolean; error: string }
 
-function historyPager<T extends { id: string }>() {
+export function historyPager<T extends { id: string }>() {
   const scope = createCommerceScope()
   const empty = (): HistoryState<T> => ({ rows: [], next: '', cursor: '', history: [], loading: false, error: '' })
   let state = empty()
@@ -130,7 +130,7 @@ function historyPager<T extends { id: string }>() {
     try {
       const page = await fetchPage(cursor, active)
       if (!active()) return false
-      if (page.next && (page.next === cursor || history.includes(page.next))) throw new Error('试调历史分页没有向前推进。')
+      if (page.next && (page.next === cursor || history.includes(page.next))) throw new Error('历史分页没有向前推进。')
       state = { ...page, cursor, history, loading: false, error: '' }
       return true
     } catch (cause) {
@@ -145,16 +145,16 @@ function historyPager<T extends { id: string }>() {
   }
 }
 
-export function createProbeHistoryReader(transport: HistoryTransport = getHistory) {
-  const versions = historyPager<ProbeHistoryVersion>(), probes = historyPager<ProbeHistoryRow>()
+export function createChannelVersionHistory(path: (channel: string, cursor: string) => string, transport: HistoryTransport) {
+  const versions = historyPager<ProbeHistoryVersion>()
   let channel: ProbeHistoryChannel | null = null, selected: ProbeHistoryVersion | null = null
 
   async function loadVersions(navigation: HistoryNavigation = 'refresh') {
     const target = channel
     if (!target) return false
     const loaded = await versions.read(navigation, async (cursor, active) => {
-      const result = await transport(probeHistoryVersionsPath(target.id, cursor), active)
-      return parseProbeHistoryVersions(result.data, result.next_cursor, target.id)
+      const result = await transport(path(target.id, cursor), active)
+      return parseChannelHistoryVersions(result.data, result.next_cursor, target.id)
     })
     if (!loaded || channel !== target) return false
     const rows = versions.snapshot().rows
@@ -168,27 +168,41 @@ export function createProbeHistoryReader(transport: HistoryTransport = getHistor
     return true
   }
 
-  async function loadProbes(navigation: HistoryNavigation = 'refresh') {
-    const target = channel, version = selected
-    if (!target || !version) return false
-    return probes.read(navigation, async (cursor, active) => {
-      const result = await transport(probeHistoryPath(target.id, version.id, cursor), active)
-      return parseProbeHistory(result.data, result.next_cursor, target.id, version.id)
-    })
-  }
-
   return {
-    loadVersions, loadProbes,
+    loadVersions,
+    selectedTarget: () => channel && selected ? { channel: channel.id, version: selected.id } : null,
     chooseVersion(id: string) {
       const version = versions.snapshot().rows.find(row => row.id === id)
       if (!version || selected?.id === id) return false
-      selected = version; probes.reset()
+      selected = version
       return true
     },
-    snapshot: () => ({ version: selected && { ...selected }, versions: versions.snapshot(), probes: probes.snapshot() }),
+    snapshot: () => ({ version: selected && { ...selected }, versions: versions.snapshot() }),
     reset(next: ProbeHistoryChannel | null = null) {
       channel = next && { ...next }; selected = null
-      versions.reset(); probes.reset()
+      versions.reset()
     },
+  }
+}
+
+export function createProbeHistoryReader(transport: HistoryTransport = getHistory) {
+  const history = createChannelVersionHistory(probeHistoryVersionsPath, transport), probes = historyPager<ProbeHistoryRow>()
+  return {
+    loadVersions: history.loadVersions,
+    async loadProbes(navigation: HistoryNavigation = 'refresh') {
+      const target = history.selectedTarget()
+      if (!target) return false
+      return probes.read(navigation, async (cursor, active) => {
+        const result = await transport(probeHistoryPath(target.channel, target.version, cursor), active)
+        return parseProbeHistory(result.data, result.next_cursor, target.channel, target.version)
+      })
+    },
+    chooseVersion(id: string) {
+      if (!history.chooseVersion(id)) return false
+      probes.reset()
+      return true
+    },
+    snapshot: () => ({ ...history.snapshot(), probes: probes.snapshot() }),
+    reset(next: ProbeHistoryChannel | null = null) { history.reset(next); probes.reset() },
   }
 }

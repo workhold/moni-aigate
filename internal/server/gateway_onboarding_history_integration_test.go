@@ -136,7 +136,7 @@ func TestGatewayOnboardingHistoryExactRead(t *testing.T) {
 		return counts
 	}
 	before := observations()
-	versions := readGatewayHistoryPage[catalog.GatewayOnboardingVersion](t, fixture, "/onboarding-probe-versions")
+	versions := readGatewayHistoryPage[catalog.ChannelHistoryVersion](t, fixture, "/onboarding-probe-versions")
 	if len(versions.Data) != 2 || versions.NextCursor != "" || versions.Data[0].ID != currentVersion || !versions.Data[0].IsCurrent || versions.Data[1].ID != fixture.version || versions.Data[1].IsCurrent {
 		t.Fatalf("bad versions: %+v", versions)
 	}
@@ -277,11 +277,11 @@ func TestGatewayOnboardingHistoryPagination(t *testing.T) {
 	}
 	slices.Reverse(versionIDs)
 	versionsPath := "/onboarding-probe-versions"
-	firstVersions := readGatewayHistoryPage[catalog.GatewayOnboardingVersion](t, fixture, versionsPath)
+	firstVersions := readGatewayHistoryPage[catalog.ChannelHistoryVersion](t, fixture, versionsPath)
 	if len(firstVersions.Data) != 50 || firstVersions.NextCursor == "" {
 		t.Fatalf("bad first version page length %d cursor %q", len(firstVersions.Data), firstVersions.NextCursor)
 	}
-	secondVersions := readGatewayHistoryPage[catalog.GatewayOnboardingVersion](t, fixture, versionsPath+"?cursor="+url.QueryEscape(firstVersions.NextCursor))
+	secondVersions := readGatewayHistoryPage[catalog.ChannelHistoryVersion](t, fixture, versionsPath+"?cursor="+url.QueryEscape(firstVersions.NextCursor))
 	if len(secondVersions.Data) != 2 || secondVersions.NextCursor != "" {
 		t.Fatalf("bad second version page: %+v", secondVersions)
 	}

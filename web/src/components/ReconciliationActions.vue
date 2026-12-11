@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { reconciliationActions, reconciliationRequestLink } from '../request-reconciliation'
+import { reconciliationActions, textRequestLookupLink } from '../request-reconciliation'
 import { session } from '../session'
 
 const props = defineProps<{ row: Record<string, unknown>; disabled?: boolean }>()
 const emit = defineEmits<{ settle: []; release: []; approve: [] }>()
 const actions = computed(() => reconciliationActions(props.row, session.me?.user.platform_role, session.me?.user.id))
-const requestTarget = computed(() => reconciliationRequestLink(props.row))
+const requestTarget = computed(() => textRequestLookupLink(props.row))
 </script>
 
 <template>

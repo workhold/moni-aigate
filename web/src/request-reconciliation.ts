@@ -38,7 +38,7 @@ export function reconciliationLink(target: RequestTarget) {
   } catch { return null }
 }
 
-export function reconciliationRequestLink(row: Record<string, unknown>) {
+export function textRequestLookupLink(row: Record<string, unknown>) {
   try {
     return { path: '/platform/reports', query: { request_id: commerceUUID(row.request_id), tenant_id: commerceUUID(row.tenant_id), source: 'text' } }
   } catch { return null }

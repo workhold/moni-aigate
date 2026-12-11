@@ -9731,3 +9731,61 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `scripts/phase1_browser_qa.py`
 
 </details>
+
+## 2026-12-11T03:26:11Z · 73b46c2fd32a
+
+041-P2 增加按渠道版本读取文本上游尝试的管理台和只读 API，复核版本归属、计量及查单链路、权限、追加索引与浏览器证据
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2749 个源文件；本次 23 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/catalog/gateway_onboarding_history.go`
+- added `internal/server/channel_history_page.go`
+- added `internal/server/channel_request_history.go`
+- added `internal/server/channel_request_history_integration_test.go`
+- modified `internal/server/gateway_onboarding_history.go`
+- modified `internal/server/gateway_onboarding_history_integration_test.go`
+- modified `internal/server/request_lookup_queries.go`
+- modified `internal/server/server.go`
+- added `migrations/current_024_channel_request_history_index.sql`
+- modified `scripts/phase1_browser_qa.py`
+- added `specs/041-profit-hybrid-platform/p2-channel-request-history.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- added `web/src/channel-request-history.ts`
+- added `web/src/components/ChannelRequestHistory.vue`
+- modified `web/src/components/ReconciliationActions.vue`
+- modified `web/src/gateway-probe-history.ts`
+- modified `web/src/request-reconciliation.ts`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/channel-request-history.test.mjs`
+- modified `web/tests/gateway-probe-history.test.mjs`
+- modified `web/tests/request-reconciliation.test.mjs`
+
+</details>
+
+## 2026-12-11T03:35:38Z · 135ea4e36fa5
+
+029 浏览器等待渠道调用列表加载遮罩退场后点击完整请求 ID，保留实际点击与查单断言
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2749 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+
+</details>
+
+## 2026-12-11T04:36:12Z · a39f28306765
+
+调整分页验收夹具的租户突发额度，复核正式接口和生产限流沿用现行配置
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2749 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/server/channel_request_history_integration_test.go`
+
+</details>

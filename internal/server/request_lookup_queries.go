@@ -26,6 +26,12 @@ const textRequestLookupSQL = `SELECT t.name,r.model_id,m.public_name,r.protocol,
  ) provisional ON true
  WHERE r.id=$1 AND r.tenant_id=$2`
 
+const textAttemptLatestFinalizationJoinSQL = ` LEFT JOIN LATERAL (
+  SELECT x.id,x.event_id,x.supplier_usage_state,x.supplier_quantities_canonical,x.protocol_outcome,x.transport_end_reason,x.delivery_stage
+  FROM finalization_records x WHERE x.tenant_id=a.tenant_id AND x.request_id=a.request_id AND x.attempt_id=a.id
+  ORDER BY x.created_at DESC,x.id COLLATE "C" DESC LIMIT 1
+ ) f ON true `
+
 const textRequestAttemptsSQL = `SELECT a.id,a.sequence,a.channel_id,c.name,a.channel_version_id,cv.channel_kind,cv.integration_mode,
  d.selected_physical_model_id,a.upstream_model,a.delivery_state,a.created_at,f.protocol_outcome,f.transport_end_reason,f.delivery_stage,
  CASE WHEN f.id IS NOT NULL THEN jsonb_build_object('status',f.supplier_usage_state,'quantities',COALESCE(supplier.quantities,provisional.quantities)) END,
@@ -39,11 +45,7 @@ const textRequestAttemptsSQL = `SELECT a.id,a.sequence,a.channel_id,c.name,a.cha
  LEFT JOIN route_decisions d ON d.tenant_id=a.tenant_id AND d.request_id=a.request_id AND d.attempt_id=a.id
  LEFT JOIN attempt_meter_snapshots meter ON meter.tenant_id=a.tenant_id AND meter.attempt_id=a.id AND meter.request_id=a.request_id
  LEFT JOIN cost_versions price ON price.id=meter.cost_version_id
- LEFT JOIN LATERAL (
-  SELECT x.id,x.event_id,x.supplier_usage_state,x.supplier_quantities_canonical,x.protocol_outcome,x.transport_end_reason,x.delivery_stage
-  FROM finalization_records x WHERE x.tenant_id=a.tenant_id AND x.request_id=a.request_id AND x.attempt_id=a.id
-  ORDER BY x.created_at DESC,x.id COLLATE "C" DESC LIMIT 1
- ) f ON true
+ ` + textAttemptLatestFinalizationJoinSQL + `
  LEFT JOIN LATERAL (
   SELECT jsonb_agg(jsonb_build_object('dimension',q.value->>'dimension','unit',q.value->>'unit','quantity',q.value->>'quantity') ORDER BY q.ord) AS quantities
   FROM jsonb_array_elements(convert_from(f.supplier_quantities_canonical,'UTF8')::jsonb->'quantities') WITH ORDINALITY AS q(value,ord)

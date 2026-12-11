@@ -37,6 +37,8 @@ REQUEST_RECONCILIATION_LINK = REQUEST_LOOKUP_RESULT + ' a[href^="/platform/recon
 EXACT_RECONCILIATION = '[data-testid="exact-reconciliation"]'
 RECONCILIATION_ACTIONS = EXACT_RECONCILIATION + ' .reconciliation-actions'
 GATEWAY_PROBE_HISTORY = '[data-testid="gateway-probe-history-dialog"]'
+CHANNEL_REQUEST_HISTORY = '[data-testid="channel-request-history-dialog"]'
+CHANNEL_REQUEST_HISTORY_ROW = '[data-testid="channel-request-history-row"]'
 
 # 041-P1: the direct-only, test-only K3-Dynamic product is seeded as a database
 # fixture (management writes for offers are intentionally not exposed yet) and
@@ -1500,8 +1502,8 @@ def wait_gateway_probe_history(browser: Browser, version: str, expected: list[tu
         raise RuntimeError(f"trial history did not render the expected records for channel version {version}") from exc
 
 
-def select_gateway_probe_history_version(browser: Browser, version: str):
-    browser.click_visible(f"{GATEWAY_PROBE_HISTORY} .el-select__wrapper")
+def select_history_version(browser: Browser, dialog: str, version: str):
+    browser.click_visible(f"{dialog} .el-select__wrapper")
     option = f'.el-select-dropdown__item[title="{version}"]'
     browser.wait(f"""(()=>{{
       const option = document.querySelector({json.dumps(option)});
@@ -1537,11 +1539,11 @@ def check_gateway_probe_history(browser: Browser, fixture: dict, mock_container:
     try:
         browser.click_row_action(fixture["name"], "试调历史")
         wait_gateway_probe_history(browser, fixture["current"], current_rows)
-        select_gateway_probe_history_version(browser, fixture["old"])
+        select_history_version(browser, GATEWAY_PROBE_HISTORY, fixture["old"])
         wait_gateway_probe_history(browser, fixture["old"], old_rows)
         browser.click_text("刷新试调历史", f"{GATEWAY_PROBE_HISTORY} .history-footer button")
         wait_gateway_probe_history(browser, fixture["old"], old_rows)
-        select_gateway_probe_history_version(browser, fixture["current"])
+        select_history_version(browser, GATEWAY_PROBE_HISTORY, fixture["current"])
         wait_gateway_probe_history(browser, fixture["current"], current_rows)
         browser.click_text("刷新试调历史", f"{GATEWAY_PROBE_HISTORY} .history-footer button")
         wait_gateway_probe_history(browser, fixture["current"], current_rows)
@@ -1589,6 +1591,127 @@ def check_gateway_probe_history(browser: Browser, fixture: dict, mock_container:
             "pending_probe_id": fixture["pending"], "passed_probe_id": fixture["passed"], "failed_probe_id": fixture["failed"],
             "version_list_gets": versions_count, "probe_list_gets": len(read_versions), "intent_count": intents,
             "terminal_count": results, "upstream_receipts_before": before_receipts, "upstream_receipts_after": after_receipts}
+
+
+def channel_request_history_fixture(browser: Browser, request_id: str, *, choose_last: bool = True) -> dict:
+    lookup = browser.api(f"/api/platform/requests/{request_id}")["data"]
+    attempt = lookup["attempts"][-1 if choose_last else 0]
+    return {"request_id": request_id, "tenant_id": lookup["tenant_id"], "channel_id": attempt["channel_id"],
+            "channel_name": attempt["channel_name"], "version_id": attempt["channel_version_id"],
+            "kind": attempt["channel_kind"], "attempt_id": attempt["id"], "upstream_model": attempt["upstream_model"],
+            "protocol_outcome": attempt["protocol_outcome"], "usage": (attempt["usage"] or {}).get("status"),
+            "cost_basis": attempt["cost"]["status"], "billing_status": lookup["billing_status"]}
+
+
+def open_channel_request_history(browser: Browser, fixture: dict):
+    browser.navigate("/platform/channels", "上游渠道")
+    browser.click_row_action(fixture["channel_name"], "调用记录")
+    browser.wait(f"!!document.querySelector({json.dumps(CHANNEL_REQUEST_HISTORY)})")
+
+
+def channel_request_history_link(fixture: dict) -> str:
+    return f'{CHANNEL_REQUEST_HISTORY} {CHANNEL_REQUEST_HISTORY_ROW} a[href^="/platform/reports?"][href*="request_id={fixture["request_id"]}"]'
+
+
+def wait_channel_request_history_version(browser: Browser, version: str):
+    browser.wait(f"""(()=>{{
+      const root=document.querySelector({json.dumps(CHANNEL_REQUEST_HISTORY)});
+      return root?.querySelector('.history-id')?.innerText.trim() === {json.dumps(version)} &&
+        !!root.querySelector('.history-records') && !root.querySelector('.el-loading-mask,.el-alert--error');
+    }})()""")
+
+
+def wait_channel_request_history_row(browser: Browser, fixture: dict, fields: dict[str, str]):
+    selector = channel_request_history_link(fixture)
+    browser.wait(f"""(()=>{{
+      const link=document.querySelector({json.dumps(selector)});
+      const row=link?.closest({json.dumps(CHANNEL_REQUEST_HISTORY_ROW)});
+      const records=row?.closest('.history-records');
+      if(!records || records.querySelector('.el-loading-mask') ||
+         link.innerText.trim() !== {json.dumps(fixture['request_id'])}) return false;
+      const values=Object.fromEntries([...row.querySelectorAll('dt')].map(term=>[term.innerText,term.nextElementSibling.innerText.trim()]));
+      return Object.entries({json.dumps({'尝试 ID': fixture['attempt_id'], '上游模型': fixture['upstream_model'], **fields})})
+        .every(([name,value])=>values[name] === value);
+    }})()""")
+    browser.check_page_width("channel request history")
+
+
+def follow_channel_request_history_link(browser: Browser, fixture: dict, labels: list[str]):
+    browser.click_visible(channel_request_history_link(fixture))
+    browser.check_browser_path("/platform/reports", {"request_id": fixture["request_id"], "tenant_id": fixture["tenant_id"], "source": "text"})
+    browser.wait(f"""(()=>{{
+      const result=document.querySelector({json.dumps(REQUEST_LOOKUP_RESULT)});
+      return result && {json.dumps([fixture['request_id'], fixture['attempt_id'], *labels])}.every(label=>result.innerText.includes(label));
+    }})()""")
+    browser.check_page_width("channel request history linked request")
+
+
+def check_channel_request_history_success(browser: Browser, fixture: dict, current_version: str, screenshot: pathlib.Path | None = None) -> dict:
+    if (fixture["protocol_outcome"], fixture["usage"], fixture["billing_status"]) != ("completed", "confirmed_final", "settled"):
+        raise RuntimeError("channel success fixture did not settle with confirmed supplier usage")
+    open_channel_request_history(browser, fixture)
+    wait_channel_request_history_version(browser, current_version)
+    old_version = current_version != fixture["version_id"]
+    if old_version:
+        browser.wait(f"document.querySelector({json.dumps(CHANNEL_REQUEST_HISTORY)})?.innerText.includes('此范围暂无调用记录') && !document.querySelector({json.dumps(channel_request_history_link(fixture))})")
+        select_history_version(browser, CHANNEL_REQUEST_HISTORY, fixture["version_id"])
+        wait_channel_request_history_version(browser, fixture["version_id"])
+    wait_channel_request_history_row(browser, fixture, {"协议结果": "已完成", "供应商用量": "最终量已确认", "收费状态": "已结算"})
+    if screenshot:
+        browser.evaluate(f"document.querySelector({json.dumps(channel_request_history_link(fixture))}).scrollIntoView({{block:'center'}})")
+        browser.screenshot(screenshot)
+    detail_labels = ["已结算", "最终量已确认", "New API · 外部转发" if fixture["kind"] == "new_api" else "直连供应商"]
+    follow_channel_request_history_link(browser, fixture, detail_labels)
+    observation = {"name": "渠道调用记录按版本读取已结算尝试，完整请求 ID 链接返回原尝试", "current_version_id": current_version,
+                   "selected_old_version": old_version, **fixture}
+    if screenshot:
+        observation["screenshot"] = str(screenshot.relative_to(browser.output))
+    return observation
+
+
+def check_channel_request_history_failure(browser: Browser, fixture: dict) -> dict:
+    if (fixture["protocol_outcome"], fixture["usage"], fixture["cost_basis"], fixture["billing_status"]) != ("failed", "missing", "unknown", "pending_reconciliation"):
+        raise RuntimeError("interrupted channel fixture lost its failed protocol and pending financial evidence")
+    open_channel_request_history(browser, fixture)
+    wait_channel_request_history_version(browser, fixture["version_id"])
+    fields = {"协议结果": "失败", "供应商用量": "用量缺失", "采购成本": "待核对", "收费状态": "待核对"}
+    wait_channel_request_history_row(browser, fixture, fields)
+    model = fixture["upstream_model"]
+    browser.cdp.call("Network.enable")
+    browser.cdp.network_requests = []
+    try:
+        for status in ("失败", "待核对"):
+            browser.click_visible(f"{CHANNEL_REQUEST_HISTORY} .history-filters .el-select__wrapper")
+            browser.wait(f"[...document.querySelectorAll('.el-select-dropdown__item')].some(option=>option.innerText.trim() === {json.dumps(status)} && option.getClientRects().length)")
+            browser.click_text(status, ".el-select-dropdown__item")
+            wait_channel_request_history_version(browser, fixture["version_id"])
+            wait_channel_request_history_row(browser, fixture, fields)
+        model_input = f'{CHANNEL_REQUEST_HISTORY} input[aria-label="上游模型"]'
+        browser.fill(model_input, model + "-no-exact-match")
+        browser.click_text("查询调用记录", f"{CHANNEL_REQUEST_HISTORY} button")
+        browser.wait(f"document.querySelector({json.dumps(CHANNEL_REQUEST_HISTORY)})?.innerText.includes('此范围暂无调用记录')")
+        browser.fill(model_input, model)
+        browser.click_text("查询调用记录", f"{CHANNEL_REQUEST_HISTORY} button")
+        wait_channel_request_history_row(browser, fixture, fields)
+    finally:
+        browser.cdp.call("Network.disable")
+        network = browser.cdp.network_requests or []
+        browser.cdp.network_requests = None
+    endpoint = f"/api/platform/channels/{fixture['channel_id']}/request-attempts"
+    filters = []
+    for method, url in network:
+        parsed = urllib.parse.urlsplit(url)
+        if method != "GET" or (parsed.scheme, parsed.netloc) != urllib.parse.urlsplit(browser.base_url)[:2]:
+            raise RuntimeError("channel history filters emitted a write or an external request")
+        if parsed.path == endpoint:
+            args = urllib.parse.parse_qs(parsed.query)
+            filters.append((args.get("version_id", [None])[0], args.get("status", [None])[0], args.get("model", [None])[0]))
+    expected = [(fixture["version_id"], status, upstream) for status, upstream in
+                (("failed", None), ("pending", None), ("pending", model + "-no-exact-match"), ("pending", model))]
+    if filters != expected:
+        raise RuntimeError(f"channel history did not send the selected filters: {filters}")
+    follow_channel_request_history_link(browser, fixture, ["用量缺失", "待核对"])
+    return {"name": "断流缺用量尝试同时命中失败与待核对筛选，精确模型和请求链接可用", "filtered_gets": len(filters), **fixture}
 
 
 def current_nav_visible(browser: Browser):
@@ -1843,6 +1966,9 @@ def run(args: argparse.Namespace) -> int:
             browser.reauth(admin_password)
             alert_result = browser.acknowledge_budget_alert(alert_label)
             gateway_history_fixture = seed_gateway_probe_history(browser, mock_runtime[1] / "config.json") if mock_runtime else None
+            direct_history = channel_request_history_fixture(browser, playground["request_id"])
+            if direct_history["kind"] != "direct":
+                raise RuntimeError("029 channel history success fixture did not use a direct binding")
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
                 if gateway_history_fixture and mock_runtime:
@@ -1853,6 +1979,19 @@ def run(args: argparse.Namespace) -> int:
                 lookup = browser.check_platform_request_lookup(playground["request_id"], playground["settlement_id"], lookup_failures[viewport])
                 admin_link = browser.check_request_reconciliation(lookup_failures[viewport], tenant_id, "admin", from_lookup=True)
                 evidence.record(browser, "P1-RP-01", viewport, width, [lookup, admin_link], args.final)
+                failed_history = channel_request_history_fixture(browser, lookup_failures[viewport])
+                direct = check_channel_request_history_success(browser, direct_history, direct_history["version_id"], output / "P1-UI-02" / f"{viewport}-channel-direct.png")
+                failed = check_channel_request_history_failure(browser, failed_history)
+                evidence.record(browser, "P1-RP-01", viewport, width, [direct, failed], args.final)
+            channel = next(row for row in browser.api("/api/platform/channels")["data"] if row["id"] == direct_history["channel_id"])
+            updated = browser.api(f"/api/platform/channels/{channel['id']}", "PATCH", {"data_region": channel["data_region"]})["data"]
+            current = updated["channel_version_id"]
+            if current == direct_history["version_id"]:
+                raise RuntimeError("channel request history fixture did not append an empty current version")
+            for viewport, width, height in VIEWPORTS:
+                browser.viewport(width, height)
+                previous = check_channel_request_history_success(browser, direct_history, current, output / "P1-UI-02" / f"{viewport}-channel-old.png")
+                evidence.record(browser, "P1-RP-01", viewport, width, [previous], args.final)
             cash_refunds_to_close = browser.prepare_ineligible_cash_refunds(account_payload["tenant"]["id"])
             browser.logout()
             browser.login(approver["email"], approver["password"])
