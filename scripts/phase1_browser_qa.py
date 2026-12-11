@@ -1626,7 +1626,9 @@ def wait_channel_request_history_row(browser: Browser, fixture: dict, fields: di
     browser.wait(f"""(()=>{{
       const link=document.querySelector({json.dumps(selector)});
       const row=link?.closest({json.dumps(CHANNEL_REQUEST_HISTORY_ROW)});
-      if(!row || link.innerText.trim() !== {json.dumps(fixture['request_id'])}) return false;
+      const records=row?.closest('.history-records');
+      if(!records || records.querySelector('.el-loading-mask') ||
+         link.innerText.trim() !== {json.dumps(fixture['request_id'])}) return false;
       const values=Object.fromEntries([...row.querySelectorAll('dt')].map(term=>[term.innerText,term.nextElementSibling.innerText.trim()]));
       return Object.entries({json.dumps({'尝试 ID': fixture['attempt_id'], '上游模型': fixture['upstream_model'], **fields})})
         .every(([name,value])=>values[name] === value);

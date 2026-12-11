@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-11T03:26:11Z",
-  "review_reason": "041-P2 增加按渠道版本读取文本上游尝试的管理台和只读 API，复核版本归属、计量及查单链路、权限、追加索引与浏览器证据",
-  "snapshot_sha256": "73b46c2fd32a4ddd782985bb387f09837e12f3d040edc2909dfd94ba37333534",
+  "reviewed_at": "2026-12-11T03:35:38Z",
+  "review_reason": "029 浏览器等待渠道调用列表加载遮罩退场后点击完整请求 ID，保留实际点击与查单断言",
+  "snapshot_sha256": "135ea4e36fa5703dd83b482123b0b1b9fb437e7c209ac4936781c9ac6688e072",
   "architecture_sha256": "e0f1618e531e434af8527717c0cb9b220c0a132890269e499b020b8c5c1cfffb",
-  "history_sha256": "c04f27087673e740c8eeb29ff2bb0fadb6d08a1f0848a30816c705019041fd98",
+  "history_sha256": "a6f1370d08948a2c97f3c622f9ba387df711079e47bbebf115598c0b2ec16e42",
   "files": [
     {
       "path": ".dockerignore",
@@ -8817,7 +8817,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "a2544844c6e2a74ab75554aaff9dcc30242454d623759362bedfc96c82538646"
+      "sha256": "7dbcefa426f6487ac31f7790efa1f2204258567f24ae5ca75b2e7ea434e633f2"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",

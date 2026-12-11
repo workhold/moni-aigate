@@ -9765,3 +9765,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `web/tests/request-reconciliation.test.mjs`
 
 </details>
+
+## 2026-12-11T03:35:38Z · 135ea4e36fa5
+
+029 浏览器等待渠道调用列表加载遮罩退场后点击完整请求 ID，保留实际点击与查单断言
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2749 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+
+</details>
