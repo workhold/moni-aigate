@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-11T03:35:38Z",
-  "review_reason": "029 浏览器等待渠道调用列表加载遮罩退场后点击完整请求 ID，保留实际点击与查单断言",
-  "snapshot_sha256": "135ea4e36fa5703dd83b482123b0b1b9fb437e7c209ac4936781c9ac6688e072",
+  "reviewed_at": "2026-12-11T04:36:12Z",
+  "review_reason": "调整分页验收夹具的租户突发额度，复核正式接口和生产限流沿用现行配置",
+  "snapshot_sha256": "a39f28306765687071c519df462fe7cdc75f77de8e397242e02534185ebd6e86",
   "architecture_sha256": "e0f1618e531e434af8527717c0cb9b220c0a132890269e499b020b8c5c1cfffb",
-  "history_sha256": "a6f1370d08948a2c97f3c622f9ba387df711079e47bbebf115598c0b2ec16e42",
+  "history_sha256": "900271aac6674f0bc8579273de7630da54f5f04e93d821fa020c7aacd09b961f",
   "files": [
     {
       "path": ".dockerignore",
@@ -7457,7 +7457,7 @@
     },
     {
       "path": "internal/server/channel_request_history_integration_test.go",
-      "sha256": "539fde8c2722af7aad5575dc9afd9469cd6cadca6af1c49b357edd7eb39ed2e5"
+      "sha256": "6ba13f30f216d21a87e30d33d6179c7af168e61357eb5e9b2e1e3f4e6e747e09"
     },
     {
       "path": "internal/server/coin_display_handlers.go",

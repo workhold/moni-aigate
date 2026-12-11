@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/moni-ai/moni-aigate/internal/catalog"
+	"golang.org/x/time/rate"
 )
 
 func readChannelRequestHistoryPage[Item any](t *testing.T, response *httptest.ResponseRecorder) gatewayHistoryPage[Item] {
@@ -218,14 +219,34 @@ func TestChannelRequestHistoryPagination(t *testing.T) {
 		writer.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(writer, strings.Replace(gatewayJSON, `"prompt_tokens":10,"completion_tokens":5,"total_tokens":15`, `"prompt_tokens":1,"completion_tokens":1,"total_tokens":2`, 1))
 	}}, nil)
-	keyRuntimePut(t, fixture, "1", 6000, 100, 4)
+	const seedCount = catalog.ChannelHistoryPageSize + 2
+	keyRuntimePut(t, fixture, "1", 6000, seedCount, 4)
+	// The inference endpoint also has a per-tenant burst of 40. Give this
+	// fixture enough initial capacity to seed the page independently of timing.
+	fixture.server.mu.Lock()
+	fixture.server.limits["tenant:"+fixture.tenant] = rate.NewLimiter(rate.Every(200*time.Millisecond), seedCount)
+	fixture.server.mu.Unlock()
 	from := time.Now().UTC()
-	for range catalog.ChannelHistoryPageSize + 2 {
+	for index := range seedCount {
 		reply := fixture.request(t, t.Context(), false, false)
-		_ = reply.Body.Close()
 		if reply.StatusCode != http.StatusOK {
-			t.Fatalf("seed customer call returned HTTP %d", reply.StatusCode)
+			var failure struct {
+				Error struct {
+					Code string `json:"code"`
+				} `json:"error"`
+			}
+			_ = json.NewDecoder(io.LimitReader(reply.Body, 4096)).Decode(&failure)
+			_ = reply.Body.Close()
+			code := "unclassified"
+			switch failure.Error.Code {
+			case "rate_limited", "limiter_unavailable", "concurrency_limited", "insufficient_balance", "key_budget_exceeded",
+				"periodic_budget_exceeded", "periodic_budget_unavailable", "upstream_unavailable":
+				code = failure.Error.Code
+			}
+			t.Fatalf("seed customer call %d/%d returned HTTP %d (%s), request_id=%q",
+				index+1, seedCount, reply.StatusCode, code, reply.Header.Get("X-Request-ID"))
 		}
+		_ = reply.Body.Close()
 	}
 	var channel, version string
 	if err := fixture.pool.QueryRow(t.Context(), "SELECT id,current_version FROM channels").Scan(&channel, &version); err != nil {
@@ -245,7 +266,7 @@ func TestChannelRequestHistoryPagination(t *testing.T) {
 	}
 	query.Set("cursor", first.NextCursor)
 	second := readChannelRequestHistoryPage[channelRequestAttempt](t, get(query))
-	if len(second.Data) != 2 || second.NextCursor != "" || fixture.posts.Load() != int32(catalog.ChannelHistoryPageSize+2) {
+	if len(second.Data) != 2 || second.NextCursor != "" || fixture.posts.Load() != seedCount {
 		t.Fatalf("wrong tail page: length %d, cursor %q, posts %d", len(second.Data), second.NextCursor, fixture.posts.Load())
 	}
 	items := append(first.Data, second.Data...)
