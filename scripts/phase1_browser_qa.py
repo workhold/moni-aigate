@@ -39,6 +39,7 @@ RECONCILIATION_ACTIONS = EXACT_RECONCILIATION + ' .reconciliation-actions'
 GATEWAY_PROBE_HISTORY = '[data-testid="gateway-probe-history-dialog"]'
 CHANNEL_REQUEST_HISTORY = '[data-testid="channel-request-history-dialog"]'
 CHANNEL_REQUEST_HISTORY_ROW = '[data-testid="channel-request-history-row"]'
+CHANNEL_IMPACT = '[data-testid="channel-impact-dialog"]'
 
 # 041-P1: the direct-only, test-only K3-Dynamic product is seeded as a database
 # fixture (management writes for offers are intentionally not exposed yet) and
@@ -185,16 +186,33 @@ def seed_k3_dynamic(browser: "Browser", tenant_id: str, group_id: str) -> dict:
     return {"model_id": model_id, "offer_revision": 2, "primary": K3_PRIMARY_MODEL}
 
 
-def seed_gateway_probe_history(browser: "Browser", mock_config: pathlib.Path) -> dict:
+def seed_gateway_probe_history(browser: "Browser", mock_config: pathlib.Path, *, with_impact: bool = False) -> dict:
     channel_name = "qa-gateway-trial-history-" + uuid.uuid4().hex[:10]
     secret = json.loads(mock_config.read_text())["candidates"]["b"]["secret"]
     created = browser.api("/api/platform/channels", "POST", {
         "name": channel_name, "base_url": "http://phase1-mock-upstream:8090/c/b/v1",
-        "channel_kind": "openai_compatible_gateway", "secret": secret, "allowed_cidrs": ["172.16.0.0/12"],
+        "channel_kind": "new_api" if with_impact else "openai_compatible_gateway", "secret": secret, "allowed_cidrs": ["172.16.0.0/12"],
     })["data"]
     channel = str(uuid.UUID(created["id"]))
     old_version = str(uuid.UUID(created["channel_version_id"]))
-    updated = browser.api(f"/api/platform/channels/{channel}", "PATCH", {"data_region": "global"})["data"]
+    patch = {"data_region": "global"}
+    impact = {}
+    if with_impact:
+        model_name = "qa-impact-" + uuid.uuid4().hex[:10]
+        model_id = browser.api("/api/platform/models", "POST", {
+            "public_name": model_name, "protocol": "openai_chat", "context_limit": 8192,
+            "output_limit": 2048, "default_output_limit": 512, "supports_tools": False,
+        })["data"]["id"]
+        binding = {"channel_id": channel, "upstream_model": "glm-4.7-air", "priority": 0, "weight": 1, "max_inflight": 5}
+        revision = browser.api(f"/api/platform/models/{model_id}/bindings", "PUT", {
+            "expected_revision": 0, "bindings": [binding],
+        })["data"]["revision"]
+        rotated = browser.api(f"/api/platform/channels/{channel}/credential-pool", "PUT", {
+            "expected_version": old_version, "members": [{"secret": uuid.uuid4().hex, "label": "qa-rotation", "weight": 1, "max_inflight": 5}],
+        })["data"]
+        impact = {"model_id": model_id, "model_name": model_name, "binding": binding, "revision": revision, "middle": rotated["current_version"]}
+        patch = {"data_region": "cn", "base_url": "http://phase1-mock-upstream:8090/c/a/v1", "allowed_cidrs": ["172.16.0.0/12"]}
+    updated = browser.api(f"/api/platform/channels/{channel}", "PATCH", patch)["data"]
     current_version = str(uuid.UUID(updated["channel_version_id"]))
     if current_version == old_version:
         raise RuntimeError("trial history fixture did not create a second channel version")
@@ -219,7 +237,7 @@ INSERT INTO gateway_onboarding_probe_results(probe_id,protocol_success,usage_sta
  ('{passed}',true,'confirmed_final','confirmed','',24),
  ('{failed}',true,'missing','unknown','gateway_onboarding_usage_unconfirmed',18);
 COMMIT;""")
-    return {"channel": channel, "name": channel_name, "current": current_version, "old": old_version,
+    return {**impact, "channel": channel, "name": channel_name, "current": current_version, "old": old_version,
             "passed": passed, "failed": failed, "pending": pending}
 
 
@@ -1593,6 +1611,67 @@ def check_gateway_probe_history(browser: Browser, fixture: dict, mock_container:
             "terminal_count": results, "upstream_receipts_before": before_receipts, "upstream_receipts_after": after_receipts}
 
 
+def check_channel_version_impact(browser: Browser, fixture: dict, *, republished: bool) -> dict:
+    def wait_comparison(previous: str, labels: list[str]):
+        browser.wait(f"""(()=>{{
+          const root=document.querySelector({json.dumps(CHANNEL_IMPACT)});
+          if (!root || root.querySelector('.el-loading-mask,.el-alert--error')) return false;
+          return root.querySelector('[data-side=previous] .version-id')?.innerText.trim()==={json.dumps(previous)} &&
+            root.querySelector('[data-side=current] .version-id')?.innerText.trim()==={json.dumps(fixture['current'])} &&
+            {json.dumps(labels)}.every(label=>root.innerText.includes(label));
+        }})()""")
+        browser.check_page_width("channel version impact")
+        if browser.evaluate(f"document.querySelector('{CHANNEL_IMPACT} .impact-body').scrollWidth > document.querySelector('{CHANNEL_IMPACT} .impact-body').clientWidth + 1"):
+            raise RuntimeError("horizontal overflow in channel comparison")
+
+    browser.navigate("/platform/channels", "上游渠道")
+    browser.wait(f"document.body.innerText.includes({json.dumps(fixture['name'])})")
+    browser.cdp.call("Network.enable")
+    browser.cdp.network_requests = []
+    try:
+        browser.click_row_action(fixture["name"], "版本对比")
+        if republished:
+            wait_comparison(fixture["middle"], ["全部 1 条已发布绑定均使用当前版本"])
+            if browser.evaluate(f"!!document.querySelector('{CHANNEL_IMPACT} article')"):
+                raise RuntimeError("obsolete binding still visible after republishing")
+        else:
+            wait_comparison(fixture["middle"], ["接口路径", "global", "cn", fixture["model_name"], "glm-4.7-air", "路由 r1", fixture["old"]])
+            browser.click_text("对比此版", f"{CHANNEL_IMPACT} article button")
+            wait_comparison(fixture["old"], ["已轮换", "对比中", fixture["model_name"]])
+            for side, version, probe in (("previous", fixture["old"], fixture["passed"]), ("current", fixture["current"], fixture["pending"])):
+                buttons = f"{CHANNEL_IMPACT} [data-side={side}] button"
+                browser.click_text("调用记录", buttons)
+                wait_channel_request_history_version(browser, version)
+                browser.click_text("关闭", f"{CHANNEL_REQUEST_HISTORY} .el-dialog__footer button")
+                browser.wait(f"!document.querySelector({json.dumps(CHANNEL_REQUEST_HISTORY)})")
+                browser.click_text("试调历史", buttons)
+                browser.wait(f"""(()=>{{
+                  const root=document.querySelector({json.dumps(GATEWAY_PROBE_HISTORY)});
+                  return root?.querySelector('.history-id')?.innerText.trim()==={json.dumps(version)} &&
+                    root.innerText.includes({json.dumps(probe)}) && !root.querySelector('.el-loading-mask');
+                }})()""")
+                close_gateway_probe_history(browser)
+    finally:
+        browser.cdp.call("Network.disable")
+        network = browser.cdp.network_requests or []
+        browser.cdp.network_requests = None
+    origin = urllib.parse.urlsplit(browser.base_url)
+    reads = {"request-attempts": [], "onboarding-probes": []}
+    root = f"/api/platform/channels/{fixture['channel']}/"
+    for method, url in network:
+        parsed = urllib.parse.urlsplit(url)
+        if method != "GET" or parsed[:2] != origin[:2]:
+            raise RuntimeError("channel comparison emitted a write or external request")
+        endpoint = parsed.path.removeprefix(root)
+        if endpoint in reads:
+            reads[endpoint].append(urllib.parse.parse_qs(parsed.query).get("version_id", [None])[0])
+    expected = [] if republished else [fixture["old"], fixture["current"]]
+    if any(versions != expected for versions in reads.values()):
+        raise RuntimeError("channel comparison opened the wrong history version")
+    return {"name": "重新发布后旧版绑定清零" if republished else "New API 变更地址、地域与凭据后定位旧路由，按两侧版本只读查看调用与试调",
+            "history_reads": reads, "channel_id": fixture["channel"], "current": fixture["current"], "previous": fixture["middle"], "original": fixture["old"]}
+
+
 def channel_request_history_fixture(browser: Browser, request_id: str, *, choose_last: bool = True) -> dict:
     lookup = browser.api(f"/api/platform/requests/{request_id}")["data"]
     attempt = lookup["attempts"][-1 if choose_last else 0]
@@ -1966,6 +2045,7 @@ def run(args: argparse.Namespace) -> int:
             browser.reauth(admin_password)
             alert_result = browser.acknowledge_budget_alert(alert_label)
             gateway_history_fixture = seed_gateway_probe_history(browser, mock_runtime[1] / "config.json") if mock_runtime else None
+            impact_fixture = seed_gateway_probe_history(browser, mock_runtime[1] / "config.json", with_impact=True) if mock_runtime else None
             direct_history = channel_request_history_fixture(browser, playground["request_id"])
             if direct_history["kind"] != "direct":
                 raise RuntimeError("029 channel history success fixture did not use a direct binding")
@@ -1975,6 +2055,11 @@ def run(args: argparse.Namespace) -> int:
                     history = check_gateway_probe_history(browser, gateway_history_fixture, mock_runtime[0])
                     evidence.record(browser, "P1-UI-02", viewport, width, [history], args.final)
                     close_gateway_probe_history(browser)
+                if impact_fixture:
+                    impact = check_channel_version_impact(browser, impact_fixture, republished=False)
+                    evidence.record(browser, "P1-UI-02", viewport, width, [impact], args.final)
+                    browser.click_text("关闭", f"{CHANNEL_IMPACT} .el-dialog__footer button")
+                    browser.wait(f"!document.querySelector({json.dumps(CHANNEL_IMPACT)})")
                 evidence.record(browser, "P1-OP-01", viewport, width, [alert_result, check_page(browser, "/platform/alerts", "共同确认"), check_page(browser, "/platform/audit", "操作审计")], args.final)
                 lookup = browser.check_platform_request_lookup(playground["request_id"], playground["settlement_id"], lookup_failures[viewport])
                 admin_link = browser.check_request_reconciliation(lookup_failures[viewport], tenant_id, "admin", from_lookup=True)
@@ -1983,6 +2068,15 @@ def run(args: argparse.Namespace) -> int:
                 direct = check_channel_request_history_success(browser, direct_history, direct_history["version_id"], output / "P1-UI-02" / f"{viewport}-channel-direct.png")
                 failed = check_channel_request_history_failure(browser, failed_history)
                 evidence.record(browser, "P1-RP-01", viewport, width, [direct, failed], args.final)
+            if impact_fixture:
+                browser.api(f"/api/platform/models/{impact_fixture['model_id']}/bindings", "PUT", {
+                    "expected_revision": impact_fixture["revision"],
+                    "bindings": [{**impact_fixture["binding"], "expected_channel_version_id": impact_fixture["current"]}],
+                })
+                for viewport, width, height in VIEWPORTS:
+                    browser.viewport(width, height)
+                    impact = check_channel_version_impact(browser, impact_fixture, republished=True)
+                    evidence.record(browser, "P1-UI-02", viewport, width, [impact], args.final)
             channel = next(row for row in browser.api("/api/platform/channels")["data"] if row["id"] == direct_history["channel_id"])
             updated = browser.api(f"/api/platform/channels/{channel['id']}", "PATCH", {"data_region": channel["data_region"]})["data"]
             current = updated["channel_version_id"]

@@ -54,6 +54,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `POST /api/platform/channels/{id}/probe` | 平台管理员 | 受相同出口安全策略约束的探测 |
 | `GET /api/platform/channels/{id}/onboarding-probe-versions`、`GET /api/platform/channels/{id}/onboarding-probes` | 平台管理员 | 分页读取外部网关版本及其历史试调；保留有意图但尚无结果的原单 |
 | `GET /api/platform/channels/{id}/request-versions`、`GET /api/platform/channels/{id}/request-attempts` | 平台管理员 | 分页查看渠道版本及客户文本尝试，按尝试时间、上游模型和异常状态筛选 |
+| `GET /api/platform/channels/{id}/version-impact` | 平台管理员 | 在同一只读快照比较两个版本的脱敏配置，分页列出所有引用旧版的活动路由绑定，见[读取合同](../../specs/041-profit-hybrid-platform/p2-channel-version-impact.md) |
 | `PUT /api/platform/models/{id}/bindings` | 平台管理员 | 原子替换账号池映射，需配置 revision 防覆盖 |
 | `POST /api/platform/price-versions` | 平台管理员 | 创建未来生效售价，不能原地修改生效版本 |
 | `POST /api/platform/credits`、`POST .../{id}/approve` | 财务制单/审批 | 记录已核款充值，审批入账；不同账号 |

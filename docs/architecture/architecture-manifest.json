@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-11T04:36:12Z",
-  "review_reason": "调整分页验收夹具的租户突发额度，复核正式接口和生产限流沿用现行配置",
-  "snapshot_sha256": "a39f28306765687071c519df462fe7cdc75f77de8e397242e02534185ebd6e86",
-  "architecture_sha256": "e0f1618e531e434af8527717c0cb9b220c0a132890269e499b020b8c5c1cfffb",
-  "history_sha256": "900271aac6674f0bc8579273de7630da54f5f04e93d821fa020c7aacd09b961f",
+  "reviewed_at": "2026-12-14T03:29:25Z",
+  "review_reason": "浏览器测试在更新本地 HTTP 地址时显式传入隔离容器网段，复核既有渠道出口校验与配置对比合同",
+  "snapshot_sha256": "e83b839c7c0b20906a5d1005471af69926b88b9f767af0e6d13377b44a97f1d1",
+  "architecture_sha256": "4c6300e4dc028a10c31238bf259d92ea250b1e7fc97d185e8f33e456d911e1e0",
+  "history_sha256": "ee79707a53eaeef178789c0486262eab791c280c543bc45ae82b1c1c357b1b1b",
   "files": [
     {
       "path": ".dockerignore",
@@ -189,11 +189,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "ed62643a66b8610b6639b2707505178595699a886e534322f4f52b0b74106ad6"
+      "sha256": "0fcede06b5844ebddfa37e4cf31024bf9d213b2ba68521f44bdd1c4f42a09ede"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "16d40f26c43ae82ebfc9d7f90b03edc4269fc947d5fddb97e62b8bdb51e5d54b"
+      "sha256": "f263efb9c7bb1ff126d56ebf06ebf86415aa4490adf97b6cdaa8946a57349ba6"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -3644,6 +3644,10 @@
       "sha256": "045b4545acdc03d47c4be3424602cd0214871a88348a3541259aaee0404d4ff3"
     },
     {
+      "path": "internal/catalog/channel_version_impact.go",
+      "sha256": "c26914ee4b822a74d119c89f1139d41aea619c771bf4de267c74a59a4fa36a8a"
+    },
+    {
       "path": "internal/catalog/cost_domain_integration_test.go",
       "sha256": "909c8e36e0a4637b48b9a765bf8b2478ce82c029eb259fed1ed1bd98d1690b8b"
     },
@@ -3661,7 +3665,7 @@
     },
     {
       "path": "internal/catalog/credential_pool.go",
-      "sha256": "98fbffaf6aaf0dc06e711e3203a0ef120a651d041fe8a082aef8dfc928b901ae"
+      "sha256": "01162193e062d0ba087304545b5116c40b4dd7f0de69134c71f95c3eeee52b4d"
     },
     {
       "path": "internal/catalog/credential_pool_integration_test.go",
@@ -7460,6 +7464,14 @@
       "sha256": "6ba13f30f216d21a87e30d33d6179c7af168e61357eb5e9b2e1e3f4e6e747e09"
     },
     {
+      "path": "internal/server/channel_version_impact.go",
+      "sha256": "ead5d981083df96e896f4f64dbd2c966d353ad447c6f9110973ac310ba8e7cb7"
+    },
+    {
+      "path": "internal/server/channel_version_impact_integration_test.go",
+      "sha256": "907b739b05804a4af5883e46af4cf3e926f558a4df11d78efc09ad2c27dd1f0d"
+    },
+    {
       "path": "internal/server/coin_display_handlers.go",
       "sha256": "4df8a017790ffc5da3effb5851016d82769069be6c0ae717be2328c485529f6a"
     },
@@ -7949,7 +7961,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "53bca9821a377e8e3035156f66e1529a19dcd43421657b278e59b7ebdbfc7baa"
+      "sha256": "ec8f694cdfdf51d173b6d4d2a46267e4ebc0d9d1b0eef021e286da46945de747"
     },
     {
       "path": "internal/server/static.go",
@@ -8817,7 +8829,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "7dbcefa426f6487ac31f7790efa1f2204258567f24ae5ca75b2e7ea434e633f2"
+      "sha256": "5e3b92143e80ee5930a6d8a117b42de8575a920a76522bc2667b50fbd7225493"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -10092,6 +10104,10 @@
       "sha256": "2b88d3a625c2fd3f03fab014eed4864874c4d49ef908731f54af604834bd7752"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p2-channel-version-impact.md",
+      "sha256": "6db46b86fb5e33c7d7e8fb29e949fe30bac351b9e69fdd6013c45dc85b00a220"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p2-gateway-onboarding.md",
       "sha256": "8c54b32f04718cc00ea879f8df41234f1fa4db3bc351807c135b1bc94a66fdf6"
     },
@@ -10113,7 +10129,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "1d0dee4038b04b4903dabb9cab98d33d997588bb09c33b9642ea6cffc7d8effe"
+      "sha256": "170268c42e37fe00d9f86bc5ff6257faeed23aa9140c2fafee483b41ad40dd55"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -10228,6 +10244,10 @@
       "sha256": "afaa8d04eb770393c2e5245065c2f35dc2b7bd94a0f77e2d467c2416ab11cea7"
     },
     {
+      "path": "web/src/channel-version-impact.ts",
+      "sha256": "f1d9d009ee1cfbc448c6fec6c8b70e7b1680d80e3790b5371ca034623b93cb80"
+    },
+    {
       "path": "web/src/chat-tools.ts",
       "sha256": "b4d1095428008d0dc597c922242cec1af6340acc3e3d86a07709b036d470ec5f"
     },
@@ -10265,7 +10285,11 @@
     },
     {
       "path": "web/src/components/ChannelRequestHistory.vue",
-      "sha256": "27d6c802a4fac2c156d9d09555b68ee11960e3ec296b8d355379e05143412074"
+      "sha256": "f97d7b28723dd86956f93c78ec3fbf4a5e990c46845c65af3d301ffc6cb09cea"
+    },
+    {
+      "path": "web/src/components/ChannelVersionImpact.vue",
+      "sha256": "a7608a576fcd4ddee925f99ed1be5b448bface21776a5f3a2ce4cb4e82ffe442"
     },
     {
       "path": "web/src/components/CoinDisplaySettings.vue",
@@ -10301,7 +10325,7 @@
     },
     {
       "path": "web/src/components/GatewayProbeHistory.vue",
-      "sha256": "21b64859e21776a369a9839a8083490c3885f562273e9e4e33b19c7c04f83379"
+      "sha256": "cba50c1a7f4ecec81e90e4f2376b164d43544d091bc20eb9a1d350f58c56e7b2"
     },
     {
       "path": "web/src/components/GroupMultiplierCompiler.vue",
@@ -10449,7 +10473,7 @@
     },
     {
       "path": "web/src/gateway-probe-history.ts",
-      "sha256": "5662d3bab1cd703538939fbae7cb3868fe5280a8c315f8d5d364af20a22bbc4d"
+      "sha256": "6b0147e86a3152311ac0d44b3bed96e68e742c53557150e14d5c41093424a6c6"
     },
     {
       "path": "web/src/identity-proof.ts",
@@ -10673,7 +10697,7 @@
     },
     {
       "path": "web/src/views/PlatformView.vue",
-      "sha256": "747dfd0d9d7a207a8bfd70a30a3c306e810d1f08cb7b28eee3b03af7a798108d"
+      "sha256": "5a65a71cb7e9213704f05751b446f466992e104c77586dfb2111441ef03f81ff"
     },
     {
       "path": "web/src/views/PlaygroundView.vue",
@@ -10762,6 +10786,10 @@
     {
       "path": "web/tests/channel-request-history.test.mjs",
       "sha256": "0411c94457d7b0bf7ca5ffb9eedf3566ed8ad51e16878abc9d15e7198167edfb"
+    },
+    {
+      "path": "web/tests/channel-version-impact.test.mjs",
+      "sha256": "758fae95b041131b1494e5a6400a063a6c78458dcfd038271ea128cb1d6fec76"
     },
     {
       "path": "web/tests/chat-tools.test.mjs",
