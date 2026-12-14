@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-14T03:17:12Z",
-  "review_reason": "041-P2 增加只读渠道版本对比和旧版路由影响，复核管理员权限、脱敏配置及历史定位，凭据池轮换继承渠道类型和转发方式",
-  "snapshot_sha256": "cde78396946a641c1a2b502db93432dfc0f8deb84b7ab556a374fa14483693de",
+  "reviewed_at": "2026-12-14T03:29:25Z",
+  "review_reason": "浏览器测试在更新本地 HTTP 地址时显式传入隔离容器网段，复核既有渠道出口校验与配置对比合同",
+  "snapshot_sha256": "e83b839c7c0b20906a5d1005471af69926b88b9f767af0e6d13377b44a97f1d1",
   "architecture_sha256": "4c6300e4dc028a10c31238bf259d92ea250b1e7fc97d185e8f33e456d911e1e0",
-  "history_sha256": "af045b72337cc2033c5216d77582a6cdfa2c2e51700400e9bc8857708c2dcf1c",
+  "history_sha256": "ee79707a53eaeef178789c0486262eab791c280c543bc45ae82b1c1c357b1b1b",
   "files": [
     {
       "path": ".dockerignore",
@@ -8829,7 +8829,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "fe91706ff90274f1c8f77e1dd8b2bd39bdcedc5a87502a0c05f031637dfc3398"
+      "sha256": "5e3b92143e80ee5930a6d8a117b42de8575a920a76522bc2667b50fbd7225493"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",

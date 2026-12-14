@@ -9817,3 +9817,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - added `web/tests/channel-version-impact.test.mjs`
 
 </details>
+
+## 2026-12-14T03:29:25Z · e83b839c7c0b
+
+浏览器测试在更新本地 HTTP 地址时显式传入隔离容器网段，复核既有渠道出口校验与配置对比合同
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2756 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+
+</details>

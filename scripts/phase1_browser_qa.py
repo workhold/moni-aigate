@@ -211,7 +211,7 @@ def seed_gateway_probe_history(browser: "Browser", mock_config: pathlib.Path, *,
             "expected_version": old_version, "members": [{"secret": uuid.uuid4().hex, "label": "qa-rotation", "weight": 1, "max_inflight": 5}],
         })["data"]
         impact = {"model_id": model_id, "model_name": model_name, "binding": binding, "revision": revision, "middle": rotated["current_version"]}
-        patch = {"data_region": "cn", "base_url": "http://phase1-mock-upstream:8090/c/a/v1"}
+        patch = {"data_region": "cn", "base_url": "http://phase1-mock-upstream:8090/c/a/v1", "allowed_cidrs": ["172.16.0.0/12"]}
     updated = browser.api(f"/api/platform/channels/{channel}", "PATCH", patch)["data"]
     current_version = str(uuid.UUID(updated["channel_version_id"]))
     if current_version == old_version:
