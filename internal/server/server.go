@@ -213,6 +213,8 @@ func (s *Server) Engine() *gin.Engine {
 	p.GET("/channels/:id/request-versions", s.channelRequestVersions)
 	p.GET("/channels/:id/request-attempts", s.channelRequestAttempts)
 	p.GET("/channels/:id/version-impact", s.channelVersionImpact)
+	p.GET("/channels/:id/new-api", s.newAPIView)
+	p.POST("/channels/:id/new-api/refresh", s.refreshNewAPI)
 	p.POST("/channels/:id/discover-models", s.discoverModels)
 	p.GET("/channels/:id/model-discoveries", s.modelDiscoveries)
 	p.GET("/channels/:id/model-discoveries/:discoveryID", s.modelDiscovery)
