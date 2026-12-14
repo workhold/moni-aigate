@@ -147,12 +147,19 @@ flowchart LR
     VersionImpact -->|渠道配置、池成员及活动路由| PG
     VersionImpact -->|指定版本| ChannelRequests
     VersionImpact -->|外部渠道指定版本| ProbeHistory
+    Admin -->|手动刷新| NewAPIReader[New API 只读管理连接]
+    NewAPIReader -->|独立令牌 GET 渠道列表| External
+    NewAPIReader -->|保存脱敏观察与审计| PG
+    Admin -->|读取最近成功快照及活动绑定| NewAPIView[网关配置、差异与路由影响]
+    NewAPIView --> PG
     Admin -->|预填草稿| Editor[既有路由编辑器]
 ```
 
 上游渠道的[调用记录](../../specs/041-profit-hybrid-platform/p2-channel-request-history.md)按渠道和版本读取文本请求的上游尝试，默认查看最近 24 小时。每行展示所属请求与该次尝试的结果、用量和采购成本状态，可按失败或待核对筛选。请求 ID 与租户 ID 组成查单链接，查询沿用平台管理员权限。 [调用记录 API](../../internal/server/channel_request_history.go) · [控制台](../../web/src/components/ChannelRequestHistory.vue) · [渠道尝试时间索引](../../migrations/current_024_channel_request_history_index.sql)。
 
 管理员可从[版本对比面板](../../web/src/components/ChannelVersionImpact.vue)选择同渠道任意历史版本与当前版本对照。[只读接口](../../internal/server/channel_version_impact.go)在同一快照中[比较配置并列出活动路由的旧版绑定](../../internal/catalog/channel_version_impact.go)，凭据只展示轮换和池配置变化。两侧都能打开对应版本的调用记录，外部转发渠道还可查看试调历史。[更新凭据池](../../internal/catalog/credential_pool.go)时新版本继承渠道类型和执行方式。详见[版本对比合同](../../specs/041-profit-hybrid-platform/p2-channel-version-impact.md)。
+
+New API 外部转发渠道提供[网关配置](../../web/src/components/NewAPIConfig.vue)。管理员从[服务端登记的连接](../../internal/server/new_api_admin.go)中选择与该渠道匹配的管理站点。[连接器](../../internal/provider/new_api_admin.go)仅向站点发送渠道列表 GET。每次刷新将完整白名单快照或失败码和审计一起写入[观察表](../../migrations/current_025_new_api_observations.sql)。[读取接口](../../internal/catalog/new_api_observations.go)按渠道版本、连接和站点选取最近两次成功结果，控制台按内部渠道 ID 比较配置，并用活动绑定评估可能受影响的模型。[配置与验收](../verification/041-p2-new-api-readonly.md)
 
 源码入口为[管理 API](../../internal/server/gateway_onboarding.go)、[探测事实](../../internal/catalog/gateway_onboarding.go)、[追加迁移](../../migrations/current_018_gateway_onboarding.sql)、[向导](../../web/src/components/GatewayOnboarding.vue)与[试调历史面板](../../web/src/components/GatewayProbeHistory.vue)。客户请求和结算沿用原有链路。
 

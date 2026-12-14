@@ -173,6 +173,8 @@ PR-D 已实现最多两个 worker 的 14 片调度、双活动 cluster 的同名
 
 [渠道版本对比](../../specs/041-profit-hybrid-platform/p2-channel-version-impact.md)把不可变配置差异与所有仍绑定旧配置的活动路由放在一起，支持按两侧版本查看既有调用及外部网关试调。
 
+[New API 只读管理接入](../../specs/041-profit-hybrid-platform/p2-new-api-readonly.md)通过独立的服务端管理凭据读取内部渠道配置。管理员手动刷新后可以对比最近两次成功快照，查看可能受影响的已发布模型。
+
 ### 4.15 041-P2 运营按请求查单
 
 [查单入口](../../specs/041-profit-hybrid-platform/p2-request-lookup.md)把平台的请求结果、客户结算、已记录的路由和每次上游尝试串在一起。aigate 按已持久化的版本与证据解释直连和网关转发请求；网关内部分流仅在有对应采购事实时可见。客户收费按币展示，采购成本按原币逐次展示，未知用量或成本保留待核对状态。

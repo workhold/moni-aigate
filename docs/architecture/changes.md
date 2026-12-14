@@ -9829,3 +9829,35 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `scripts/phase1_browser_qa.py`
 
 </details>
+
+## 2026-12-14T06:50:14Z · 3622d8498b3f
+
+041-P2 接入 New API 渠道只读管理接口，复核服务端令牌边界、同源刷新、快照与审计追加、配置差异及活动路由影响
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2768 个源文件；本次 21 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `.env.example`
+- modified `compose.yaml`
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `docs/verification/041-p2-new-api-readonly.md`
+- added `internal/catalog/new_api_observations.go`
+- modified `internal/config/config.go`
+- added `internal/operations/new_api_admin_integration_test.go`
+- modified `internal/operations/operations.go`
+- added `internal/provider/new_api_admin.go`
+- added `internal/provider/new_api_admin_test.go`
+- added `internal/server/new_api_admin.go`
+- added `internal/server/new_api_admin_integration_test.go`
+- modified `internal/server/server.go`
+- added `migrations/current_025_new_api_observations.sql`
+- added `specs/041-profit-hybrid-platform/p2-new-api-readonly.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- added `web/src/components/NewAPIConfig.vue`
+- added `web/src/new-api-admin.ts`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/new-api-admin.test.mjs`
+
+</details>
