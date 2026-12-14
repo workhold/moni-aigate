@@ -1510,8 +1510,11 @@ def check_upstream_quality(browser: Browser, fixture: dict, screenshot: pathlib.
     if len(history) != 1 or any(history[0].get(key) != [value] for key, value in
                                 {"version_id": version, "model": model, "status": "quality_failed"}.items()):
         raise RuntimeError("quality drill lost the selected version, model or failure filter")
+    def utc_instant(value: str):
+        return dt.datetime.strptime(value, "%Y-%m-%dT%H:%M:%S.%fZ" if "." in value else "%Y-%m-%dT%H:%M:%SZ")
+
     for key in ("from", "to"):
-        if dt.datetime.fromisoformat(history[0][key][0].replace("Z", "+00:00")) != dt.datetime.fromisoformat(bounds[key].replace("Z", "+00:00")):
+        if utc_instant(history[0][key][0]) != utc_instant(bounds[key]):
             raise RuntimeError("quality drill changed the time range")
     link = browser.evaluate(f"document.querySelector({json.dumps(channel_request_history_link(fixture))}).getAttribute('href')")
     if urllib.parse.parse_qs(urllib.parse.urlsplit(link).query) != {"request_id": [fixture["request_id"]], "tenant_id": [fixture["tenant_id"]], "source": ["text"]}:

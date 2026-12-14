@@ -78,13 +78,13 @@ function useRecentWindow() {
 }
 
 watch(filters, () => { reader.invalidate(); filterError.value = ''; sync() }, { deep: true, flush: 'sync' })
-watch([() => props.modelValue, () => props.channel?.id, () => props.channel?.initialVersion?.id], () => {
+watch([() => props.modelValue, () => props.channel?.id, () => props.channel?.initialVersion?.id, () => props.initialFilters], () => {
   reset()
   if (!visible.value || !props.channel) return
   filters.value = props.initialFilters ? { ...props.initialFilters } : defaultChannelAttemptFilters()
   reader.reset(props.channel)
   void readVersions()
-}, { immediate: true, flush: 'sync' })
+}, { immediate: true })
 watch(identity, () => { reset(); if (props.modelValue) emit('update:modelValue', false) }, { flush: 'sync' })
 onBeforeUnmount(reset)
 </script>

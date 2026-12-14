@@ -9935,3 +9935,16 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - added `web/tests/upstream-quality.test.mjs`
 
 </details>
+
+## 2026-12-14T12:22:07Z · 96e0057c5606
+
+渠道调用记录等待同批次属性全量更新再查询，保留上游质量的初始筛选条件。浏览器断言兼容 UTC 小数秒，沿用已审核接口、权限和读链。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2785 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+- modified `web/src/components/ChannelRequestHistory.vue`
+
+</details>

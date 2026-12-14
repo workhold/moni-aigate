@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-14T12:09:46Z",
-  "review_reason": "041-P2 上游质量采用单语句快照聚合渠道版本及模型的文本尝试、流式首内容、已确认用量和分币成本。补充尝试创建时间索引、管理员调用记录下钻和浏览器覆盖，保持原计费及派发路径。",
-  "snapshot_sha256": "bf6bffd68f4f4c6db1fffee4f89b0f61512b402d98e6b0d892f4f3d32ee6e7d2",
+  "reviewed_at": "2026-12-14T12:22:07Z",
+  "review_reason": "渠道调用记录等待同批次属性全量更新再查询，保留上游质量的初始筛选条件。浏览器断言兼容 UTC 小数秒，沿用已审核接口、权限和读链。",
+  "snapshot_sha256": "96e0057c560670d0e97bfbab29fe2f14850c8a78fdb1489e13f281c14fb93077",
   "architecture_sha256": "7cf30526cb012358cd2f9e52be41549f485bc20aebc76f7497ea9db013c23090",
-  "history_sha256": "76837acfaef026b292d34d8fafdd7dc85c3893028b3c8935568e603ec7b9fc65",
+  "history_sha256": "0b426600aafc007257a9a4da8cad1e7729fbc842f20236a98a9e697b023c1adc",
   "files": [
     {
       "path": ".dockerignore",
@@ -8897,7 +8897,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "621d98f61240ceddf5fb9f2b33b87cf985561bb841bc232aad5c17560a31ca86"
+      "sha256": "bdaaf81b302d922d259c4fabfb0c1709b18cf7e956c6e83c1ddad3ae581beb6e"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -10365,7 +10365,7 @@
     },
     {
       "path": "web/src/components/ChannelRequestHistory.vue",
-      "sha256": "436f8e42133985b4d829fa6fc0d67fa16b3b71d38e257efa0b7a8dc0b330d8ec"
+      "sha256": "95e1f8187a9d83ac9c3bf30c8bd434942eb782b1f7cd132fe096617bdabd5dc9"
     },
     {
       "path": "web/src/components/ChannelVersionImpact.vue",
