@@ -3,7 +3,7 @@ export const platformNavigationGroups:readonly PlatformNavigationGroup[]=[
   {id:'access',title:'客户与权限',paths:['/platform/tenants','/platform/users']},
   {id:'channels',title:'渠道与定价',paths:['/platform/channels','/platform/catalog','/platform/prices','/platform/price-groups','/platform/cost-versions']},
   {id:'funds',title:'资金与结算',paths:['/platform/credits','/platform/wallet-requests','/platform/payments','/platform/vouchers','/platform/wallet-sources','/platform/refunds','/platform/cash-refunds','/platform/reconciliations','/platform/procurement','/platform/periodic-budget']},
-  {id:'operations',title:'运营与审计',paths:['/platform/alerts','/platform/reports','/platform/recovery','/platform/audit']},
+  {id:'operations',title:'运营与审计',paths:['/platform/gateway-monitor','/platform/alerts','/platform/reports','/platform/recovery','/platform/audit']},
 ]
 export function groupPlatformLinks<T extends {path:string}>(links:readonly T[]):{id:string;title:string;items:T[]}[]{
   const known=new Set<string>(),seen=new Set<string>()

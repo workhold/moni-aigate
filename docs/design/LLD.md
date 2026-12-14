@@ -67,6 +67,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `POST /api/platform/reconciliations/{id}/approve` | 不同财务审批账号 | 核对新增客户收费的证据并审批，仍受R与deadline约束 |
 | `GET /health/live`、`GET /health/ready` | 探针 | live 与数据库/初始化 ready 分开 |
 | `GET /metrics` | 仅运维网络 | 不公开租户信息或凭据 |
+| `GET /api/platform/gateway-monitor/requests` | 平台管理员 | [文本请求入口与客户影响](../../specs/041-profit-hybrid-platform/p2-request-impact.md)，按 `window=15m/1h/24h/7d` 读取本实例的覆盖时间、结果、原因与趋势 |
 
 客户推理接受 `Authorization: Bearer ...`；Messages也可单独使用 `x-api-key`，两类同时提供、重复header或空凭据均拒绝。其他推理端点仍只接受Bearer，不支持 URL 参数放 Key。会话 Cookie 设置 `HttpOnly; Secure; SameSite=Lax`，写操作校验 CSRF 与 Origin。平台 API 与客户 Key 认证互不通用。
 
@@ -470,6 +471,8 @@ sequenceDiagram
 性能迭代将上述客户端首有效内容事件明确命名为TTFC；它可作协议层TTFT的操作口径，但不等于模型内部tokenizer计时。本地旧容量报告只测首正文byte。v2分别识别完整有用事件，逐请求扣除mock等待后再聚合；对照版本、公式、派发前观测/优化不变量见 [性能LLD补充](../../specs/002-performance-parity/plan.md)。
 
 ### 9.1 观测字段、资源上限与资金隔离
+
+文本推理入口按 Gin 已匹配的六种 POST 路由在 Guard 前登记一次。每个在途请求保留自己的到达分钟槽位，在异常恢复后和上下文释放前按实际本地写出或错误收尾。分钟环保留 10080 个位置，槽位复用时替换对象，迟到的旧请求只结束原对象。摘要和分桶在同一观察中读取计数。只保留固定原因的数字，当前实例不从历史账单推断入口。SSE 结束帧短写或刷新失败计作写失败，已提交的结算保持原结果。
 
 日志/指标使用字段白名单：request_id、attempt_id、阶段、非秘密版本ID、状态/内部错误码、耗时和Token统计；租户/Key标识只进入授权日志查询，不作Prometheus高基数标签。禁止自动附加body、完整headers、供应商错误正文或完整URL。对需展示的endpoint只输出受控channel_id；诊断URL经过统一净化，遮盖query、fragment、userinfo和可能含秘密的路径，解析失败也不得回退输出原串。嵌套错误与大小写/重复query须使用相同策略。
 

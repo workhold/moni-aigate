@@ -152,8 +152,12 @@ flowchart LR
     NewAPIReader -->|保存脱敏观察与审计| PG
     Admin -->|读取最近成功快照及活动绑定| NewAPIView[网关配置、差异与路由影响]
     NewAPIView --> PG
+    Text[六种文本推理 POST] -->|鉴权前到达、结束时分类| Impact[本实例七天分钟计数]
+    Admin -->|同源只读 GET| Impact
     Admin -->|预填草稿| Editor[既有路由编辑器]
 ```
+
+[网关监控](../../web/src/views/GatewayMonitorView.vue)按[入口统计合同](../../specs/041-profit-hybrid-platform/p2-request-impact.md)展示本实例覆盖时间内的请求结果。[中间件](../../internal/server/server.go)在实例准入前计入到达，收尾时结合[文本处理链](../../internal/server/gateway.go)的协议、缓存与写出证据[确定唯一结果](../../internal/server/request_observation.go)。回退仍属同一入口，SSE 仅在本地终帧完整写出并刷新成功时算完成。[只读接口和分钟环](../../internal/server/request_impact.go)仅向平台管理员提供计数，进程重启清空，不保存身份、URL 或正文，无新数据库关系或写权限。调用记录、收费与上游成本沿用各自的持久事实。
 
 上游渠道的[调用记录](../../specs/041-profit-hybrid-platform/p2-channel-request-history.md)按渠道和版本读取文本请求的上游尝试，默认查看最近 24 小时。每行展示所属请求与该次尝试的结果、用量和采购成本状态，可按失败或待核对筛选。请求 ID 与租户 ID 组成查单链接，查询沿用平台管理员权限。 [调用记录 API](../../internal/server/channel_request_history.go) · [控制台](../../web/src/components/ChannelRequestHistory.vue) · [渠道尝试时间索引](../../migrations/current_024_channel_request_history_index.sql)。
 

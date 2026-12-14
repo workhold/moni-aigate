@@ -9861,3 +9861,44 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - added `web/tests/new-api-admin.test.mjs`
 
 </details>
+
+## 2026-12-14T10:27:13Z · a138165c9c3c
+
+041-P2 文本入口与客户影响监控，在鉴权前按六类路由记录到达，按请求归属分钟聚合本地写出、拒绝、失败、取消与回退。新增管理员只读视图和浏览器验收，观测隔离于账务和选路。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2776 个源文件；本次 18 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/server/gateway.go`
+- added `internal/server/request_impact.go`
+- added `internal/server/request_impact_integration_test.go`
+- added `internal/server/request_impact_test.go`
+- added `internal/server/request_observation.go`
+- modified `internal/server/server.go`
+- modified `scripts/phase1_browser_qa.py`
+- added `specs/041-profit-hybrid-platform/p2-request-impact.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/App.vue`
+- added `web/src/gateway-request-impact.ts`
+- modified `web/src/navigation.ts`
+- modified `web/src/router.ts`
+- added `web/src/views/GatewayMonitorView.vue`
+- added `web/tests/gateway-request-impact.test.mjs`
+- modified `web/tests/navigation.test.mjs`
+
+</details>
+
+## 2026-12-14T10:27:35Z · 9d1770d9fc0a
+
+校正监控前端测试文件末尾空行，复核无架构变化
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2776 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `web/tests/gateway-request-impact.test.mjs`
+
+</details>

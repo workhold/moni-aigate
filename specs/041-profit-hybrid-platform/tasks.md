@@ -48,6 +48,8 @@
 - [x] 上游渠道可按版本和时间筛选客户请求尝试，并回查原请求。[子规格](p2-channel-request-history.md)
 - [x] 上游渠道可对比当前与历史配置，查看仍引用旧配置的活动路由并打开对应版本的调用和试调历史。[子规格](p2-channel-version-impact.md)
 - [x] New API 只读管理连接，按渠道版本保存内部渠道配置，比较两次成功快照并标记路由影响。[子规格](p2-new-api-readonly.md) · [配置与验收](../../docs/verification/041-p2-new-api-readonly.md)
+- [x] 网关监控首片按文本请求入口查看实际覆盖、完整写出、拒绝、失败、取消、缓存及回退恢复。[子规格](p2-request-impact.md)
+- [ ] 独立的上游尝试监控，按渠道版本定位质量、用量、采购成本和待核对记录。
 - [x] 管理台支持同渠道多上游模型的路由编辑，按活动版本保留高级策略，商品路由使用专用发布流程。已补客户地域授权、关联已有成员与财务制单按钮的权限展示。[维护合同](p2-gateway-onboarding.md#管理台维护) · [验收](../../docs/verification/041-p2-gateway-onboarding.md#管理台维护验收)
 - [x] 在「运营与成本报表」按完整请求 ID 查看结果、结算、路由、逐次用量与成本。[子规格](p2-request-lookup.md)
 - [x] 查单和收费核对可双向定位原业务记录，按既有角色与预占事实展示操作。[子规格](p2-request-reconciliation-links.md)

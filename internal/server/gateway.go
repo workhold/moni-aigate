@@ -87,6 +87,7 @@ func (s *Server) gemini(c *gin.Context) {
 
 func (s *Server) inferenceNamed(c *gin.Context, protocol, pathModel string, stream bool) {
 	p := c.MustGet("principal").(identity.Principal)
+	observation := textObservation(c)
 	if !s.checkRate(c, "platform:inference", rate.Every(10*time.Millisecond), 200) || !s.checkRate(c, "tenant:"+p.TenantID, rate.Every(200*time.Millisecond), 40) {
 		return
 	}
@@ -245,6 +246,7 @@ func (s *Server) inferenceNamed(c *gin.Context, protocol, pathModel string, stre
 			var result billing.Settlement
 			result, cacheErr = s.settleCacheHit(p.KeyID, billing.CacheFinalizationInput{TenantID: p.TenantID, RequestID: reservation.RequestID, CacheID: hit.ID, SourceEventID: "cache:" + reservation.RequestID})
 			if cacheErr == nil && result.Status == "settled" {
+				observation.cacheHit = true
 				responseBody, bodyErr := rewriteCachedResponseModel(hit.Body, protocol, model.RequestedName)
 				if bodyErr != nil {
 					s.fail(c, 500, "invalid_cached_response", "缓存响应格式无效")
@@ -256,6 +258,7 @@ func (s *Server) inferenceNamed(c *gin.Context, protocol, pathModel string, stre
 				if writeErr != nil || n != len(responseBody) {
 					stage = "write_failed"
 				}
+				observation.localWrite(stage)
 				s.observeDelivery(p.TenantID, reservation.RequestID, stage)
 				return
 			}
@@ -333,6 +336,7 @@ func (s *Server) inferenceNamed(c *gin.Context, protocol, pathModel string, stre
 					return err
 				}
 				attemptID = a.ID
+				observation.attempt = true
 				admittedAttemptID = a.ID
 				lastRecordedDecision = sequence
 				if err = s.Billing.PrepareDispatch(ctx, billing.DispatchInput{TenantID: p.TenantID, AttemptID: a.ID}); err != nil {
@@ -379,7 +383,12 @@ func (s *Server) inferenceNamed(c *gin.Context, protocol, pathModel string, stre
 		if attempt.Frozen != nil {
 			attempt.Frozen.OuterAttemptID = attemptID
 		}
+		observation.calls++
 		response, err := s.Provider.Do(c.Request.Context(), attempt.Candidate.Endpoint, request)
+		var callError *provider.Error
+		if errors.As(err, &callError) && callError.Consumption == provider.ConsumptionNotSent {
+			observation.notSent++
+		}
 		var firstEvent *provider.Event
 		if err == nil && request.Stream {
 			var event *provider.Event
@@ -558,6 +567,7 @@ func failureDetail(e error) routing.FailureDetail {
 	return routing.FailureDetail{}
 }
 func (s *Server) providerError(c *gin.Context, e error) {
+	textObservation(c).upstreamError(e)
 	var pe *provider.Error
 	if errors.As(e, &pe) {
 		status := pe.HTTPStatus
@@ -571,6 +581,8 @@ func (s *Server) providerError(c *gin.Context, e error) {
 }
 func (s *Server) nonStream(c *gin.Context, p identity.Principal, requestID, attemptID string, r *provider.Response, cache *textCacheDescriptor) {
 	body, e := r.DecodeJSON()
+	observation := textObservation(c)
+	observation.protocolCompleted = r.ProtocolOutcome == "completed"
 	reason := "done"
 	if e != nil {
 		reason = transportReason(c.Request.Context(), e)
@@ -606,9 +618,11 @@ func (s *Server) nonStream(c *gin.Context, p identity.Principal, requestID, atte
 	if writeErr != nil || n != len(body) {
 		stage = "write_failed"
 	}
+	observation.localWrite(stage)
 	s.observeDelivery(p.TenantID, requestID, stage)
 }
 func (s *Server) stream(c *gin.Context, p identity.Principal, requestID, attemptID string, req *provider.Request, r *provider.Response, plan *routing.Plan, firstEvent *provider.Event) routing.Outcome {
+	observation := textObservation(c)
 	content := false
 	var firstContentAt *time.Time
 	downstreamFailure := false
@@ -663,11 +677,17 @@ func (s *Server) stream(c *gin.Context, p identity.Principal, requestID, attempt
 			}
 		}
 	}
+	observation.protocolCompleted = r.ProtocolOutcome == "completed"
 	reason := "done"
 	if streamErr != nil {
 		reason = transportReason(c.Request.Context(), streamErr)
+		observation.reason = impactStreamFailed
+		if reason == "platform_timeout" {
+			observation.reason = impactTimeout
+		}
 		if downstreamFailure {
 			reason = "platform_error"
+			observation.reason = impactWriteFailed
 		}
 	}
 	if c.Request.Context().Err() != nil {
@@ -687,6 +707,7 @@ func (s *Server) stream(c *gin.Context, p identity.Principal, requestID, attempt
 		return ""
 	}
 	if e != nil || result.Status != "settled" {
+		observation.reason = impactBillingPending
 		if c.Writer.Written() {
 			s.streamError(c, "billing_pending")
 		} else {
@@ -710,6 +731,7 @@ func (s *Server) stream(c *gin.Context, p identity.Principal, requestID, attempt
 		usage, _ := provider.UsageJSON(r.Usage)
 		data, _ := json.Marshal(gin.H{"id": requestID, "object": "chat.completion.chunk", "created": time.Now().Unix(), "model": req.Model, "choices": []any{}, "usage": json.RawMessage(usage)})
 		if _, e = writeEvent(c, data); e != nil {
+			observation.reason = impactWriteFailed
 			return routing.Neutral
 		}
 	}
@@ -722,6 +744,7 @@ func (s *Server) stream(c *gin.Context, p identity.Principal, requestID, attempt
 	if e != nil {
 		stage = "write_failed"
 	}
+	observation.localWrite(stage)
 	s.observeDelivery(p.TenantID, requestID, stage)
 	return ""
 }
@@ -751,6 +774,9 @@ func writeNamedEvent(c *gin.Context, name string, data []byte) (int, error) {
 	frame = append(frame, data...)
 	frame = append(frame, '\n', '\n')
 	n, e := c.Writer.Write(frame)
+	if e == nil && n != len(frame) {
+		e = io.ErrShortWrite
+	}
 	if e == nil {
 		// Gin's void Flush method hides a transport's FlushError. The write
 		// above has already committed Gin's headers/state, so unwrap wrappers

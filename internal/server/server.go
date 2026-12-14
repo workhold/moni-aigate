@@ -66,6 +66,7 @@ type Server struct {
 	Requests               atomic.Uint64
 	Failures               atomic.Uint64
 	Streams                atomic.Int64
+	impact                 requestImpact
 	mu                     sync.Mutex
 	limits                 map[string]*rate.Limiter
 	limitSeen              map[string]time.Time
@@ -99,6 +100,11 @@ func New(c config.Config, p *pgxpool.Pool, assets fs.FS, log *telemetry.Logger) 
 }
 func (s *Server) Ready(v bool) { s.ready.Store(v) }
 func (s *Server) Engine() *gin.Engine {
+	s.impact.mu.Lock()
+	if s.impact.startedAt.IsZero() {
+		s.impact.startedAt = time.Now().UTC()
+	}
+	s.impact.mu.Unlock()
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	// Only an explicitly trusted transport peer may supply the single client IP
@@ -280,6 +286,7 @@ func (s *Server) Engine() *gin.Engine {
 	p.GET("/procurement-cost-proposals/:id", s.procurementCostProposal)
 	p.POST("/procurement-cost-proposals/:id/approve", s.approveProcurementCost)
 	p.GET("/requests/:id", s.platformRequestLookup)
+	p.GET("/gateway-monitor/requests", s.gatewayRequestImpact)
 	p.GET("/requests/:id/attempts", s.attempts)
 	p.GET("/requests/:id/route-decisions", s.requestRouteDecisions)
 	v := r.Group("/v1")
@@ -320,20 +327,6 @@ func (s *Server) metadata() gin.HandlerFunc {
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
 		start := time.Now()
 		s.Requests.Add(1)
-		defer func() {
-			if recover() != nil {
-				c.Abort()
-				if !c.Writer.Written() {
-					s.fail(c, 500, "internal_error", "请求处理失败")
-				}
-			}
-			if c.Writer.Status() >= 400 {
-				s.Failures.Add(1)
-			}
-			if s.Log != nil {
-				s.Log.Write(telemetry.Record{RequestID: id, Stage: "http", Code: fmt.Sprint(c.Writer.Status()), DurationMS: time.Since(start).Milliseconds()})
-			}
-		}()
 		duration := 15 * time.Second
 		if inferencePath(c.Request.URL.Path) {
 			duration = 300 * time.Second
@@ -343,6 +336,30 @@ func (s *Server) metadata() gin.HandlerFunc {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), duration)
 		defer cancel()
 		c.Request = c.Request.WithContext(ctx)
+		var slot *impactMinute
+		var observation requestObservation
+		if isTextEntry(c) {
+			slot = s.impact.begin(start)
+			c.Set("request_impact", &observation)
+		}
+		defer func() {
+			if recover() != nil {
+				observation.reason = impactPlatformFailed
+				c.Abort()
+				if !c.Writer.Written() {
+					s.fail(c, 500, "internal_error", "请求处理失败")
+				}
+			}
+			if slot != nil {
+				s.impact.finish(slot, observation.outcome(c.Writer.Status(), ctx.Err()), observation)
+			}
+			if c.Writer.Status() >= 400 {
+				s.Failures.Add(1)
+			}
+			if s.Log != nil {
+				s.Log.Write(telemetry.Record{RequestID: id, Stage: "http", Code: fmt.Sprint(c.Writer.Status()), DurationMS: time.Since(start).Milliseconds()})
+			}
+		}()
 		if c.Request.Method == http.MethodPost && selfServiceMutation(c.Request.URL.Path) && !s.selfServiceIP(c) {
 			return
 		}
@@ -371,6 +388,12 @@ func (s *Server) ok(c *gin.Context, v any) {
 	c.JSON(200, gin.H{"data": v, "request_id": c.GetString("request_id")})
 }
 func (s *Server) fail(c *gin.Context, status int, code, message string) {
+	switch code {
+	case "no_available_channel":
+		textObservation(c).reason = impactNoChannel
+	case "billing_pending":
+		textObservation(c).reason = impactBillingPending
+	}
 	if c.Request.URL.Path == "/v1/messages" {
 		c.AbortWithStatusJSON(status, gin.H{"type": "error", "error": gin.H{"type": nativeErrorType(status), "message": message}, "request_id": c.GetString("request_id")})
 	} else if strings.HasPrefix(c.Request.URL.Path, "/v1beta/") {
