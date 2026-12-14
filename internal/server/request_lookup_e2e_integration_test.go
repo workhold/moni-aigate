@@ -67,6 +67,18 @@ func TestPlatformRequestLookupInterruptedStreamMissingUsage(t *testing.T) {
 		!bytes.Contains(attempt.Cost, []byte(`"status":"unknown"`)) || attempt.ChannelVersionID == nil || !canonicalUUID(*attempt.ChannelVersionID) {
 		t.Fatalf("interrupted attempt lost its unknown usage, cost or version: %+v", attempt)
 	}
+	quality := readTestQuality(t, f.server, raw, url.Values{"model": {"provider-model"}})
+	stats := quality.Summary
+	if stats.Failed != 1 || stats.Pending != 1 || stats.Streams != 1 || stats.UsageGaps != 1 || stats.Input != nil || stats.Output != nil ||
+		stats.UnknownCosts != 1 || len(stats.Costs) != 0 || len(quality.Channels) != 1 {
+		t.Fatalf("interrupted stream quality: %+v", quality)
+	}
+	for _, status := range []string{"quality_failed", "pending"} {
+		rows := quality.drill(t, f.server, raw, quality.Channels[0], "provider-model", status)
+		if len(rows) != 1 || rows[0].RequestID != id || rows[0].ID != attempt.ID || f.posts.Load() != 1 {
+			t.Fatalf("%s failed to recover interrupted attempt", status)
+		}
+	}
 }
 
 func TestPlatformRequestLookupActualNewAPIRelay(t *testing.T) {
@@ -206,6 +218,20 @@ func TestPlatformRequestLookupActualNewAPIRelay(t *testing.T) {
 	if input != supplierInput || output != supplierOutput || cost.Status != "contract" || cost.Currency != "CNY" ||
 		cost.Source != "finalization" || cost.Amount != wantCost || settlement.Charged != wantCharge {
 		t.Fatalf("unexpected measured cost or charge: usage=%d/%d supplier=%d/%d cost=%+v charge=%s", input, output, supplierInput, supplierOutput, cost, settlement.Charged)
+	}
+	viewer, _ := authUser(t, f.server, f.pool, "admin")
+	session, _ := authSession(t, f.server, f.pool, viewer, "", true, false)
+	quality := readTestQuality(t, f.server, session, url.Values{"channel_kind": {"new_api"}, "model": {upstreamModel}})
+	stats := quality.Summary
+	if stats.Attempts != 1 || stats.Completed != 1 || stats.Streams != 1 || stats.LatencySamples != 1 || stats.UsageSamples != 1 ||
+		stats.Input == nil || *stats.Input != strconv.FormatInt(supplierInput, 10) || stats.Output == nil || *stats.Output != strconv.FormatInt(supplierOutput, 10) ||
+		stats.Costs["CNY"] != wantCost || stats.UnknownCosts != 0 || len(quality.Channels) != 1 || quality.Channels[0].Version != *attempt.ChannelVersionID ||
+		len(quality.Models) != 1 || quality.Models[0].Stats.Completed != 1 {
+		t.Fatalf("New API quality did not match measured attempt: %+v", quality)
+	}
+	rows := quality.drill(t, f.server, session, quality.Channels[0], upstreamModel, "")
+	if len(rows) != 1 || rows[0].RequestID != requestID || rows[0].ID != attempt.ID {
+		t.Fatal("New API quality lost attempt identity")
 	}
 	t.Logf("local New API %s request %s: one attempt, input=%d output=%d cost=%s micro-CNY charge=%s micro-COIN",
 		metadata.Data.Version, requestID, input, output, cost.Amount, settlement.Charged)

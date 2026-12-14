@@ -27,7 +27,7 @@ const textRequestLookupSQL = `SELECT t.name,r.model_id,m.public_name,r.protocol,
  WHERE r.id=$1 AND r.tenant_id=$2`
 
 const textAttemptLatestFinalizationJoinSQL = ` LEFT JOIN LATERAL (
-  SELECT x.id,x.event_id,x.supplier_usage_state,x.supplier_quantities_canonical,x.protocol_outcome,x.transport_end_reason,x.delivery_stage
+  SELECT x.id,x.event_id,x.supplier_usage_state,x.supplier_quantities_canonical,x.protocol_outcome,x.transport_end_reason,x.delivery_stage,x.content_written
   FROM finalization_records x WHERE x.tenant_id=a.tenant_id AND x.request_id=a.request_id AND x.attempt_id=a.id
   ORDER BY x.created_at DESC,x.id COLLATE "C" DESC LIMIT 1
  ) f ON true `

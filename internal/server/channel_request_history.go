@@ -57,6 +57,10 @@ func (s *Server) channelRequestVersions(c *gin.Context) {
 	writeChannelHistoryPage(c, items, channelHistoryVersionCursor)
 }
 
+func validAttemptModel(model string) bool {
+	return model != "" && len(model) <= 200 && utf8.ValidString(model) && !strings.ContainsFunc(model, unicode.IsControl)
+}
+
 func (s *Server) channelRequestAttempts(c *gin.Context) {
 	if !s.admin(c) {
 		return
@@ -67,8 +71,8 @@ func (s *Server) channelRequestAttempts(c *gin.Context) {
 		return
 	}
 	model, status := query.Get("model"), query.Get("status")
-	if (query.Has("model") && (model == "" || len(model) > 200 || !utf8.ValidString(model) || strings.ContainsFunc(model, unicode.IsControl))) ||
-		(query.Has("status") && status != "failed" && status != "pending") {
+	if (query.Has("model") && !validAttemptModel(model)) ||
+		(query.Has("status") && status != "failed" && status != "pending" && status != "quality_failed") {
 		s.fail(c, http.StatusBadRequest, "invalid_request", "上游模型或尝试状态筛选无效")
 		return
 	}
@@ -166,9 +170,10 @@ LEFT JOIN LATERAL (
       AND (a.created_at,a.id COLLATE "C") < ($7,$8::text COLLATE "C")
       AND ($5='' OR a.upstream_model COLLATE "C"=$5)
       AND ($6=''
-        OR ($6='failed' AND (a.delivery_state='failed' OR f.protocol_outcome IN ('failed','incomplete')))
-        OR ($6='pending' AND (r.billing_status='pending_reconciliation' OR a.delivery_state='unknown'
-             OR (a.delivery_state IN ('completed','failed') AND a.cost_status='unknown'))))
+        OR ($6='failed' AND ` + attemptFailureSQL + `)
+        OR ($6='quality_failed' AND ` + qualityOutcomeSQL + `='failed')
+        OR ($6='pending' AND (` + attemptPendingSQL + ` OR EXISTS (
+             SELECT 1 FROM (` + latestInnerCostsSQL + `) component WHERE component.basis='unknown' OR component.amount_micro IS NULL))))
     ORDER BY a.created_at DESC,a.id COLLATE "C" DESC
     LIMIT $9
 ) page ON true

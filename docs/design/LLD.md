@@ -68,6 +68,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `GET /health/live`、`GET /health/ready` | 探针 | live 与数据库/初始化 ready 分开 |
 | `GET /metrics` | 仅运维网络 | 不公开租户信息或凭据 |
 | `GET /api/platform/gateway-monitor/requests` | 平台管理员 | [文本请求入口与客户影响](../../specs/041-profit-hybrid-platform/p2-request-impact.md)，按 `window=15m/1h/24h/7d` 读取本实例的覆盖时间、结果、原因与趋势 |
+| `GET /api/platform/gateway-monitor/upstream` | 平台管理员 | [上游质量](../../specs/041-profit-hybrid-platform/p2-upstream-quality.md)，按 `window,to,channel_kind,channel_id,model` 在同一语句快照读取文本尝试概览、版本排行和模型排行 |
 
 客户推理接受 `Authorization: Bearer ...`；Messages也可单独使用 `x-api-key`，两类同时提供、重复header或空凭据均拒绝。其他推理端点仍只接受Bearer，不支持 URL 参数放 Key。会话 Cookie 设置 `HttpOnly; Secure; SameSite=Lax`，写操作校验 CSRF 与 Origin。平台 API 与客户 Key 认证互不通用。
 

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import PageHeader from '../components/PageHeader.vue'
 import ErrorNotice from '../components/ErrorNotice.vue'
+import UpstreamQuality from '../components/UpstreamQuality.vue'
 import { createGatewayImpactReader, gatewayImpactWindows, serviceCompletion } from '../gateway-request-impact'
 import type { GatewayImpactWindow } from '../gateway-request-impact'
 import { integer, time } from '../format'
@@ -19,6 +20,8 @@ const breakdowns = [
   { label: '处理路径', count: null, fields: [['without_attempt', '无上游尝试（不含缓存）'], ['not_sent', '已建尝试但确认未发出'], ['cache_hits', '缓存命中'], ['protocol_completed', '上游协议完成'], ['fallback_completed', '回退后完整写出']] },
 ] as const
 const reader = createGatewayImpactReader()
+const page = ref<'entry' | 'upstream'>('entry')
+const upstream = ref<InstanceType<typeof UpstreamQuality>>()
 const state = shallowRef(reader.snapshot())
 const data = computed(() => state.value.data)
 const selected = ref<number | null>(null)
@@ -47,9 +50,16 @@ onBeforeUnmount(() => reader.dispose())
 
 <template>
   <div v-if="allowed" class="gateway-monitor">
-    <PageHeader eyebrow="GATEWAY MONITOR" title="网关监控" description="查看文本请求从进入网关到本地响应写出的处理结果。每次请求只计一次，包含鉴权前拒绝。">
-      <el-button data-testid="gateway-impact-refresh" :icon="Refresh" :loading="state.loading" @click="load()">刷新</el-button>
+    <PageHeader eyebrow="GATEWAY MONITOR" title="网关监控" :description="page === 'entry' ? '查看文本请求从进入网关到本地响应写出的处理结果。每次请求只计一次，包含鉴权前拒绝。' : '按实际渠道版本和上游模型查看文本尝试。每次回退单独计数，外部网关仅统计 aigate 发出的这一跳。'">
+      <el-button v-if="page === 'entry'" data-testid="gateway-impact-refresh" :icon="Refresh" :loading="state.loading" @click="load()">刷新</el-button>
+      <el-button v-else data-testid="quality-refresh" :icon="Refresh" :loading="upstream?.loading" @click="upstream?.refresh()">刷新</el-button>
     </PageHeader>
+    <div role="group" class="monitor-pages" aria-label="监控视角">
+      <button :aria-pressed="page === 'entry'" @click="page = 'entry'">请求入口</button>
+      <button data-testid="quality-tab" :aria-pressed="page === 'upstream'" @click="page = 'upstream'">上游质量</button>
+    </div>
+    <UpstreamQuality v-if="page === 'upstream'" ref="upstream" :initial-window="state.window" />
+    <template v-else>
     <div class="controls">
       <div class="ranges" role="group" aria-label="统计窗口">
         <button v-for="window in gatewayImpactWindows" :key="window" :aria-pressed="state.window === window"
@@ -96,11 +106,15 @@ onBeforeUnmount(() => reader.dispose())
       </div>
       <p class="note">原因与路径按全部时段统计。收费待核对中断记录响应时的结果，最新结算状态可在运营与成本报表中查单。实例开始统计于 {{ time(data.started_at) }}。</p>
     </section>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .gateway-monitor { font-size: 13px; font-variant-numeric: tabular-nums; }
+.monitor-pages { display: flex; gap: 22px; margin-bottom: 18px; border-bottom: 1px solid #dce5ea; }
+.monitor-pages button { padding: 4px 2px 11px; color: #5d7286; background: transparent; border: 0; border-bottom: 2px solid transparent; }
+.monitor-pages button[aria-pressed=true] { color: #116f70; font-weight: 600; border-color: currentColor; }
 .controls,.axis,.selection,dl div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .controls,.selection,.legend { flex-wrap: wrap; }
 .controls,.coverage,.axis,.note,.panel-header span,small { font-size: 12px; color: #62768c; line-height: 1.7; }

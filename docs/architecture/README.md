@@ -154,6 +154,9 @@ flowchart LR
     NewAPIView --> PG
     Text[六种文本推理 POST] -->|鉴权前到达、结束时分类| Impact[本实例七天分钟计数]
     Admin -->|同源只读 GET| Impact
+    Admin -->|同源只读 GET| Quality[上游质量与版本、模型排行]
+    Quality -->|尝试、终态、采购成本及修订| PG
+    Quality -->|固定窗口和版本、模型、异常状态| ChannelRequests
     Admin -->|预填草稿| Editor[既有路由编辑器]
 ```
 
@@ -164,6 +167,8 @@ flowchart LR
 管理员可从[版本对比面板](../../web/src/components/ChannelVersionImpact.vue)选择同渠道任意历史版本与当前版本对照。[只读接口](../../internal/server/channel_version_impact.go)在同一快照中[比较配置并列出活动路由的旧版绑定](../../internal/catalog/channel_version_impact.go)，凭据只展示轮换和池配置变化。两侧都能打开对应版本的调用记录，外部转发渠道还可查看试调历史。[更新凭据池](../../internal/catalog/credential_pool.go)时新版本继承渠道类型和执行方式。详见[版本对比合同](../../specs/041-profit-hybrid-platform/p2-channel-version-impact.md)。
 
 New API 外部转发渠道提供[网关配置](../../web/src/components/NewAPIConfig.vue)。管理员从[服务端登记的连接](../../internal/server/new_api_admin.go)中选择与该渠道匹配的管理站点。[连接器](../../internal/provider/new_api_admin.go)仅向站点发送渠道列表 GET。每次刷新将完整白名单快照或失败码和审计一起写入[观察表](../../migrations/current_025_new_api_observations.sql)。[读取接口](../../internal/catalog/new_api_observations.go)按渠道版本、连接和站点选取最近两次成功结果，控制台按内部渠道 ID 比较配置，并用活动绑定评估可能受影响的模型。[配置与验收](../verification/041-p2-new-api-readonly.md)
+
+[上游质量面板](../../web/src/components/UpstreamQuality.vue)通过[管理员只读接口](../../internal/server/upstream_quality.go)在同一[查询](../../internal/server/upstream_quality_queries.go)中聚合已持久化的文本尝试。以实际渠道版本和精确上游模型分组，首内容延迟只用有内容写出证据的流式样本，金额按最新组件修订和原币累计。复用查单终态及调用记录的筛选条件。新增[尝试时间索引](../../migrations/current_026_upstream_quality_index.sql)，沿用现有 APP 读取权限。参见[统计合同](../../specs/041-profit-hybrid-platform/p2-upstream-quality.md)。
 
 源码入口为[管理 API](../../internal/server/gateway_onboarding.go)、[探测事实](../../internal/catalog/gateway_onboarding.go)、[追加迁移](../../migrations/current_018_gateway_onboarding.sql)、[向导](../../web/src/components/GatewayOnboarding.vue)与[试调历史面板](../../web/src/components/GatewayProbeHistory.vue)。客户请求和结算沿用原有链路。
 
