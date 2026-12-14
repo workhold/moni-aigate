@@ -9789,3 +9789,31 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `internal/server/channel_request_history_integration_test.go`
 
 </details>
+
+## 2026-12-14T03:17:12Z · cde78396946a
+
+041-P2 增加只读渠道版本对比和旧版路由影响，复核管理员权限、脱敏配置及历史定位，凭据池轮换继承渠道类型和转发方式
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2756 个源文件；本次 17 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `internal/catalog/channel_version_impact.go`
+- modified `internal/catalog/credential_pool.go`
+- added `internal/server/channel_version_impact.go`
+- added `internal/server/channel_version_impact_integration_test.go`
+- modified `internal/server/server.go`
+- modified `scripts/phase1_browser_qa.py`
+- added `specs/041-profit-hybrid-platform/p2-channel-version-impact.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- added `web/src/channel-version-impact.ts`
+- modified `web/src/components/ChannelRequestHistory.vue`
+- added `web/src/components/ChannelVersionImpact.vue`
+- modified `web/src/components/GatewayProbeHistory.vue`
+- modified `web/src/gateway-probe-history.ts`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/channel-version-impact.test.mjs`
+
+</details>

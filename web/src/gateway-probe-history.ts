@@ -3,7 +3,7 @@ import type { Envelope } from './api.ts'
 import { commerceObject, commerceTime, commerceUUID } from './commerce.ts'
 import { createCommerceScope } from './commerce-state.ts'
 
-export interface ProbeHistoryChannel { id: string; name: string; currentVersion: string }
+export interface ProbeHistoryChannel { id: string; name: string; currentVersion: string; initialVersion?: ProbeHistoryVersion }
 export interface ProbeHistoryVersion { id: string; channel_id: string; created_at: string; is_current: boolean }
 type ProbeUsage = 'confirmed_final' | 'provisional' | 'missing' | 'conflicting'
 export interface ProbeHistoryRow {
@@ -57,9 +57,9 @@ export function historyTime(value: unknown) {
   return utc.toISOString().slice(0, -1) + local.slice(23)
 }
 
-function parseVersion(value: unknown, channel: string): ProbeHistoryVersion {
+export function parseVersion(value: unknown, channel: string): ProbeHistoryVersion {
   const row = commerceObject(value, ['id', 'channel_id', 'created_at', 'is_current'])
-  if (row.channel_id !== channel || typeof row.is_current !== 'boolean') throw new Error('试调历史版本与渠道不符。')
+  if (row.channel_id !== channel || typeof row.is_current !== 'boolean') throw new Error('历史版本与渠道不符。')
   return { id: commerceUUID(row.id), channel_id: channel, created_at: historyTime(row.created_at), is_current: row.is_current }
 }
 
@@ -159,7 +159,8 @@ export function createChannelVersionHistory(path: (channel: string, cursor: stri
     if (!loaded || channel !== target) return false
     const rows = versions.snapshot().rows
     const current = rows.find(row => row.is_current)
-    if (selected) selected = rows.find(row => row.id === selected?.id) ?? (current ? { ...selected, is_current: false } : selected)
+    const preferred = selected ?? target.initialVersion
+    if (preferred) selected = rows.find(row => row.id === preferred.id) ?? (current ? { ...preferred, is_current: false } : preferred)
     else if (rows.length) {
       selected = current ?? rows.find(row => row.id === target.currentVersion) ?? {
         id: target.currentVersion, channel_id: target.id, created_at: '', is_current: false,
@@ -179,6 +180,7 @@ export function createChannelVersionHistory(path: (channel: string, cursor: stri
     },
     snapshot: () => ({ version: selected && { ...selected }, versions: versions.snapshot() }),
     reset(next: ProbeHistoryChannel | null = null) {
+      if (next?.initialVersion && next.initialVersion.channel_id !== next.id) throw new Error('历史版本与渠道不符。')
       channel = next && { ...next }; selected = null
       versions.reset()
     },

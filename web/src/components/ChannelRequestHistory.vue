@@ -77,7 +77,7 @@ function useRecentWindow() {
 }
 
 watch(filters, () => { reader.invalidate(); filterError.value = ''; sync() }, { deep: true, flush: 'sync' })
-watch([() => props.modelValue, () => props.channel?.id], () => {
+watch([() => props.modelValue, () => props.channel?.id, () => props.channel?.initialVersion?.id], () => {
   reset()
   if (!visible.value || !props.channel) return
   filters.value = defaultChannelAttemptFilters()

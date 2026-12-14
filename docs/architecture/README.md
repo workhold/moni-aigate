@@ -143,10 +143,16 @@ flowchart LR
     ProbeHistory -->|读取意图与终态| PG
     Admin -->|同源 GET| ChannelRequests[按版本查看渠道调用记录]
     ChannelRequests -->|读取客户请求及对应尝试| PG
+    Admin -->|同源 GET| VersionImpact[渠道版本对比与路由影响]
+    VersionImpact -->|渠道配置、池成员及活动路由| PG
+    VersionImpact -->|指定版本| ChannelRequests
+    VersionImpact -->|外部渠道指定版本| ProbeHistory
     Admin -->|预填草稿| Editor[既有路由编辑器]
 ```
 
 上游渠道的[调用记录](../../specs/041-profit-hybrid-platform/p2-channel-request-history.md)按渠道和版本读取文本请求的上游尝试，默认查看最近 24 小时。每行展示所属请求与该次尝试的结果、用量和采购成本状态，可按失败或待核对筛选。请求 ID 与租户 ID 组成查单链接，查询沿用平台管理员权限。 [调用记录 API](../../internal/server/channel_request_history.go) · [控制台](../../web/src/components/ChannelRequestHistory.vue) · [渠道尝试时间索引](../../migrations/current_024_channel_request_history_index.sql)。
+
+管理员可从[版本对比面板](../../web/src/components/ChannelVersionImpact.vue)选择同渠道任意历史版本与当前版本对照。[只读接口](../../internal/server/channel_version_impact.go)在同一快照中[比较配置并列出活动路由的旧版绑定](../../internal/catalog/channel_version_impact.go)，凭据只展示轮换和池配置变化。两侧都能打开对应版本的调用记录，外部转发渠道还可查看试调历史。[更新凭据池](../../internal/catalog/credential_pool.go)时新版本继承渠道类型和执行方式。详见[版本对比合同](../../specs/041-profit-hybrid-platform/p2-channel-version-impact.md)。
 
 源码入口为[管理 API](../../internal/server/gateway_onboarding.go)、[探测事实](../../internal/catalog/gateway_onboarding.go)、[追加迁移](../../migrations/current_018_gateway_onboarding.sql)、[向导](../../web/src/components/GatewayOnboarding.vue)与[试调历史面板](../../web/src/components/GatewayProbeHistory.vue)。客户请求和结算沿用原有链路。
 

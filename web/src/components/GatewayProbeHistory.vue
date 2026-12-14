@@ -51,7 +51,7 @@ function chooseVersion(id: string) {
   void readProbes()
 }
 
-watch([() => props.modelValue, () => props.channel?.id], () => {
+watch([() => props.modelValue, () => props.channel?.id, () => props.channel?.initialVersion?.id], () => {
   reset()
   if (!visible.value || !props.channel) return
   reader.reset(props.channel)

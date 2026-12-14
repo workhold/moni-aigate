@@ -205,7 +205,9 @@ func (s *Store) UpdateCredentialPool(ctx context.Context, actor, channel string,
 		members = append(members, CredentialPoolMember{CredentialID: id, Position: i + 1, Label: m.Label, Weight: m.Weight, MaxInflight: m.MaxInflight, Primary: i == 0})
 	}
 	version := uuid.NewString()
-	if _, err = tx.Exec(ctx, `INSERT INTO channel_versions(id,channel_id,base_url,provider,region,allowed_cidrs,credential_id) SELECT $1,channel_id,base_url,provider,region,allowed_cidrs,$2 FROM channel_versions WHERE id=$3 AND channel_id=$4`, version, members[0].CredentialID, current, channel); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO channel_versions(id,channel_id,base_url,provider,region,allowed_cidrs,credential_id,channel_kind,integration_mode)
+		SELECT $1,channel_id,base_url,provider,region,allowed_cidrs,$2,channel_kind,integration_mode
+		FROM channel_versions WHERE id=$3 AND channel_id=$4`, version, members[0].CredentialID, current, channel); err != nil {
 		return CredentialPoolView{}, err
 	}
 	for _, member := range members {
