@@ -287,6 +287,7 @@ func (s *Server) Engine() *gin.Engine {
 	p.POST("/procurement-cost-proposals/:id/approve", s.approveProcurementCost)
 	p.GET("/requests/:id", s.platformRequestLookup)
 	p.GET("/gateway-monitor/requests", s.gatewayRequestImpact)
+	p.GET("/gateway-monitor/upstream", s.gatewayUpstreamQuality)
 	p.GET("/requests/:id/attempts", s.attempts)
 	p.GET("/requests/:id/route-decisions", s.requestRouteDecisions)
 	v := r.Group("/v1")

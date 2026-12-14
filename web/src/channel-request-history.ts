@@ -7,7 +7,7 @@ export interface ChannelAttemptFilters {
   from: string | null
   to: string | null
   model: string
-  status: '' | 'failed' | 'pending'
+  status: '' | 'failed' | 'quality_failed' | 'pending'
 }
 interface AttemptQuery extends ChannelAttemptFilters { from: string; to: string }
 export interface ChannelAttempt {
@@ -40,7 +40,7 @@ export function channelAttemptQuery(draft: ChannelAttemptFilters): AttemptQuery 
   const model = draft.model
   if (new TextEncoder().encode(model).length > 200 || /\p{Cc}/u.test(model)) throw new Error('请输入 200 字节以内的有效上游模型。')
   const status = draft.status
-  if (status !== '' && status !== 'failed' && status !== 'pending') throw new Error('尝试状态筛选无效。')
+  if (status !== '' && status !== 'failed' && status !== 'quality_failed' && status !== 'pending') throw new Error('尝试状态筛选无效。')
   return { from, to, model, status }
 }
 

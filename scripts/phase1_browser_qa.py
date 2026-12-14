@@ -1473,6 +1473,53 @@ def check_gateway_request_impact(browser: Browser) -> dict:
     return {**observation, "name": "网关监控显示实际入口，切换窗口、刷新与趋势选择不增加请求", "entry_count": entry_count}
 
 
+def check_upstream_quality(browser: Browser, fixture: dict, screenshot: pathlib.Path) -> dict:
+    root = "document.querySelector('[data-testid=upstream-quality]')"
+    model = fixture["upstream_model"]
+    version = fixture["version_id"]
+    browser.click_visible('[data-testid="quality-tab"]')
+    browser.wait(f"{root}?.dataset.window === '24h' && !!document.querySelector('[data-testid=quality-channel]')")
+    browser.check_page_width("upstream channel quality")
+    browser.screenshot(screenshot)
+    bounds = browser.evaluate(f"({{from:{root}.dataset.from,to:{root}.dataset.to}})")
+    browser.click_visible('[data-testid="quality-models"]')
+    model_selector = f'[data-testid="quality-model"][data-model={json.dumps(model)}] [data-testid="quality-pick-model"]'
+    browser.wait(f"!!document.querySelector({json.dumps(model_selector)})")
+    browser.check_page_width("upstream model quality")
+    browser.click_visible(model_selector)
+    browser.wait(f"{root}?.dataset.model === {json.dumps(model)} && {root}.dataset.to === {json.dumps(bounds['to'])}")
+    failed = f'[data-version="{version}"] [data-testid="quality-drill-failed"]:enabled'
+    browser.wait(f"!!document.querySelector({json.dumps(failed)})")
+    browser.cdp.call("Network.enable")
+    browser.cdp.network_requests = []
+    try:
+        browser.click_visible(failed)
+        wait_channel_request_history_version(browser, version)
+        wait_channel_request_history_row(browser, fixture, {"协议结果": "失败", "供应商用量": "用量缺失"})
+    finally:
+        browser.cdp.call("Network.disable")
+        requests = browser.cdp.network_requests or []
+        browser.cdp.network_requests = None
+    history = []
+    for method, url in requests:
+        parsed = urllib.parse.urlsplit(url)
+        if method != "GET" or (parsed.scheme, parsed.netloc) != urllib.parse.urlsplit(browser.base_url)[:2]:
+            raise RuntimeError("quality drill emitted an external or write request")
+        if parsed.path == f"/api/platform/channels/{fixture['channel_id']}/request-attempts":
+            history.append(urllib.parse.parse_qs(parsed.query))
+    if len(history) != 1 or any(history[0].get(key) != [value] for key, value in
+                                {"version_id": version, "model": model, "status": "quality_failed"}.items()):
+        raise RuntimeError("quality drill lost the selected version, model or failure filter")
+    for key in ("from", "to"):
+        if dt.datetime.fromisoformat(history[0][key][0].replace("Z", "+00:00")) != dt.datetime.fromisoformat(bounds[key].replace("Z", "+00:00")):
+            raise RuntimeError("quality drill changed the time range")
+    link = browser.evaluate(f"document.querySelector({json.dumps(channel_request_history_link(fixture))}).getAttribute('href')")
+    if urllib.parse.parse_qs(urllib.parse.urlsplit(link).query) != {"request_id": [fixture["request_id"]], "tenant_id": [fixture["tenant_id"]], "source": ["text"]}:
+        raise RuntimeError("quality drill has an incorrect lookup link")
+    return {"name": "模型成功率进入渠道版本排行，失败下钻继承绝对时间、模型与版本，定位原尝试及查单链接",
+            "attempt_id": fixture["attempt_id"], "screenshot": str(screenshot.relative_to(browser.output))}
+
+
 def record_mock_release_evidence(browser: Browser, commit: str) -> dict:
     channels = browser.api("/api/platform/channels")["data"]
     models = browser.api("/api/platform/models")["data"]
@@ -2083,10 +2130,12 @@ def run(args: argparse.Namespace) -> int:
                     browser.wait(f"!document.querySelector({json.dumps(CHANNEL_IMPACT)})")
                 evidence.record(browser, "P1-OP-01", viewport, width, [alert_result, check_page(browser, "/platform/alerts", "共同确认"), check_page(browser, "/platform/audit", "操作审计")], args.final)
                 evidence.record(browser, "P1-RP-01", viewport, width, [check_gateway_request_impact(browser)], args.final)
+                failed_history = channel_request_history_fixture(browser, lookup_failures[viewport])
+                quality = check_upstream_quality(browser, failed_history, output / "P1-RP-01" / f"{viewport}-quality.png")
+                evidence.record(browser, "P1-RP-01", viewport, width, [quality], args.final)
                 lookup = browser.check_platform_request_lookup(playground["request_id"], playground["settlement_id"], lookup_failures[viewport])
                 admin_link = browser.check_request_reconciliation(lookup_failures[viewport], tenant_id, "admin", from_lookup=True)
                 evidence.record(browser, "P1-RP-01", viewport, width, [lookup, admin_link], args.final)
-                failed_history = channel_request_history_fixture(browser, lookup_failures[viewport])
                 direct = check_channel_request_history_success(browser, direct_history, direct_history["version_id"], output / "P1-UI-02" / f"{viewport}-channel-direct.png")
                 failed = check_channel_request_history_failure(browser, failed_history)
                 evidence.record(browser, "P1-RP-01", viewport, width, [direct, failed], args.final)

@@ -30,6 +30,7 @@ test('the initial 24h window, local offset and 31-day limit use explicit RFC3339
 })
 
 test('attempt reads compose escaped exact model, version, status, time, and cursor', () => {
+  assert.equal(channelAttemptQuery({ ...draft, status: 'quality_failed' }).status, 'quality_failed')
   const target = channelRequestHistoryTarget({ id: channel.id, name: channel.name, current_version: channel.currentVersion, enabled: false, channel_kind: 'direct' })
   assert.deepEqual(target, channel)
   const filters = channelAttemptQuery({ ...draft, model: '  general/chat & V2 ', status: 'pending' })

@@ -3,12 +3,13 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 import { errorText } from '../api'
 import { createChannelRequestHistoryReader, defaultChannelAttemptFilters } from '../channel-request-history'
+import type { ChannelAttemptFilters } from '../channel-request-history'
 import { label, shortId, tagType, time } from '../format'
 import type { HistoryNavigation, ProbeHistoryChannel, ProbeHistoryVersion } from '../gateway-probe-history'
 import { textRequestLookupLink } from '../request-reconciliation'
 import { session } from '../session'
 
-const props = defineProps<{ modelValue: boolean; channel: ProbeHistoryChannel | null }>()
+const props = defineProps<{ modelValue: boolean; channel: ProbeHistoryChannel | null; initialFilters?: ChannelAttemptFilters }>()
 const emit = defineEmits<{ 'update:modelValue': [open: boolean] }>()
 const reader = createChannelRequestHistoryReader(), state = shallowRef(reader.snapshot())
 const filters = ref(defaultChannelAttemptFilters()), filterError = ref('')
@@ -65,7 +66,7 @@ function chooseVersion(id: string) {
   sync()
   void submit()
 }
-function setStatus(value: '' | 'failed' | 'pending') {
+function setStatus(value: ChannelAttemptFilters['status']) {
   filters.value.status = value
   void submit()
 }
@@ -80,7 +81,7 @@ watch(filters, () => { reader.invalidate(); filterError.value = ''; sync() }, { 
 watch([() => props.modelValue, () => props.channel?.id, () => props.channel?.initialVersion?.id], () => {
   reset()
   if (!visible.value || !props.channel) return
-  filters.value = defaultChannelAttemptFilters()
+  filters.value = props.initialFilters ? { ...props.initialFilters } : defaultChannelAttemptFilters()
   reader.reset(props.channel)
   void readVersions()
 }, { immediate: true, flush: 'sync' })
@@ -121,6 +122,7 @@ onBeforeUnmount(reset)
             <el-select :model-value="filters.status" aria-label="调用记录状态" @change="setStatus">
               <el-option label="全部状态" value="" />
               <el-option label="失败" value="failed" data-testid="channel-history-status-failed" />
+              <el-option label="质量统计失败" value="quality_failed" data-testid="channel-history-status-quality-failed" />
               <el-option label="待核对" value="pending" data-testid="channel-history-status-pending" />
             </el-select>
           </el-form-item>
@@ -138,7 +140,7 @@ onBeforeUnmount(reset)
             </div>
             <dl class="detail-list">
               <dt>请求 ID</dt>
-              <dd class="mono"><router-link v-if="attempt.lookup" :to="attempt.lookup">{{ attempt.request_id }}</router-link></dd>
+              <dd class="mono"><router-link v-if="attempt.lookup" :to="attempt.lookup" :target="initialFilters ? '_blank' : undefined" rel="noopener">{{ attempt.request_id }}</router-link></dd>
               <dt>尝试 ID</dt><dd class="mono">{{ attempt.id }}</dd>
               <dt>上游模型</dt><dd>{{ attempt.upstream_model }}</dd>
               <dt>派发状态</dt><dd>{{ attemptLabel[attempt.delivery_state] || label(attempt.delivery_state) }}</dd>

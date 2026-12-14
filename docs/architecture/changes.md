@@ -9902,3 +9902,36 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `web/tests/gateway-request-impact.test.mjs`
 
 </details>
+
+## 2026-12-14T12:09:46Z · bf6bffd68f4f
+
+041-P2 上游质量采用单语句快照聚合渠道版本及模型的文本尝试、流式首内容、已确认用量和分币成本。补充尝试创建时间索引、管理员调用记录下钻和浏览器覆盖，保持原计费及派发路径。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2785 个源文件；本次 22 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/server/channel_request_history.go`
+- modified `internal/server/request_lookup_e2e_integration_test.go`
+- modified `internal/server/request_lookup_queries.go`
+- modified `internal/server/server.go`
+- added `internal/server/upstream_quality.go`
+- added `internal/server/upstream_quality_integration_test.go`
+- added `internal/server/upstream_quality_metrics_test.go`
+- added `internal/server/upstream_quality_queries.go`
+- added `migrations/current_026_upstream_quality_index.sql`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/p2-channel-request-history.md`
+- added `specs/041-profit-hybrid-platform/p2-upstream-quality.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/channel-request-history.ts`
+- modified `web/src/components/ChannelRequestHistory.vue`
+- added `web/src/components/UpstreamQuality.vue`
+- added `web/src/upstream-quality.ts`
+- modified `web/src/views/GatewayMonitorView.vue`
+- modified `web/tests/channel-request-history.test.mjs`
+- added `web/tests/upstream-quality.test.mjs`
+
+</details>
