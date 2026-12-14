@@ -9948,3 +9948,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `web/src/components/ChannelRequestHistory.vue`
 
 </details>
+
+## 2026-12-14T12:34:16Z · 15f52ea0bee6
+
+调用记录的完整请求 ID 使用连续的块状点击区域，避免窄屏换行后点到链接外部。复核无接口、数据或权限变化。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2785 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `web/src/components/ChannelRequestHistory.vue`
+
+</details>

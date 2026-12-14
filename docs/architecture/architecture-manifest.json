@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-14T12:22:07Z",
-  "review_reason": "渠道调用记录等待同批次属性全量更新再查询，保留上游质量的初始筛选条件。浏览器断言兼容 UTC 小数秒，沿用已审核接口、权限和读链。",
-  "snapshot_sha256": "96e0057c560670d0e97bfbab29fe2f14850c8a78fdb1489e13f281c14fb93077",
+  "reviewed_at": "2026-12-14T12:34:16Z",
+  "review_reason": "调用记录的完整请求 ID 使用连续的块状点击区域，避免窄屏换行后点到链接外部。复核无接口、数据或权限变化。",
+  "snapshot_sha256": "15f52ea0bee6f78d2590e7ec233daa0996158eabde2028fac24f9da7e7bbafcb",
   "architecture_sha256": "7cf30526cb012358cd2f9e52be41549f485bc20aebc76f7497ea9db013c23090",
-  "history_sha256": "0b426600aafc007257a9a4da8cad1e7729fbc842f20236a98a9e697b023c1adc",
+  "history_sha256": "e5c1fc2c962285b8c2d5e5abb46ca62f753770bc38109396b1b2cefc2a5f210d",
   "files": [
     {
       "path": ".dockerignore",
@@ -10365,7 +10365,7 @@
     },
     {
       "path": "web/src/components/ChannelRequestHistory.vue",
-      "sha256": "95e1f8187a9d83ac9c3bf30c8bd434942eb782b1f7cd132fe096617bdabd5dc9"
+      "sha256": "75187dc3226affff801135b93b4b72de186e9fd9ae39f8e0c16f03990cca7f17"
     },
     {
       "path": "web/src/components/ChannelVersionImpact.vue",

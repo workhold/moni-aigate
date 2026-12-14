@@ -178,7 +178,7 @@ onBeforeUnmount(reset)
 .history-row-title, .history-actions, .history-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .history-row-title strong { overflow-wrap: anywhere; }
 .history-row .detail-list { margin: 8px 0 0; grid-template-columns: 82px minmax(0, 1fr); gap: 8px 10px; }
-.history-row a { color: var(--el-color-primary); text-decoration: underline; text-underline-offset: 3px; }
+.history-row a { display: block; overflow-wrap: anywhere; line-height: 1.6; color: var(--el-color-primary); text-decoration: underline; text-underline-offset: 3px; }
 .history-actions { grid-column: 1 / -1; }
 .history-pagination { margin-top: 12px; }
 .history-actions .el-button, .history-pagination .el-button { margin: 0; }
