@@ -27,6 +27,7 @@ export const router = createRouter({
     { path: '/members', component: () => import('./views/MembersView.vue'), meta: { title: '成员与权限', tenant: true, owner: true } },
     { path: '/security', component: () => import('./views/SecurityView.vue'), meta: { title: '账号安全' } },
     { path: '/platform/reports', component: () => import('./views/ReportsView.vue'), meta: { title: '运营与成本报表', platform: true } },
+    { path: '/platform/gateway-monitor', component: () => import('./views/GatewayMonitorView.vue'), meta: { title: '网关监控', platform: true } },
     { path: '/platform/recovery', component: () => import('./views/RecoveryView.vue'), meta: { title: '恢复核对', platform: true } },
     { path: '/platform/procurement', component: () => import('./views/ProcurementView.vue'), meta: { title: '采购账户与对账', platform: true } },
     { path: '/platform/periodic-budget', component: () => import('./views/PeriodicBudgetView.vue'), meta: { title: '周期预算', platform: true } },
@@ -52,6 +53,7 @@ router.beforeEach(async to => {
   if (to.meta.owner && session.me?.tenant?.role !== 'owner' &&
       !(to.path === '/members' && pendingOwnership(session.me?.user.id, session.me?.tenant?.id))) return '/'
   if (to.meta.platform && !hasPlatform.value) return '/'
+  if (to.path === '/platform/gateway-monitor' && session.me?.user.platform_role !== 'admin') return '/'
   if (['/platform/alerts', '/platform/periodic-budget', '/platform/payments', '/platform/wallet-sources', '/platform/cash-refunds'].includes(to.path) && !['admin','finance_operator','finance_approver'].includes(session.me?.user.platform_role || '')) return '/'
   if (to.path === '/payments' && !['owner','billing_viewer'].includes(session.me?.tenant?.role || '')) return '/'
   if (to.meta.platform && ['tenants', 'users', 'channels', 'catalog', 'prices', 'cost-versions'].includes(String(to.params.resource)) && !isAdmin.value) return '/'

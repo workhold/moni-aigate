@@ -1452,6 +1452,27 @@ def check_page(browser: Browser, path: str, expected: str) -> dict:
     return {"name": f"{path}: {expected}，无页面横向溢出或错误告警", **observation}
 
 
+def check_gateway_request_impact(browser: Browser) -> dict:
+    observation = check_page(browser, "/platform/gateway-monitor", "本地完整写出率")
+    root = "document.querySelector('[data-testid=gateway-impact]')"
+    total = "Number(document.querySelector('[data-testid=gateway-impact-total]')?.innerText.replaceAll(',', ''))"
+    browser.wait(f"{root}?.dataset.window === '24h' && {total} > 0")
+    entry_count = browser.evaluate(total)
+    browser.click_visible('[data-testid="gateway-impact-15m"]')
+    browser.wait(f"{root}?.dataset.window === '15m'")
+    browser.click_visible('[data-testid="gateway-impact-24h"]')
+    browser.wait(f"{root}?.dataset.window === '24h' && {total} === {entry_count}")
+    before = browser.evaluate(f"{root}.dataset.observedAt")
+    browser.click_visible('[data-testid="gateway-impact-refresh"]')
+    browser.wait(f"{root}?.dataset.observedAt !== {json.dumps(before)} && {total} === {entry_count}")
+    browser.click_visible('[data-testid="gateway-impact"] .plot button:last-child')
+    browser.wait(f"{root}.querySelector('.plot button:last-child').getAttribute('aria-pressed') === 'true'")
+    browser.click_text("全部时段", ".selection button")
+    browser.wait(f"!{root}.querySelector('.plot button[aria-pressed=true]')")
+    browser.evaluate("window.scrollTo(0, 0)")
+    return {**observation, "name": "网关监控显示实际入口，切换窗口、刷新与趋势选择不增加请求", "entry_count": entry_count}
+
+
 def record_mock_release_evidence(browser: Browser, commit: str) -> dict:
     channels = browser.api("/api/platform/channels")["data"]
     models = browser.api("/api/platform/models")["data"]
@@ -2061,6 +2082,7 @@ def run(args: argparse.Namespace) -> int:
                     browser.click_text("关闭", f"{CHANNEL_IMPACT} .el-dialog__footer button")
                     browser.wait(f"!document.querySelector({json.dumps(CHANNEL_IMPACT)})")
                 evidence.record(browser, "P1-OP-01", viewport, width, [alert_result, check_page(browser, "/platform/alerts", "共同确认"), check_page(browser, "/platform/audit", "操作审计")], args.final)
+                evidence.record(browser, "P1-RP-01", viewport, width, [check_gateway_request_impact(browser)], args.final)
                 lookup = browser.check_platform_request_lookup(playground["request_id"], playground["settlement_id"], lookup_failures[viewport])
                 admin_link = browser.check_request_reconciliation(lookup_failures[viewport], tenant_id, "admin", from_lookup=True)
                 evidence.record(browser, "P1-RP-01", viewport, width, [lookup, admin_link], args.final)
