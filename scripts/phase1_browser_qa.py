@@ -1519,8 +1519,17 @@ def check_upstream_quality(browser: Browser, fixture: dict, screenshot: pathlib.
     link = browser.evaluate(f"document.querySelector({json.dumps(channel_request_history_link(fixture))}).getAttribute('href')")
     if urllib.parse.parse_qs(urllib.parse.urlsplit(link).query) != {"request_id": [fixture["request_id"]], "tenant_id": [fixture["tenant_id"]], "source": ["text"]}:
         raise RuntimeError("quality drill has an incorrect lookup link")
-    return {"name": "模型成功率进入渠道版本排行，失败下钻继承绝对时间、模型与版本，定位原尝试及查单链接",
-            "attempt_id": fixture["attempt_id"], "screenshot": str(screenshot.relative_to(browser.output))}
+    browser.click_text("关闭", f"{CHANNEL_REQUEST_HISTORY} .el-dialog__footer button")
+    browser.wait(f"!document.querySelector({json.dumps(CHANNEL_REQUEST_HISTORY)})")
+    browser.click_visible(f'[data-version="{version}"] [data-testid="quality-alert-rule"]')
+    browser.wait("document.querySelector('[data-testid=alert-rule-kind]') !== null")
+    preset = browser.evaluate("""(()=>{const scope=document.querySelector('input[aria-label="告警目标资源 UUID"]');
+      const model=document.querySelector('input[aria-label="告警上游模型"]');
+      return {scope:scope?.value,model:model?.value,kind:document.querySelector('[data-testid=alert-rule-kind]')?.innerText}})()""")
+    if preset.get("scope") != version or preset.get("model") != model:
+        raise RuntimeError(f"alert preset lost version or model: {preset}")
+    return {"name": "模型成功率进入渠道版本排行，失败下钻继承绝对时间、模型与版本，定位原尝试、查单链接及告警规则入口",
+            "attempt_id": fixture["attempt_id"], "screenshot": str(screenshot.relative_to(browser.output)), "alert_preset": preset}
 
 
 def record_mock_release_evidence(browser: Browser, commit: str) -> dict:

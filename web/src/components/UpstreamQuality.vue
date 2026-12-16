@@ -8,8 +8,10 @@ import type { ChannelAttemptFilters } from '../channel-request-history'
 import type { ProbeHistoryChannel } from '../gateway-probe-history'
 import ChannelRequestHistory from './ChannelRequestHistory.vue'
 import ErrorNotice from './ErrorNotice.vue'
+import { useRoute, useRouter } from 'vue-router'
 
 const props = defineProps<{ initialWindow: GatewayImpactWindow }>()
+const router = useRouter(), route = useRoute()
 const windows = { '15m': '15 分钟', '1h': '1 小时', '24h': '24 小时', '7d': '7 天' }
 const kinds = { direct: '直连', new_api: 'New API', sub2api: 'Sub2API', openai_compatible_gateway: '兼容网关' }
 const sorts = { failed: '失败最多', attempts: '尝试最多', success_rate: '成功率最低', p95_ms: '首内容最慢', pending: '待核对最多' }
@@ -94,6 +96,9 @@ function drill(row: Channel, status: ChannelAttemptFilters['status']) {
   historyFilters.value = target.filters
   open.value = true
 }
+function alertRule(row: Channel) {
+  void router.push({ path: '/platform/alerts', query: { kind: 'upstream_success_low', scope_id: row.version_id, ...(model.value && { model: model.value }) } })
+}
 watch([sort, selectedList], () => { page.value = 1 })
 watch([allowed, () => session.me?.user.id, () => session.me?.tenant?.id, () => session.me?.csrf_token], () => {
   reader.reset()
@@ -104,6 +109,17 @@ watch([allowed, () => session.me?.user.id, () => session.me?.tenant?.id, () => s
   channels.value = []
   reset()
 }, { immediate: true, flush: 'sync' })
+watch(() => [route.query.channel_id, route.query.model], () => {
+  const channelID = typeof route.query.channel_id === 'string' ? route.query.channel_id : ''
+  const modelName = typeof route.query.model === 'string' ? route.query.model : ''
+  if (!channelID && !modelName) return
+  channel.value = channelID
+  draftModel.value = modelName
+  model.value = modelName
+  selectedList.value = 'channels'
+  void load()
+  void router.replace({ path: route.path, query: {} })
+})
 onBeforeUnmount(() => reader.dispose())
 defineExpose({ loading, refresh: () => load(true) })
 </script>
@@ -171,6 +187,7 @@ defineExpose({ loading, refresh: () => load(true) })
               <template v-if="'version_id' in row">
                 <button class="link fail" :disabled="!row.stats.failed" data-testid="quality-drill-failed" @click="drill(row, 'quality_failed')">失败 {{ integer(row.stats.failed) }}</button>
                 <button class="link pending" :disabled="!row.stats.pending" data-testid="quality-drill-pending" @click="drill(row, 'pending')">待核对 {{ integer(row.stats.pending) }}</button>
+                <button class="link" data-testid="quality-alert-rule" @click="alertRule(row)">配置告警</button>
               </template>
               <span v-else>{{ integer(row.stats.failed) }} / {{ integer(row.stats.pending) }}</span>
             </div>

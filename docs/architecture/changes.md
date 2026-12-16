@@ -9990,3 +9990,18 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `web/tests/alerts.test.mjs`
 
 </details>
+
+## 2026-12-16T12:01:00Z · cf6c772d9712
+
+补齐上游质量到告警规则的入口和双向导航：监控页预填渠道版本与模型，告警详情返回同范围监控。新增浏览器验收覆盖预填结果。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2791 个源文件；本次 4 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+- modified `web/src/components/AlertRuleEditor.vue`
+- modified `web/src/components/UpstreamQuality.vue`
+- modified `web/src/views/AlertsView.vue`
+
+</details>

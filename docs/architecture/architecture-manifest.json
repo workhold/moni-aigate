@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-16T09:54:43Z",
-  "review_reason": "041-P2 上游质量告警：新增三种按渠道版本与精确模型观察成功率、首内容延迟、用量缺口的站内规则。追加 current_027 扩展四个数据库校验函数并补 alert_decision 执行授权，HTTP 与前端同步新参数和样本合同。",
-  "snapshot_sha256": "75faee03ad5d9a3c074367db2f6628ab8cd81155041d2d61dfa8f2aa8cdc0775",
+  "reviewed_at": "2026-12-16T12:01:00Z",
+  "review_reason": "补齐上游质量到告警规则的入口和双向导航：监控页预填渠道版本与模型，告警详情返回同范围监控。新增浏览器验收覆盖预填结果。",
+  "snapshot_sha256": "cf6c772d9712571ec76f77644e40e2ed2be4e43c98613f3c30e635689f19c1cb",
   "architecture_sha256": "d3694a9971c73862f4fe4f0259af0c6e15b949b524b50146c2e22901489762b8",
-  "history_sha256": "130910a575c2270cb436328e83b8a3644ff87ecd9fb6378a8f0a6d4b5a7da13c",
+  "history_sha256": "95a67779e55da72e9ca3ca0b7333f45d36f595e3af40ec0a81dbb1f5ea55f7f0",
   "files": [
     {
       "path": ".dockerignore",
@@ -8917,7 +8917,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "bdaaf81b302d922d259c4fabfb0c1709b18cf7e956c6e83c1ddad3ae581beb6e"
+      "sha256": "742b86894562dc10dee0965a22aeaf6c514b00d61da3a76d753d64441a4b07b0"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -10373,7 +10373,7 @@
     },
     {
       "path": "web/src/components/AlertRuleEditor.vue",
-      "sha256": "ad0e88f1563506a1c603f3a8636a86d4724f0032ab24eae124fff4bbc1aea709"
+      "sha256": "07f46776605762f41114dba7f35f2d1f54a5149338d08b2d5f5bc41532508f29"
     },
     {
       "path": "web/src/components/AlertSample.vue",
@@ -10533,7 +10533,7 @@
     },
     {
       "path": "web/src/components/UpstreamQuality.vue",
-      "sha256": "564a7516af4ab5dfe622f51dd2e4808d22b91bae76f90e345e9761da299e7e1b"
+      "sha256": "e1e194d5a8c053383ec9c6abbc955d8b6c138f0d223685f7a535f9cf6ee57cb1"
     },
     {
       "path": "web/src/components/VoucherPolicy.vue",
@@ -10781,7 +10781,7 @@
     },
     {
       "path": "web/src/views/AlertsView.vue",
-      "sha256": "6e1444734e95d2d2ea2e6a760ad1314f99dd97a2f43ff5cef57a09729598b375"
+      "sha256": "b28a90678bf3edab1d301aefdc040b8c11c1b1991ab5f8cc1b12d6d207300f40"
     },
     {
       "path": "web/src/views/CashRefundsView.vue",
