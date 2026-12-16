@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-16T12:01:00Z",
-  "review_reason": "补齐上游质量到告警规则的入口和双向导航：监控页预填渠道版本与模型，告警详情返回同范围监控。新增浏览器验收覆盖预填结果。",
-  "snapshot_sha256": "cf6c772d9712571ec76f77644e40e2ed2be4e43c98613f3c30e635689f19c1cb",
+  "reviewed_at": "2026-12-16T12:18:07Z",
+  "review_reason": "告警规则预填改在身份就绪后应用路由参数，避免初始未认证时清空参数。",
+  "snapshot_sha256": "99a2fa1991823ba26b1b48ad3802826a44efe01acf90fbd9810d7aeaaa8b3228",
   "architecture_sha256": "d3694a9971c73862f4fe4f0259af0c6e15b949b524b50146c2e22901489762b8",
-  "history_sha256": "95a67779e55da72e9ca3ca0b7333f45d36f595e3af40ec0a81dbb1f5ea55f7f0",
+  "history_sha256": "47f5c69c2bfd53ba9ecec5a940c4adfb7a7c05ab5b4bfb3c7f267f80f346d34b",
   "files": [
     {
       "path": ".dockerignore",
@@ -10781,7 +10781,7 @@
     },
     {
       "path": "web/src/views/AlertsView.vue",
-      "sha256": "b28a90678bf3edab1d301aefdc040b8c11c1b1991ab5f8cc1b12d6d207300f40"
+      "sha256": "24ccd2a1372cf2fb2cf96aec77697b12ee9c838c3cfed0143fdff2c88f6c5dda"
     },
     {
       "path": "web/src/views/CashRefundsView.vue",

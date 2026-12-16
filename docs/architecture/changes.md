@@ -10005,3 +10005,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `web/src/views/AlertsView.vue`
 
 </details>
+
+## 2026-12-16T12:18:07Z · 99a2fa199182
+
+告警规则预填改在身份就绪后应用路由参数，避免初始未认证时清空参数。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2791 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `web/src/views/AlertsView.vue`
+
+</details>
