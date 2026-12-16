@@ -210,7 +210,7 @@ func ProvisionFor(ctx context.Context, p *pgxpool.Pool, schema, appRole, project
 	if e != nil {
 		return e
 	}
-	for _, signature := range []string{"alert_parameters(text,jsonb)", "alert_snapshot(jsonb)", "alert_sample(jsonb,text)"} {
+	for _, signature := range []string{"alert_parameters(text,jsonb)", "alert_snapshot(jsonb)", "alert_sample(jsonb,text)", "alert_decision(jsonb,jsonb,boolean)"} {
 		if _, e = tx.Exec(ctx, "GRANT EXECUTE ON FUNCTION "+qs+"."+signature+" TO "+qa); e != nil {
 			return e
 		}

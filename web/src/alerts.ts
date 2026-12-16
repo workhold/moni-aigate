@@ -1,13 +1,18 @@
 import { parseAlertJSON } from './alerts-json.ts'
-export const alertKinds = ['channel_quarantined', 'procurement_budget_low', 'customer_reconciliation_aged', 'procurement_unresolved_aged', 'cash_refund_pending_aged'] as const
+export const alertKinds = ['channel_quarantined', 'procurement_budget_low', 'customer_reconciliation_aged', 'procurement_unresolved_aged', 'cash_refund_pending_aged',
+  'upstream_success_low', 'upstream_latency_high', 'upstream_usage_gap_high'] as const
+export const qualityAlertKinds = ['upstream_success_low', 'upstream_latency_high', 'upstream_usage_gap_high'] as const
+export type QualityAlertKind = typeof qualityAlertKinds[number]
 export type AlertKind = typeof alertKinds[number]
 export type AlertScope = 'channel' | 'procurement_account' | 'tenant'
 export type AlertState = 'enabled' | 'disabled' | 'retired'
 export type AlertFreshness = 'disabled' | 'retired' | 'paused' | 'never_evaluated' | 'fresh' | 'stale'
 export type AlertCommandKind = 'rule_create' | 'rule_configure' | 'rule_retire' | 'acknowledge'
-export type AlertParameters = Record<string, never> | { threshold_amount: string; recovery_amount: string } | { minimum_age_seconds: string; trigger_count: string; recovery_count: string }
+export type AlertParameters = Record<string, never> | { threshold_amount: string; recovery_amount: string } | { minimum_age_seconds: string; trigger_count: string; recovery_count: string } | QualityAlertParameters
+export interface QualityAlertParameters { trigger_bp: string; recovery_bp: string; window_seconds: string; min_samples: string; upstream_model: string }
 export interface AlertSnapshot { kind: AlertKind; scope_type: AlertScope; scope_id: string; label: string; parameters: AlertParameters }
-export type AlertSample = { kind: 'channel_quarantined'; as_of: string; enabled: boolean; quarantined: boolean } | { kind: 'procurement_budget_low'; as_of: string; account_state: 'active' | 'paused'; limit_amount: string; held_amount: string; spent_amount: string; available_amount: string; currency: 'CNY' } | { kind: 'customer_reconciliation_aged' | 'procurement_unresolved_aged' | 'cash_refund_pending_aged'; as_of: string; minimum_age_seconds: string; observed_count: string; count_is_lower_bound: boolean; oldest_created_at: string | null; oldest_reference_id: string | null }
+export type AlertSample = { kind: 'channel_quarantined'; as_of: string; enabled: boolean; quarantined: boolean } | { kind: 'procurement_budget_low'; as_of: string; account_state: 'active' | 'paused'; limit_amount: string; held_amount: string; spent_amount: string; available_amount: string; currency: 'CNY' } | { kind: 'customer_reconciliation_aged' | 'procurement_unresolved_aged' | 'cash_refund_pending_aged'; as_of: string; minimum_age_seconds: string; observed_count: string; count_is_lower_bound: boolean; oldest_created_at: string | null; oldest_reference_id: string | null } | QualityAlertSample
+export interface QualityAlertSample { kind: QualityAlertKind; as_of: string; window_seconds: string; attempt_count: string; decided_count: string; evidence_count: string; gap_count: string; p95_bp: string | null; value_bp: string }
 export interface AlertCapabilities { deployment_enabled: boolean; recovery_mode: boolean; evaluation_available: boolean; reason: 'available' | 'deployment_disabled' | 'recovery_mode'; max_enabled_rules: string; evaluation_interval_seconds: string; stale_after_seconds: string; observed_at: string }
 export interface AlertRuntime { next_evaluation_at: string | null; last_attempt_at: string | null; last_success_at: string | null; evaluated_revision: string | null; last_sample: AlertSample | null; last_error_code: string | null; current_episode_id: string | null; freshness: AlertFreshness; observed_at: string }
 export interface AlertRule extends AlertSnapshot { id: string; state: AlertState; configuration_revision: string; created_by: string; updated_by: string; created_at: string; updated_at: string; retired_at: string | null; runtime: AlertRuntime }
@@ -47,9 +52,17 @@ export function alertTime(value: unknown): string {
 export function alertMicros(value: string): bigint { const valid=alertTime(value), date=new Date(valid.slice(0,23)+'Z'); return BigInt(date.getTime())*1000n+BigInt(valid.slice(23,26)) }
 function nullable<T>(value: unknown, parse: (v: unknown)=>T): T|null { return value===null?null:parse(value) }
 function safeText(value: unknown, limit=200): string { if (typeof value!=='string' || !value || !unicode(value) || /\p{Cc}/u.test(value) || encoder.encode(value).length>limit) return alertInvalid(); return value }
-export function alertScope(kind: AlertKind): AlertScope { return kind==='channel_quarantined'?'channel':kind==='customer_reconciliation_aged'||kind==='cash_refund_pending_aged'?'tenant':'procurement_account' }
+export function alertScope(kind: AlertKind): AlertScope { return kind==='channel_quarantined'||isQualityAlertKind(kind)?'channel':kind==='customer_reconciliation_aged'||kind==='cash_refund_pending_aged'?'tenant':'procurement_account' }
+export function isQualityAlertKind(kind: AlertKind): kind is QualityAlertKind { return (qualityAlertKinds as readonly string[]).includes(kind) }
 export function parseAlertParameters(kind: AlertKind, value: unknown): AlertParameters {
   if (kind==='channel_quarantined') { alertObject(value,[]); return {} }
+  if (isQualityAlertKind(kind)) {
+    const r=alertObject(value,['trigger_bp','recovery_bp','window_seconds','min_samples','upstream_model'])
+    const out:QualityAlertParameters={trigger_bp:alertUint(r.trigger_bp,10000n,1n),recovery_bp:alertUint(r.recovery_bp,10000n,1n),window_seconds:alertChoice(r.window_seconds,['300','600','900'] as const),min_samples:alertUint(r.min_samples,10000n,20n),upstream_model:safeText(r.upstream_model,200)}
+    const trigger=BigInt(out.trigger_bp),recovery=BigInt(out.recovery_bp)
+    if (kind==='upstream_usage_gap_high' ? recovery>=trigger : recovery<=trigger) return alertInvalid()
+    return out
+  }
   if (kind==='procurement_budget_low') { const r=alertObject(value,['threshold_amount','recovery_amount']), threshold_amount=alertUint(r.threshold_amount), recovery_amount=alertUint(r.recovery_amount); if(BigInt(recovery_amount)<BigInt(threshold_amount)) return alertInvalid(); return {threshold_amount,recovery_amount} }
   const r=alertObject(value,['minimum_age_seconds','trigger_count','recovery_count']), minimum_age_seconds=alertUint(r.minimum_age_seconds,604800n,600n), trigger_count=alertUint(r.trigger_count,1000n,1n), recovery_count=alertUint(r.recovery_count,999n)
   if (BigInt(recovery_count)>=BigInt(trigger_count)) return alertInvalid(); return {minimum_age_seconds,trigger_count,recovery_count}
@@ -60,6 +73,15 @@ export function parseAlertSample(value: unknown, expected?: AlertKind): AlertSam
   if (expected && kind!==expected) return alertInvalid()
   if (kind==='channel_quarantined') { const r=alertObject(value,['kind','as_of','enabled','quarantined']); return {kind,as_of:alertTime(r.as_of),enabled:bool(r.enabled),quarantined:bool(r.quarantined)} }
   if (kind==='procurement_budget_low') { const r=alertObject(value,['kind','as_of','account_state','limit_amount','held_amount','spent_amount','available_amount','currency']); const out={kind,as_of:alertTime(r.as_of),account_state:alertChoice(r.account_state,['active','paused'] as const),limit_amount:alertUint(r.limit_amount),held_amount:alertUint(r.held_amount,10n**100n-1n),spent_amount:alertUint(r.spent_amount,10n**100n-1n),available_amount:alertSigned(r.available_amount),currency:alertChoice(r.currency,['CNY'] as const)}; if (BigInt(out.available_amount)!==BigInt(out.limit_amount)-BigInt(out.held_amount)-BigInt(out.spent_amount)) return alertInvalid(); return out }
+  if (isQualityAlertKind(kind)) {
+    const r=alertObject(value,['kind','as_of','window_seconds','attempt_count','decided_count','evidence_count','gap_count','p95_bp','value_bp'])
+    const out:QualityAlertSample={kind,as_of:alertTime(r.as_of),window_seconds:alertChoice(r.window_seconds,['300','600','900'] as const),attempt_count:alertUint(r.attempt_count,10n**12n-1n),decided_count:alertUint(r.decided_count,10n**12n-1n),evidence_count:alertUint(r.evidence_count,10n**12n-1n),gap_count:alertUint(r.gap_count,10n**12n-1n),p95_bp:nullable(r.p95_bp,v=>alertUint(v,10n**12n-1n)),value_bp:alertUint(r.value_bp,10000n)}
+    const attempts=BigInt(out.attempt_count),decided=BigInt(out.decided_count),evidence=BigInt(out.evidence_count),gaps=BigInt(out.gap_count)
+    if (decided>attempts||evidence>attempts||gaps>evidence||(kind==='upstream_success_low'&&decided!==evidence)) return alertInvalid()
+    if (kind==='upstream_latency_high') { if (out.p95_bp===null ? out.value_bp!=='0' : out.p95_bp!==out.value_bp) return alertInvalid() }
+    else if (out.p95_bp!==null) return alertInvalid()
+    return out
+  }
   const r=alertObject(value,['kind','as_of','minimum_age_seconds','observed_count','count_is_lower_bound','oldest_created_at','oldest_reference_id']), out={kind,as_of:alertTime(r.as_of),minimum_age_seconds:alertUint(r.minimum_age_seconds,604800n,600n),observed_count:alertUint(r.observed_count,1001n),count_is_lower_bound:bool(r.count_is_lower_bound),oldest_created_at:nullable(r.oldest_created_at,alertTime),oldest_reference_id:nullable(r.oldest_reference_id,alertID)}
   if (out.count_is_lower_bound!==(out.observed_count==='1001') || (out.observed_count==='0' ? out.oldest_created_at!==null||out.oldest_reference_id!==null : out.oldest_created_at===null||out.oldest_reference_id===null||alertMicros(out.oldest_created_at)>alertMicros(out.as_of)-BigInt(out.minimum_age_seconds)*1000000n)) return alertInvalid()
   return out
@@ -124,7 +146,7 @@ export async function alertCommand(kind:AlertCommandKind,operation:string,actor:
 export function parseAlertIdentity(value:unknown):AlertCommandIdentity {const r=alertObject(value,['operation_id','actor','kind','target_id','target_key','canonical_digest','expected_revision','expected_result_revision']),kind=alertChoice(r.kind,['rule_create','rule_configure','rule_retire','acknowledge'] as const),target=nullable(r.target_id,alertID),expected=nullable(r.expected_revision,v=>alertUint(v,max,1n));if(typeof r.canonical_digest!=='string'||!/^[0-9a-f]{64}$/.test(r.canonical_digest)||typeof r.target_key!=='string'||(kind==='rule_create')!==(target===null)||(kind==='rule_create')!==(expected===null))return alertInvalid();if(kind==='rule_create'){const m=/^create:([^:]+):(.+)$/.exec(r.target_key);if(!m)return alertInvalid();alertChoice(m[1],alertKinds);alertID(m[2])}else if(r.target_key!==`${kind==='acknowledge'?'episode':'rule'}:${target}`)return alertInvalid();const result=alertUint(r.expected_result_revision,max,1n);if(kind==='rule_create'?result!=='1':kind==='rule_configure'?!(BigInt(result)===BigInt(expected!)||BigInt(result)===BigInt(expected!)+1n):BigInt(result)!==BigInt(expected!)+1n)return alertInvalid();return {operation_id:alertID(r.operation_id),actor:alertID(r.actor),kind,target_id:target,target_key:r.target_key,canonical_digest:r.canonical_digest,expected_revision:expected,expected_result_revision:result}}
 export function alertIdentity(command:AlertCommandIdentity):AlertCommandIdentity{return parseAlertIdentity(Object.fromEntries(['operation_id','actor','kind','target_id','target_key','canonical_digest','expected_revision','expected_result_revision'].map(k=>[k,command[k as keyof AlertCommandIdentity]])))}
 export function alertRole(role:string){return ['admin','finance_operator','finance_approver'].includes(role)}
-export const alertKindLabels:Record<AlertKind,string>={channel_quarantined:'渠道持久隔离',procurement_budget_low:'采购登记预算不足',customer_reconciliation_aged:'客户待核对积压',procurement_unresolved_aged:'采购未知与争议积压',cash_refund_pending_aged:'现金退款待处理积压'}
+export const alertKindLabels:Record<AlertKind,string>={channel_quarantined:'渠道持久隔离',procurement_budget_low:'采购登记预算不足',customer_reconciliation_aged:'客户待核对积压',procurement_unresolved_aged:'采购未知与争议积压',cash_refund_pending_aged:'现金退款待处理积压',upstream_success_low:'上游协议成功率偏低',upstream_latency_high:'上游流式首内容偏慢',upstream_usage_gap_high:'上游用量缺口偏多'}
 export const alertFreshnessLabels:Record<AlertFreshness,string>={disabled:'规则已停用',retired:'规则已退役',paused:'评估已暂停',never_evaluated:'尚无当前版本样本',fresh:'样本仍新鲜',stale:'样本已陈旧'}
 export const alertEventLabels:Record<string,string>={opened:'发现告警',acknowledged:'平台共同确认',recovered:'条件恢复',rule_changed:'规则配置变更',rule_disabled:'规则停用',rule_retired:'规则退役'}
 export function alertCount(sample:Extract<AlertSample,{observed_count:string}>){return `${sample.count_is_lower_bound?'至少 ':''}${sample.observed_count.replace(/\B(?=(\d{3})+(?!\d))/g,',')} 条`}

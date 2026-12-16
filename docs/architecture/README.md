@@ -798,6 +798,8 @@ sequenceDiagram
 
 第五种 `cash_refund_pending_aged / tenant` 复用 024-A 的 aging 参数、样本、滞回和部署/恢复边界，只读 `approved/transfer_executed AND approved_at<=as_of-age`，不锁业务根、不自动迁移退款。[只读来源](../../internal/alerts/source_sql.go)、[评估](../../internal/alerts/evaluate.go)、[执行计划与1001来源验收](../../internal/alerts/cash_refund_integration_test.go)。验证范围见[034.4验证记录](../verification/034-4-cash-refunds.md)。
 
+041-P2 在同一告警域增加[三种上游质量规则](../../specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md)。规则作用域为 `channel`，`scope_id` 指向渠道版本，精确上游模型保存在[参数](../../internal/alerts/quality.go)中。[来源 SQL](../../internal/alerts/source_sql.go)按最近 5/10/15 分钟的已持久文本尝试聚合协议成功率、流式首内容 P95 和供应商用量缺口，复用上游质量的终态、首内容与用量判定。参数、样本与决策同时受 Go 与 [`current_027`](../../migrations/current_027_upstream_quality_alerts.sql) 的数据库函数校验，样本不足或延迟不足 50 条时保持原状态。评估只读事实，不改变路由、预算或结算。
+
 ### 034.5 余额构成、客户回执与付款基准报表
 
 本片不追加迁移，不改变钱包、结算、现金退款或路由写路径。[WalletComposition](../../internal/billing/wallet_composition.go) 在同一 SQL 快照中汇总 lot 的 `paid/grant/other` 可用额、推理 HELD 与退款 REFUND_HELD，并与三类租户账户余额核对；`GET /api/wallet` 返回 `paid_available/grant_available/other_available/refund_held`，可用总额和三来源构成来自同一次一致性读取，前端仅在退款冻结大于零时显示该项。客户入账回执增加原 receipt 的 `basis_kind/fiat_currency/fiat_amount`，非付费币种和金额为 JSON null，不含供应商成本或采购字段。[钱包页](../../web/src/views/WalletView.vue)、[回执解析](../../web/src/commerce.ts)、[回执面板](../../web/src/components/FundingPanel.vue)。

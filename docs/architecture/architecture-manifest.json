@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-14T12:34:16Z",
-  "review_reason": "调用记录的完整请求 ID 使用连续的块状点击区域，避免窄屏换行后点到链接外部。复核无接口、数据或权限变化。",
-  "snapshot_sha256": "15f52ea0bee6f78d2590e7ec233daa0996158eabde2028fac24f9da7e7bbafcb",
-  "architecture_sha256": "7cf30526cb012358cd2f9e52be41549f485bc20aebc76f7497ea9db013c23090",
-  "history_sha256": "e5c1fc2c962285b8c2d5e5abb46ca62f753770bc38109396b1b2cefc2a5f210d",
+  "reviewed_at": "2026-12-16T09:54:43Z",
+  "review_reason": "041-P2 上游质量告警：新增三种按渠道版本与精确模型观察成功率、首内容延迟、用量缺口的站内规则。追加 current_027 扩展四个数据库校验函数并补 alert_decision 执行授权，HTTP 与前端同步新参数和样本合同。",
+  "snapshot_sha256": "75faee03ad5d9a3c074367db2f6628ab8cd81155041d2d61dfa8f2aa8cdc0775",
+  "architecture_sha256": "d3694a9971c73862f4fe4f0259af0c6e15b949b524b50146c2e22901489762b8",
+  "history_sha256": "130910a575c2270cb436328e83b8a3644ff87ecd9fb6378a8f0a6d4b5a7da13c",
   "files": [
     {
       "path": ".dockerignore",
@@ -189,7 +189,7 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "d4f2ca3bb1a1658ceb165a43b4655c80b7903bc4cbcbd6a8d2cfba50bccc3cec"
+      "sha256": "de706e89ce1793f622166c9c4522581a30b3d525eefc96e2fa566c8217cd0221"
     },
     {
       "path": "docs/design/LLD.md",
@@ -3013,7 +3013,7 @@
     },
     {
       "path": "internal/alerts/alerts_integration_test.go",
-      "sha256": "b122183340ebd9269ac0a93444805320562de544215b918f5e75d7c843a448c1"
+      "sha256": "e4fae74b7375c3f404260e845450cd321e970ac143c29101c3844dc116dd96ea"
     },
     {
       "path": "internal/alerts/cash_refund_integration_test.go",
@@ -3021,7 +3021,7 @@
     },
     {
       "path": "internal/alerts/commands.go",
-      "sha256": "70970331a7fa12149afce519461bc28b9586bc94ae9ed680536716dc00bc4935"
+      "sha256": "9795d2ae9613852f25be2c495b5d539ddbd99adb763d9d0ee6a3e8d600d86de9"
     },
     {
       "path": "internal/alerts/concurrency_integration_test.go",
@@ -3029,7 +3029,7 @@
     },
     {
       "path": "internal/alerts/evaluate.go",
-      "sha256": "d08dbd11b5717aacd894eadb141f7455a10bee85d70b84a384aca7d8d6404124"
+      "sha256": "83a22c0ab30b41402eafcd3f502e0b1e8d0ee30785cd464e6068ac9303e84b93"
     },
     {
       "path": "internal/alerts/fault_integration_test.go",
@@ -3038,6 +3038,22 @@
     {
       "path": "internal/alerts/guards_integration_test.go",
       "sha256": "c1cdb83de5e3be8538e592ae369a26df783987f95ef6bcb1ff3adfcc68bdb061"
+    },
+    {
+      "path": "internal/alerts/quality.go",
+      "sha256": "d80feee2564ff421d6782618212ee058e8e4505c493bcbbb642d556512fdff64"
+    },
+    {
+      "path": "internal/alerts/quality_source_integration_test.go",
+      "sha256": "552260821aececf0225993a715f0ba87e10eb371a70ddf472e8dfd623009903c"
+    },
+    {
+      "path": "internal/alerts/quality_sql_integration_test.go",
+      "sha256": "7c1429c288ddf870faa4c218aac71b3fce4b1b75eb44b897fba23cfaec625b14"
+    },
+    {
+      "path": "internal/alerts/quality_values_test.go",
+      "sha256": "bcc0ba54944deef81ab1a2972d55f5dd3e8264f5d678c2976dd798638f766e1e"
     },
     {
       "path": "internal/alerts/queries.go",
@@ -3049,7 +3065,7 @@
     },
     {
       "path": "internal/alerts/source_sql.go",
-      "sha256": "a300c6f6dfe44edf8c417603c6b37018d9a118a86a30af44cccb02f9b3a1f325"
+      "sha256": "df188f6005893c541dba6e028df690620fe13bf396478659d8f47dfcce328632"
     },
     {
       "path": "internal/alerts/store.go",
@@ -3061,7 +3077,7 @@
     },
     {
       "path": "internal/alerts/values.go",
-      "sha256": "6b8fa8a458f694e8a5435dbad5b215d85fc8f43e485b3f41b740c32ce18a114e"
+      "sha256": "676fe0ead0b14f706d146cc5f209e5c15a410b20aec602b28589b557ce65d18f"
     },
     {
       "path": "internal/alerts/values_test.go",
@@ -5577,7 +5593,7 @@
     },
     {
       "path": "internal/operations/operations.go",
-      "sha256": "f214c4d621df2e06fc9ef4643e47ed6ab44d9ed05612627011575852b4a84688"
+      "sha256": "d79afd8cbc7d046ed956387019d1d5d2c32a7c17267492fbfe7546b0db94bb5e"
     },
     {
       "path": "internal/operations/operations_integration_test.go",
@@ -7377,7 +7393,7 @@
     },
     {
       "path": "internal/server/alert_input.go",
-      "sha256": "0b46e3b724313d3654014d26db7debc36622f136b1ce671b7c3dd026c92cf5a2"
+      "sha256": "ec1543c23176629d765b5d00352a86e12444d8b5dbd6073adc4955606aa2a44c"
     },
     {
       "path": "internal/server/alert_integration_test.go",
@@ -8422,6 +8438,10 @@
     {
       "path": "migrations/current_026_upstream_quality_index.sql",
       "sha256": "ea0f7b64501c8f6acd3c7d6fb0064b808a2a790f8e0aaf5ee94493f3c0688cea"
+    },
+    {
+      "path": "migrations/current_027_upstream_quality_alerts.sql",
+      "sha256": "96d2604eeb1ea410fe0d543292736acf7f6f1f3397762b4ab6c0ab1eb50a9af4"
     },
     {
       "path": "migrations/current_mvp.sql",
@@ -10200,6 +10220,10 @@
       "sha256": "7fb5f623c1cab734405da3ae33ca58a0e5bd5ea1513fab008850197322e1faf7"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md",
+      "sha256": "d95fa89d2c4ce6f748674b5e8bbbc85b70be58b2ef7f7f367dd37583010de319"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p2-upstream-quality.md",
       "sha256": "c6c3ed7b4181b08fa73bd3ad3cc71bb6d44f12d1e791f302653d4138b8aeb803"
     },
@@ -10209,7 +10233,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "98dc62663b0fc90d572a7016db7e9c80f75fa387e2a323deeeba405439fa880c"
+      "sha256": "67ea2d3c08531d3db3391638a848267b25dcceeb38b7bf25eb72f46e7fa3602b"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -10301,7 +10325,7 @@
     },
     {
       "path": "web/src/alerts.ts",
-      "sha256": "74750193a72f987664169e192d9ca5608954b40e149f429a1e86d30ab22ee153"
+      "sha256": "c5524a52764016ad22dc6068042cde371d913d1a0a9e798766710d6fca143ec1"
     },
     {
       "path": "web/src/api.ts",
@@ -10349,11 +10373,11 @@
     },
     {
       "path": "web/src/components/AlertRuleEditor.vue",
-      "sha256": "7f522eb212e769287811b48d2ddc6eea69c551d1d89f5b58b346f6d0d5816dec"
+      "sha256": "ad0e88f1563506a1c603f3a8636a86d4724f0032ab24eae124fff4bbc1aea709"
     },
     {
       "path": "web/src/components/AlertSample.vue",
-      "sha256": "d521943738c0b3da58a887a0422f95b826eb8515c43133b0ad411aa9399edb88"
+      "sha256": "0dd6fc608a9f8f467027322b07e2deadc9f20100c5357428c485291a1ce86aec"
     },
     {
       "path": "web/src/components/ChannelDiscovery.vue",
@@ -10873,7 +10897,7 @@
     },
     {
       "path": "web/tests/alerts.test.mjs",
-      "sha256": "98c8d982c872ea69e8493c03f3bb616110eb240f607b22b413c5e46abe964365"
+      "sha256": "aba151093d178b92996940aeb9276f6aceb69c72c58742c0be202b378b862540"
     },
     {
       "path": "web/tests/api.test.mjs",
