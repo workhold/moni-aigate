@@ -9960,3 +9960,60 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `web/src/components/ChannelRequestHistory.vue`
 
 </details>
+
+## 2026-12-16T09:54:43Z · 75faee03ad5d
+
+041-P2 上游质量告警：新增三种按渠道版本与精确模型观察成功率、首内容延迟、用量缺口的站内规则。追加 current_027 扩展四个数据库校验函数并补 alert_decision 执行授权，HTTP 与前端同步新参数和样本合同。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2791 个源文件；本次 19 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `internal/alerts/alerts_integration_test.go`
+- modified `internal/alerts/commands.go`
+- modified `internal/alerts/evaluate.go`
+- added `internal/alerts/quality.go`
+- added `internal/alerts/quality_source_integration_test.go`
+- added `internal/alerts/quality_sql_integration_test.go`
+- added `internal/alerts/quality_values_test.go`
+- modified `internal/alerts/source_sql.go`
+- modified `internal/alerts/values.go`
+- modified `internal/operations/operations.go`
+- modified `internal/server/alert_input.go`
+- added `migrations/current_027_upstream_quality_alerts.sql`
+- added `specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/alerts.ts`
+- modified `web/src/components/AlertRuleEditor.vue`
+- modified `web/src/components/AlertSample.vue`
+- modified `web/tests/alerts.test.mjs`
+
+</details>
+
+## 2026-12-16T12:01:00Z · cf6c772d9712
+
+补齐上游质量到告警规则的入口和双向导航：监控页预填渠道版本与模型，告警详情返回同范围监控。新增浏览器验收覆盖预填结果。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2791 个源文件；本次 4 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+- modified `web/src/components/AlertRuleEditor.vue`
+- modified `web/src/components/UpstreamQuality.vue`
+- modified `web/src/views/AlertsView.vue`
+
+</details>
+
+## 2026-12-16T12:18:07Z · 99a2fa199182
+
+告警规则预填改在身份就绪后应用路由参数，避免初始未认证时清空参数。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2791 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `web/src/views/AlertsView.vue`
+
+</details>

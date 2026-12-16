@@ -1,15 +1,34 @@
 <script setup lang="ts">
-import type { AlertSample } from '../alerts'
+import type { AlertSample, QualityAlertSample } from '../alerts'
 import { alertCount } from '../alerts'
 import { integer, money } from '../format'
 defineProps<{ sample: AlertSample | null }>()
+function bp(kind: string, value: string) {
+  const points = Number(BigInt(value) / 100n), fraction = (BigInt(value) % 100n).toString().padStart(2, '0')
+  return kind === 'upstream_latency_high' ? `${points}${fraction ? '.' + fraction : ''} ms` : `${points}${fraction ? '.' + fraction : ''}%`
+}
+function qualitySample(value: AlertSample): QualityAlertSample | null {
+  return 'window_seconds' in value ? value : null
+}
+function agingSample(value: AlertSample) {
+  return 'minimum_age_seconds' in value ? value : null
+}
 </script>
 <template>
   <div v-if="!sample" class="muted">尚无成功样本</div>
   <div v-else class="alert-sample">
-    <div v-if="sample.kind === 'channel_quarantined'" class="sample-facts"><span>持久隔离 <strong>{{ sample.quarantined ? '是' : '否' }}</strong></span><span>渠道状态 <strong>{{ sample.enabled ? '启用' : '停用' }}</strong></span><p>此规则只观察持久隔离，不涵盖内存熔断或凭据健康。</p></div>
+    <div v-if="qualitySample(sample)" class="sample-facts" data-testid="quality-alert-sample">
+      <span>当前值 <strong>{{ bp(sample.kind, qualitySample(sample)!.value_bp) }}</strong></span>
+      <span>窗口内尝试 <strong>{{ integer(qualitySample(sample)!.attempt_count) }}</strong></span>
+      <span>已判定 <strong>{{ integer(qualitySample(sample)!.decided_count) }}</strong></span>
+      <span>有效样本 <strong>{{ integer(qualitySample(sample)!.evidence_count) }}</strong></span>
+      <span v-if="sample.kind === 'upstream_usage_gap_high'">用量缺口 <strong>{{ integer(qualitySample(sample)!.gap_count) }}</strong></span>
+      <span>观察窗口 <strong>{{ integer(qualitySample(sample)!.window_seconds) }} 秒</strong></span>
+      <p>按渠道版本和精确上游模型统计。样本不足或延迟不足 50 条时保持原状态，不打开也不恢复。</p>
+    </div>
+    <div v-else-if="sample.kind === 'channel_quarantined'" class="sample-facts"><span>持久隔离 <strong>{{ sample.quarantined ? '是' : '否' }}</strong></span><span>渠道状态 <strong>{{ sample.enabled ? '启用' : '停用' }}</strong></span><p>此规则只观察持久隔离，不涵盖内存熔断或凭据健康。</p></div>
     <div v-else-if="sample.kind === 'procurement_budget_low'" class="sample-facts"><span>登记余量 <strong :class="{ 'text-danger': sample.available_amount.startsWith('-') }">{{ money(sample.available_amount) }}</strong></span><span>登记额度 <strong>{{ money(sample.limit_amount) }}</strong></span><span>已占用 <strong>{{ money(sample.held_amount) }}</strong></span><span>已登记支出 <strong>{{ money(sample.spent_amount) }}</strong></span><span>账户 <strong>{{ sample.account_state === 'paused' ? '暂停' : '启用' }}</strong></span><p>登记累计预算余量 = 额度 − 已登记支出 − 占用；可为负值，不代表供应商现金余额或周期预算。</p></div>
-    <div v-else class="sample-facts"><span>符合年龄条件 <strong>{{ alertCount(sample) }}</strong></span><span>预占创建年龄 <strong>≥ {{ integer(sample.minimum_age_seconds) }} 秒</strong></span><span v-if="sample.oldest_reference_id">最早引用 <strong class="mono">{{ sample.oldest_reference_id }}</strong></span><span v-if="sample.oldest_created_at">最早创建 <strong class="mono">{{ sample.oldest_created_at }}</strong></span><p>年龄从预占创建时间起算，不是进入未知状态的持续时间；最多观察 1,001 条。</p></div>
+    <div v-else-if="agingSample(sample)" class="sample-facts"><span>符合年龄条件 <strong>{{ alertCount(agingSample(sample)!) }}</strong></span><span>预占创建年龄 <strong>≥ {{ integer(agingSample(sample)!.minimum_age_seconds) }} 秒</strong></span><span v-if="agingSample(sample)!.oldest_reference_id">最早引用 <strong class="mono">{{ agingSample(sample)!.oldest_reference_id }}</strong></span><span v-if="agingSample(sample)!.oldest_created_at">最早创建 <strong class="mono">{{ agingSample(sample)!.oldest_created_at }}</strong></span><p>年龄从预占创建时间起算，不是进入未知状态的持续时间；最多观察 1,001 条。</p></div>
     <div class="sample-time">样本观察时刻 <time class="mono" :datetime="sample.as_of">{{ sample.as_of }}</time></div>
   </div>
 </template>

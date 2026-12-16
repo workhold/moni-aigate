@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { alertCommand, alertCount, alertCursor, alertID, alertLabel, alertMicros, alertQuery, alertRole, alertSigned, alertTime, alertUint, parseAlertCapabilities, parseAlertEnvelope, parseAlertEpisode, parseAlertEvent, parseAlertIdentity, parseAlertPage, parseAlertParameters, parseAlertReceipt, parseAlertRule, parseAlertSample } from '../src/alerts.ts'
+import { alertCommand, alertCount, alertCursor, alertID, alertLabel, alertMicros, alertQuery, alertRole, alertScope, alertSigned, alertTime, alertUint, parseAlertCapabilities, parseAlertEnvelope, parseAlertEpisode, parseAlertEvent, parseAlertIdentity, parseAlertPage, parseAlertParameters, parseAlertReceipt, parseAlertRule, parseAlertSample } from '../src/alerts.ts'
 import { parseAlertJSON } from '../src/alerts-json.ts'
 const actor='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',resource='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',ruleID='cccccccc-cccc-4ccc-8ccc-cccccccccccc',episodeID='dddddddd-dddd-4ddd-8ddd-dddddddddddd',op='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',at='2026-11-01T00:00:00.123456Z',huge='9007199254740993'
 const channel=patch=>({kind:'channel_quarantined',as_of:at,enabled:false,quarantined:true,...patch})
@@ -95,4 +95,31 @@ test('cash-refund pending alert reuses the exact tenant aging DTO',()=>{
  assert.throws(()=>parseAlertSample({...sample,observed_count:'0',count_is_lower_bound:false},'cash_refund_pending_aged'))
  assert.throws(()=>parseAlertSample({...sample,oldest_created_at:at},'cash_refund_pending_aged'))
  assert.throws(()=>parseAlertParameters('cash_refund_pending_aged',{minimum_age_seconds:'599',trigger_count:'1',recovery_count:'0'}))
+})
+
+const qualityParams={trigger_bp:'9500',recovery_bp:'9800',window_seconds:'900',min_samples:'50',upstream_model:'provider-model'}
+const qualitySample=patch=>({kind:'upstream_success_low',as_of:at,window_seconds:'900',attempt_count:'100',decided_count:'100',evidence_count:'100',gap_count:'0',p95_bp:null,value_bp:'8000',...patch})
+
+test('upstream quality alert parameters enforce hysteresis direction per kind',()=>{
+ for(const kind of ['upstream_success_low','upstream_latency_high']) {
+  assert.deepEqual(parseAlertParameters(kind,qualityParams),qualityParams)
+  assert.throws(()=>parseAlertParameters(kind,{...qualityParams,recovery_bp:'9500'}))
+ }
+ assert.deepEqual(parseAlertParameters('upstream_usage_gap_high',{...qualityParams,trigger_bp:'500',recovery_bp:'200'}),{...qualityParams,trigger_bp:'500',recovery_bp:'200'})
+ assert.throws(()=>parseAlertParameters('upstream_usage_gap_high',qualityParams))
+ for(const bad of [{trigger_bp:'0'},{trigger_bp:'10001'},{recovery_bp:'10001'},{window_seconds:'60'},{min_samples:'19'},{min_samples:'10001'},{upstream_model:''},{upstream_model:'a\nb'}]) {
+  assert.throws(()=>parseAlertParameters('upstream_success_low',{...qualityParams,...bad}))
+ }
+ assert.equal(alertScope('upstream_latency_high'),'channel')
+})
+
+test('upstream quality samples preserve exact counts and reject inconsistent evidence',()=>{
+ assert.deepEqual(parseAlertSample(qualitySample(),'upstream_success_low'),qualitySample())
+ assert.deepEqual(parseAlertSample(qualitySample({kind:'upstream_latency_high',evidence_count:'55',p95_bp:'9800',value_bp:'9800'}),'upstream_latency_high'),qualitySample({kind:'upstream_latency_high',evidence_count:'55',p95_bp:'9800',value_bp:'9800'}))
+ assert.equal(parseAlertSample(qualitySample({kind:'upstream_latency_high',evidence_count:'10',value_bp:'0'}),'upstream_latency_high').p95_bp,null)
+ for(const bad of [{decided_count:'101'},{evidence_count:'101'},{value_bp:'10001'},{window_seconds:'60'},{p95_bp:'1'}]) {
+  assert.throws(()=>parseAlertSample({...qualitySample(),...bad},'upstream_success_low'))
+ }
+ assert.throws(()=>parseAlertSample(qualitySample({p95_bp:'1',value_bp:'1'}),'upstream_latency_high'))
+ assert.throws(()=>parseAlertSample(qualitySample({evidence_count:'55',p95_bp:'1',value_bp:'2'}),'upstream_latency_high'))
 })

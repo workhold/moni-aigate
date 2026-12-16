@@ -190,6 +190,8 @@ func sourceExists(ctx context.Context, tx pgx.Tx, kind Kind, id ID) (bool, error
 	switch kind {
 	case ChannelQuarantined:
 		table = "channels"
+	case UpstreamSuccessLow, UpstreamLatencyHigh, UpstreamUsageGapHigh:
+		table = "channel_versions"
 	case ProcurementBudgetLow, ProcurementUnresolvedAged:
 		table = "procurement_accounts"
 	case CustomerReconciliationAged, CashRefundPendingAged:

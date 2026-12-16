@@ -22,12 +22,12 @@ import (
 )
 
 type fixture struct {
-	t                                                                                            *testing.T
-	ctx                                                                                          context.Context
-	owner, app, projector                                                                        *pgxpool.Pool
-	store                                                                                        *Store
-	schema, appRole, projectorRole, admin, finance, approver, customer, tenant, account, channel string
-	cashOrder                                                                                    string
+	t                                                                                                                 *testing.T
+	ctx                                                                                                               context.Context
+	owner, app, projector                                                                                             *pgxpool.Pool
+	store                                                                                                             *Store
+	schema, appRole, projectorRole, admin, finance, approver, customer, tenant, account, channel, version, credential string
+	cashOrder                                                                                                         string
 }
 
 func integration(t *testing.T) *fixture { return integrationWithCashRefundHistory(t, false) }
@@ -137,6 +137,7 @@ func integrationWithCashRefundHistory(t *testing.T, historical bool, count ...in
 	if e = tx.Commit(ctx); e != nil {
 		t.Fatal(e)
 	}
+	f.version, f.credential = version, credential
 	if historical {
 		countValue := 1
 		if len(count) > 0 {

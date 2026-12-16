@@ -50,6 +50,7 @@
 - [x] New API 只读管理连接，按渠道版本保存内部渠道配置，比较两次成功快照并标记路由影响。[子规格](p2-new-api-readonly.md) · [配置与验收](../../docs/verification/041-p2-new-api-readonly.md)
 - [x] 网关监控首片按文本请求入口查看实际覆盖、完整写出、拒绝、失败、取消、缓存及回退恢复。[子规格](p2-request-impact.md)
 - [x] 上游质量监控按渠道版本、模型查看协议成功率、流式首内容延迟、确认 Token、分币采购成本及缺口，按相同条件打开调用记录。[子规格](p2-upstream-quality.md)
+- [x] 上游质量告警按渠道版本与精确模型观察成功率、首内容延迟和用量缺口，支持阈值回滞、最小样本、确认与自动恢复。[子规格](p2-upstream-quality-alerts.md)
 - [x] 管理台支持同渠道多上游模型的路由编辑，按活动版本保留高级策略，商品路由使用专用发布流程。已补客户地域授权、关联已有成员与财务制单按钮的权限展示。[维护合同](p2-gateway-onboarding.md#管理台维护) · [验收](../../docs/verification/041-p2-gateway-onboarding.md#管理台维护验收)
 - [x] 在「运营与成本报表」按完整请求 ID 查看结果、结算、路由、逐次用量与成本。[子规格](p2-request-lookup.md)
 - [x] 查单和收费核对可双向定位原业务记录，按既有角色与预占事实展示操作。[子规格](p2-request-reconciliation-links.md)

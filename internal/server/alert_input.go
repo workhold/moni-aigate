@@ -19,7 +19,8 @@ func alertBody(c *gin.Context, fields ...string) (map[string]json.RawMessage, bo
 	if err != nil || len(raw) > 8192 || !pricingUnicode(raw) {
 		return nil, false
 	}
-	allowed := append(append([]string{}, fields...), "threshold_amount", "recovery_amount", "minimum_age_seconds", "trigger_count", "recovery_count")
+	allowed := append(append([]string{}, fields...), "threshold_amount", "recovery_amount", "minimum_age_seconds", "trigger_count", "recovery_count",
+		"trigger_bp", "recovery_bp", "window_seconds", "min_samples", "upstream_model")
 	var object map[string]json.RawMessage
 	if !decodeCanonicalJSON(bytes.NewReader(raw), &object, 8192, allowed...) || len(object) != len(fields) {
 		return nil, false
@@ -75,6 +76,27 @@ func alertParameters(raw json.RawMessage) (alerts.Parameters, bool) {
 		y, _ := commerceString(obj["recovery_amount"])
 		return alerts.BudgetParameters{ThresholdAmount: x, RecoveryAmount: y}, true
 	}
+	if len(shape) == 5 {
+		obj, ok := commerceObject(bytes.NewReader(raw), "trigger_bp", "recovery_bp", "window_seconds", "min_samples", "upstream_model")
+		if !ok {
+			return nil, false
+		}
+		trigger, triggerOK := commerceInteger(obj["trigger_bp"], false)
+		recovery, recoveryOK := commerceInteger(obj["recovery_bp"], false)
+		window, windowOK := commerceInteger(obj["window_seconds"], false)
+		minimum, minimumOK := commerceInteger(obj["min_samples"], false)
+		model, modelOK := commerceString(obj["upstream_model"])
+		if !triggerOK || !recoveryOK || !windowOK || !minimumOK || !modelOK || model == "" || len(model) > 200 ||
+			trigger < 1 || trigger > 10000 || recovery < 1 || recovery > 10000 || minimum < 20 || minimum > 10000 ||
+			(window != 300 && window != 600 && window != 900) {
+			return nil, false
+		}
+		triggerText, _ := commerceString(obj["trigger_bp"])
+		recoveryText, _ := commerceString(obj["recovery_bp"])
+		windowText, _ := commerceString(obj["window_seconds"])
+		minimumText, _ := commerceString(obj["min_samples"])
+		return alerts.QualityParameters{TriggerBP: triggerText, RecoveryBP: recoveryText, WindowSeconds: windowText, MinSamples: minimumText, UpstreamModel: model}, true
+	}
 	obj, ok := commerceObject(bytes.NewReader(raw), "minimum_age_seconds", "trigger_count", "recovery_count")
 	if !ok {
 		return nil, false
@@ -101,12 +123,15 @@ func alertParametersMatch(k alerts.Kind, p alerts.Parameters) bool {
 	case alerts.CustomerReconciliationAged, alerts.ProcurementUnresolvedAged, alerts.CashRefundPendingAged:
 		_, ok := p.(alerts.AgingParameters)
 		return ok
+	case alerts.UpstreamSuccessLow, alerts.UpstreamLatencyHigh, alerts.UpstreamUsageGapHigh:
+		_, ok := p.(alerts.QualityParameters)
+		return ok
 	}
 	return false
 }
 func alertScopeMatches(k alerts.Kind, v string) bool {
 	switch k {
-	case alerts.ChannelQuarantined:
+	case alerts.ChannelQuarantined, alerts.UpstreamSuccessLow, alerts.UpstreamLatencyHigh, alerts.UpstreamUsageGapHigh:
 		return v == "channel"
 	case alerts.CustomerReconciliationAged, alerts.CashRefundPendingAged:
 		return v == "tenant"

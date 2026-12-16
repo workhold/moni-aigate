@@ -83,10 +83,10 @@ func validLabel(v string) bool {
 	return true
 }
 func validKind(k Kind) bool {
-	return k == ChannelQuarantined || k == ProcurementBudgetLow || k == CustomerReconciliationAged || k == ProcurementUnresolvedAged || k == CashRefundPendingAged
+	return k == ChannelQuarantined || k == ProcurementBudgetLow || k == CustomerReconciliationAged || k == ProcurementUnresolvedAged || k == CashRefundPendingAged || IsQualityKind(k)
 }
 func scopeMatches(k Kind, s ScopeType) bool {
-	return k == ChannelQuarantined && s == "channel" || (k == ProcurementBudgetLow || k == ProcurementUnresolvedAged) && s == "procurement_account" || (k == CustomerReconciliationAged || k == CashRefundPendingAged) && s == "tenant"
+	return (k == ChannelQuarantined || IsQualityKind(k)) && s == "channel" || (k == ProcurementBudgetLow || k == ProcurementUnresolvedAged) && s == "procurement_account" || (k == CustomerReconciliationAged || k == CashRefundPendingAged) && s == "tenant"
 }
 
 // The decoder preserves the distinction between omitted/null fields, rejects
@@ -195,6 +195,7 @@ func decodeClosed(raw []byte, dst any, keys ...string) error {
 func (EmptyParameters) alertParameters()             {}
 func (BudgetParameters) alertParameters()            {}
 func (AgingParameters) alertParameters()             {}
+func (QualityParameters) alertParameters()           {}
 func (EmptyParameters) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 func (p BudgetParameters) MarshalJSON() ([]byte, error) {
 	if !uintBound(p.ThresholdAmount, maxInt64Text, false) || !uintBound(p.RecoveryAmount, maxInt64Text, false) {
@@ -220,6 +221,22 @@ func (p AgingParameters) MarshalJSON() ([]byte, error) {
 	}
 	type wire AgingParameters
 	return encode(wire(p))
+}
+func (p QualityParameters) MarshalJSON() ([]byte, error) {
+	if !uintBound(p.TriggerBP, "10000", true) || !uintBound(p.RecoveryBP, "10000", true) || !validQualityWindow(p.WindowSeconds) ||
+		!uintBound(p.MinSamples, "10000", true) || uintBound(p.MinSamples, "19", false) || !validQualityModel(p.UpstreamModel) {
+		return nil, fail("invalid_request")
+	}
+	type wire QualityParameters
+	return encode(wire(p))
+}
+func validQualityPair(kind Kind, trigger, recovery string) bool {
+	first, _ := new(big.Int).SetString(trigger, 10)
+	second, _ := new(big.Int).SetString(recovery, 10)
+	if kind == UpstreamUsageGapHigh {
+		return second.Cmp(first) < 0
+	}
+	return second.Cmp(first) > 0
 }
 func DecodeParameters(k Kind, raw []byte) (Parameters, error) {
 	if len(raw) > 512 {
@@ -247,6 +264,18 @@ func DecodeParameters(k Kind, raw []byte) (Parameters, error) {
 		}
 		if _, e := p.MarshalJSON(); e != nil {
 			return nil, e
+		}
+		return p, nil
+	case UpstreamSuccessLow, UpstreamLatencyHigh, UpstreamUsageGapHigh:
+		var p QualityParameters
+		if e := decodeClosed(raw, &p, "trigger_bp", "recovery_bp", "window_seconds", "min_samples", "upstream_model"); e != nil {
+			return nil, e
+		}
+		if _, e := p.MarshalJSON(); e != nil {
+			return nil, e
+		}
+		if !validQualityPair(k, p.TriggerBP, p.RecoveryBP) {
+			return nil, fail("invalid_request")
 		}
 		return p, nil
 	}
@@ -306,6 +335,7 @@ func (r *RuleSnapshot) UnmarshalJSON(raw []byte) error {
 func (ChannelSample) alertSample() {}
 func (BudgetSample) alertSample()  {}
 func (AgingSample) alertSample()   {}
+func (QualitySample) alertSample() {}
 func (v ChannelSample) MarshalJSON() ([]byte, error) {
 	if v.Kind != ChannelQuarantined || !validTime(v.AsOf.Time) {
 		return nil, fail("alert_unavailable")
@@ -380,6 +410,21 @@ func decodeSample(raw []byte) (Sample, error) {
 		}
 		for k, b := range obj {
 			if k != "oldest_created_at" && k != "oldest_reference_id" && bytes.Equal(bytes.TrimSpace(b), []byte("null")) {
+				return nil, fail("alert_unavailable")
+			}
+		}
+		if json.Unmarshal(raw, &x) != nil {
+			return nil, fail("alert_unavailable")
+		}
+		v = x
+	case UpstreamSuccessLow, UpstreamLatencyHigh, UpstreamUsageGapHigh:
+		var x QualitySample
+		obj, e := strictObject(raw, "kind", "as_of", "window_seconds", "attempt_count", "decided_count", "evidence_count", "gap_count", "p95_bp", "value_bp")
+		if e != nil {
+			return nil, e
+		}
+		for key, body := range obj {
+			if key != "p95_bp" && bytes.Equal(bytes.TrimSpace(body), []byte("null")) {
 				return nil, fail("alert_unavailable")
 			}
 		}

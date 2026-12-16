@@ -76,6 +76,28 @@ func observeSource(ctx context.Context, tx pgx.Tx, r dbRule) (Sample, time.Time,
 		if exists {
 			sample = AgingSample{r.kind, Time{at}, aging.MinimumAgeSeconds, count, lower, timePointer(oldest), reference}
 		}
+	case UpstreamSuccessLow, UpstreamLatencyHigh, UpstreamUsageGapHigh:
+		p, e := DecodeParameters(r.kind, r.params)
+		if e != nil {
+			return nil, at, e
+		}
+		params, ok := p.(QualityParameters)
+		if !ok {
+			return nil, at, &evaluationFailure{"evaluation_failed"}
+		}
+		window, _ := strconv.ParseInt(params.WindowSeconds, 10, 64)
+		var attempts, completed, decided, latencySamples, gaps, consumable string
+		var p95 *float64
+		if e = tx.QueryRow(ctx, qualitySourceSQL, r.scopeID, params.UpstreamModel, window).
+			Scan(&exists, &at, &attempts, &completed, &decided, &latencySamples, &gaps, &consumable, &p95); e != nil {
+			return nil, at, e
+		}
+		if exists {
+			sample, e = buildQualitySample(r.kind, at, params, attempts, completed, decided, latencySamples, gaps, consumable, p95)
+			if e != nil {
+				return nil, at, e
+			}
+		}
 	default:
 		return nil, at, &evaluationFailure{"evaluation_failed"}
 	}
@@ -86,6 +108,27 @@ func observeSource(ctx context.Context, tx pgx.Tx, r dbRule) (Sample, time.Time,
 		return nil, at, &evaluationFailure{"evaluation_failed"}
 	}
 	return sample, at, nil
+}
+
+func buildQualitySample(kind Kind, at time.Time, params QualityParameters, attempts, completed, decided, latencySamples, gaps, consumable string, p95 *float64) (QualitySample, error) {
+	value := "0"
+	var p95BP *string
+	var evidence string
+	switch kind {
+	case UpstreamSuccessLow:
+		evidence, value = decided, qualityRatioBP(completed, decided)
+	case UpstreamLatencyHigh:
+		evidence = latencySamples
+		if p95 != nil {
+			scaled := strconv.FormatInt(int64(math.Floor(*p95*100)), 10)
+			value, p95BP = scaled, &scaled
+		}
+	case UpstreamUsageGapHigh:
+		evidence, value = consumable, qualityRatioBP(gaps, consumable)
+	default:
+		return QualitySample{}, fail("alert_unavailable")
+	}
+	return QualitySample{kind, Time{at}, params.WindowSeconds, attempts, decided, evidence, gaps, p95BP, value}, nil
 }
 func decide(r dbRule, s Sample, open bool) (string, error) {
 	p, e := DecodeParameters(r.kind, r.params)
@@ -128,6 +171,8 @@ func decide(r dbRule, s Sample, open bool) (string, error) {
 			return "breach", nil
 		}
 		return "hold", nil
+	case QualitySample:
+		return qualityDecision(r, v, open)
 	}
 	return "", fail("alert_unavailable")
 }

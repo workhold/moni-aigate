@@ -68,3 +68,49 @@ SELECT EXISTS(SELECT 1 FROM tenants WHERE id=$1) AS source_exists,o.as_of,
  m.observed_count::text,(m.observed_count=1001) AS count_is_lower_bound,
  oldest.approved_at,oldest.reference_id
 FROM observed o CROSS JOIN measured m LEFT JOIN oldest ON true;`
+
+const qualitySourceSQL = `-- 上游质量告警源；口径与 server.upstreamQualitySQL 保持一致。
+WITH observed AS MATERIALIZED (SELECT clock_timestamp()::timestamptz(6) AS as_of),
+samples AS MATERIALIZED (
+ SELECT a.request_id,
+  CASE WHEN f.transport_end_reason='client_cancelled' OR f.protocol_outcome='cancelled' THEN 'cancelled'
+       WHEN f.transport_end_reason='not_sent' THEN 'not_sent'
+       WHEN a.delivery_state='failed' OR f.protocol_outcome IN ('failed','incomplete') THEN 'failed'
+       WHEN f.protocol_outcome='completed' THEN 'completed' ELSE 'unknown' END AS outcome,
+  CASE WHEN r.streaming AND a.completed_at IS NOT NULL AND f.content_written
+       AND a.first_content_at>=a.created_at THEN extract(epoch FROM (a.first_content_at-a.created_at))*1000 END AS latency_ms,
+  usage.input_tokens IS NULL AND usage.output_tokens IS NULL AS usage_missing,
+  (a.completed_at IS NOT NULL OR a.delivery_state IN ('failed','completed','unknown'))
+   AND coalesce(f.transport_end_reason,'') NOT IN ('not_sent','rejected_no_consumption') AS possibly_consumed
+ FROM upstream_attempts a
+ JOIN request_records r ON r.id=a.request_id AND r.tenant_id=a.tenant_id
+ JOIN channel_versions v ON v.id=a.channel_version_id AND v.channel_id=a.channel_id
+ LEFT JOIN LATERAL (
+  SELECT x.protocol_outcome,x.transport_end_reason,x.content_written,x.supplier_usage_state,x.supplier_quantities_canonical
+  FROM finalization_records x WHERE x.tenant_id=a.tenant_id AND x.request_id=a.request_id AND x.attempt_id=a.id
+  ORDER BY x.created_at DESC,x.id COLLATE "C" DESC LIMIT 1
+ ) f ON true
+ LEFT JOIN LATERAL (
+  SELECT sum((q->>'quantity')::numeric) FILTER (WHERE q->>'dimension'='text_input_token') AS input_tokens,
+         sum((q->>'quantity')::numeric) FILTER (WHERE q->>'dimension'='text_output_token') AS output_tokens
+  FROM jsonb_array_elements(convert_from(f.supplier_quantities_canonical,'UTF8')::jsonb->'quantities') q
+  WHERE q->>'unit'='token'
+ ) usage ON f.supplier_usage_state='confirmed_final'
+ WHERE a.channel_version_id=$1 AND a.upstream_model COLLATE "C"=$2
+  AND a.created_at >= (SELECT as_of FROM observed)-$3::bigint * interval '1 second'
+  AND a.created_at < (SELECT as_of FROM observed)
+), aggregated AS (
+ SELECT count(*) AS attempts,
+  count(*) FILTER (WHERE outcome='completed') AS completed,
+  count(*) FILTER (WHERE outcome IN ('completed','failed')) AS decided,
+  count(latency_ms) AS latency_samples,
+  CASE WHEN count(latency_ms)>=50 THEN percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) END AS p95_ms,
+  count(*) FILTER (WHERE possibly_consumed AND usage_missing) AS gaps,
+  count(*) FILTER (WHERE possibly_consumed) AS consumable
+ FROM samples
+)
+SELECT (v.id IS NOT NULL) AS source_exists,o.as_of,a.attempts::text,a.completed::text,a.decided::text,
+ a.latency_samples::text,a.gaps::text,a.consumable::text,a.p95_ms
+FROM observed o
+LEFT JOIN channel_versions v ON v.id=$1
+CROSS JOIN aggregated a;`
