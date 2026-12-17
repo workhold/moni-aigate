@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-17T17:10:52Z",
-  "review_reason": "撤回与本次功能无关的格式化改动。",
-  "snapshot_sha256": "49ee801d492f1278cfd3d10279446cfb886cbf83a0900028a980cc080fffaab6",
+  "reviewed_at": "2026-12-17T18:12:52Z",
+  "review_reason": "ProvisionFor 对 gateway_no_channel_minutes 与 alert_decision 的授权改为按存在性判断，兼容只迁移到历史前缀的夹具。",
+  "snapshot_sha256": "0f53500e6c9240665e2cb72804d93944a8e769938668ec591f433f4511a734db",
   "architecture_sha256": "823e328bc69bb1119be006cd751470f21e3856aa5cb0bf7d5dc5edc7bdf05801",
-  "history_sha256": "54c44ec82db798bf567b5d15c4e52d77140dd14d74afa62c7764e5fb33b6188d",
+  "history_sha256": "7070010b0d830330d4a2dc03d12c009f5a36c8f62bd38b51ccd9903646330b9c",
   "files": [
     {
       "path": ".dockerignore",
@@ -5605,7 +5605,7 @@
     },
     {
       "path": "internal/operations/operations.go",
-      "sha256": "dfe04cc5f3d4117f59f01da33966c12feb5de64a5244da0b04206757e1d374bb"
+      "sha256": "82aceb41e22538cc6042adeaae19b6994457685a44c4dbe21e3f72fe58fe4af8"
     },
     {
       "path": "internal/operations/operations_integration_test.go",

@@ -211,14 +211,27 @@ func ProvisionFor(ctx context.Context, p *pgxpool.Pool, schema, appRole, project
 		return e
 	}
 	for _, signature := range []string{"alert_parameters(text,jsonb)", "alert_snapshot(jsonb)", "alert_sample(jsonb,text)", "alert_decision(jsonb,jsonb,boolean)"} {
+		var present bool
+		if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=current_schema() AND p.proname=$1)`, signature[:strings.Index(signature, "(")]).Scan(&present); e != nil {
+			return e
+		}
+		if !present {
+			continue
+		}
 		if _, e = tx.Exec(ctx, "GRANT EXECUTE ON FUNCTION "+qs+"."+signature+" TO "+qa); e != nil {
 			return e
 		}
 	}
-	if _, e = tx.Exec(ctx, fmt.Sprintf(`REVOKE ALL ON %s FROM %s;
- GRANT SELECT,INSERT,UPDATE(count,updated_at) ON %s TO %s;`,
-		table("gateway_no_channel_minutes"), qp, table("gateway_no_channel_minutes"), qa)); e != nil {
+	var noChannelTable bool
+	if e = tx.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, table("gateway_no_channel_minutes")).Scan(&noChannelTable); e != nil {
 		return e
+	}
+	if noChannelTable {
+		if _, e = tx.Exec(ctx, fmt.Sprintf(`REVOKE ALL ON %s FROM %s;
+ GRANT SELECT,INSERT,UPDATE(count,updated_at) ON %s TO %s;`,
+			table("gateway_no_channel_minutes"), qp, table("gateway_no_channel_minutes"), qa)); e != nil {
+			return e
+		}
 	}
 	if e = verifyAlertRolesFor(ctx, tx, schema, appRole, projectionRole); e != nil {
 		return e

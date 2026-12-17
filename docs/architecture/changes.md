@@ -10063,3 +10063,15 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `internal/server/operating_reports_integration_test.go`
 
 </details>
+
+## 2026-12-17T18:12:52Z · 0f53500e6c92
+
+ProvisionFor 对 gateway_no_channel_minutes 与 alert_decision 的授权改为按存在性判断，兼容只迁移到历史前缀的夹具。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2798 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/operations/operations.go`
+
+</details>
