@@ -10189,3 +10189,28 @@ Refresh manifest after browser click-centre check update
 - modified `scripts/phase1_browser_qa.py`
 
 </details>
+
+## 2026-12-17T23:49:20Z · 6f1dc0177ea7
+
+Exclude regenerated 029 backup-restore evidence from the reviewed snapshot
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2800 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- deleted `docs/verification/backup-restore-local.json`
+- modified `scripts/check-architecture/main.go`
+
+</details>
+
+## 2026-12-17T23:49:55Z · 9d7ac1ecc59f
+
+Exclude regenerated 029 backup-restore evidence and cover it with a unit test
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2800 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/check-architecture/main_test.go`
+
+</details>

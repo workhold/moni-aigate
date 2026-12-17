@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-17T22:54:15Z",
-  "review_reason": "Refresh manifest after browser click-centre check update",
-  "snapshot_sha256": "396d9a80742af7d6e2101dfc202112378ec62f552e9f60fb6a1bdce902ae9c17",
+  "reviewed_at": "2026-12-17T23:49:55Z",
+  "review_reason": "Exclude regenerated 029 backup-restore evidence and cover it with a unit test",
+  "snapshot_sha256": "9d7ac1ecc59fe97197d650a79ca79bbf52ff7c8b43a8c476bd7effcc8a238440",
   "architecture_sha256": "efaa977a567e8c0463f9906cae063b26967a260552124ede51b2252119233dcc",
-  "history_sha256": "3fc37a1b95002557d4acad4dcd8a5dcbadb15fd8cc019df61110eb7075858f53",
+  "history_sha256": "d4ea1439fe750971614e507265e07056954fb1eea4a94efb189d8cd48e0ef02e",
   "files": [
     {
       "path": ".dockerignore",
@@ -862,10 +862,6 @@
     {
       "path": "docs/verification/assets/voucher-wallet-022.png",
       "sha256": "48be0d83d6d555e8029294075024e9c23a4fbc956a8e92cf44310ebced811a2f"
-    },
-    {
-      "path": "docs/verification/backup-restore-local.json",
-      "sha256": "91866fe1e3b2d73ea6c26c421bbde147725121c9323c42fecbd6889a5b18ca5e"
     },
     {
       "path": "docs/verification/backup-restore.md",
@@ -8689,11 +8685,11 @@
     },
     {
       "path": "scripts/check-architecture/main.go",
-      "sha256": "521842dc7ca3da03a84d4f821203743332ab56e7c3238a681c5e2a535c9c7b4c"
+      "sha256": "7dcb3f3f0046e46bc41115a7e5d0d2bff441c590ee07cb2c0019f257fa1bff38"
     },
     {
       "path": "scripts/check-architecture/main_test.go",
-      "sha256": "cdeaae625b97328ceab83dde86082691ae742ce4e3d15623c8aef844c9979b09"
+      "sha256": "b9c8547d923e76d38cf285e039632c81fcaa6fcca00d5b18df904ada7f995f8b"
     },
     {
       "path": "scripts/check-go-test-evidence.py",
