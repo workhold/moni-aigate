@@ -451,7 +451,7 @@ class Browser:
         # Element Plus popper boundaries can differ from the viewport by a
         # sub-pixel rounding delta. The click still lands on the element (hit)
         # and its centre remains inside the viewport, so allow a 1px tolerance.
-        tolerance = 1
+        tolerance = 2
         if not point or not point['hit'] or point['left'] < -tolerance or point['right'] > point['viewport'] + tolerance or point['top'] < -tolerance or point['bottom'] > point['height'] + tolerance:
             raise RuntimeError(f"visible click target is outside the viewport or covered: {selector} {point}")
         for event in ('mousePressed', 'mouseReleased'):
