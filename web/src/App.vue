@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Grid, Key, Cpu, Connection, Wallet, Setting, OfficeBuilding, Switch, ArrowRight, Menu, Refresh, Lock, Money, Tickets, Document, User, PriceTag, CircleCheck, DataAnalysis, Close } from '@element-plus/icons-vue'
-import { clearSession, hasPlatform, isAdmin, isFinance, loadMe, session } from './session'
+import { clearSession, hasPlatform, isAdmin, isFinance, isObserver, loadMe, session } from './session'
 import { errorText, request } from './api'
 import { label } from './format'
 import { pendingOwnership } from './console-lifecycle'
@@ -27,13 +27,13 @@ const links = computed(() => [
   { path: '/members', title: '成员与权限', icon: User, show: session.me?.tenant?.role === 'owner' || pendingOwnership(session.me?.user.id, session.me?.tenant?.id) },
 ].filter(item => item.show))
 const platformLinks = computed(() => [
-  { path: '/platform/tenants', title: '客户与成员', icon: OfficeBuilding, show: isAdmin.value },
-  { path: '/platform/users', title: '平台账号', icon: User, show: isAdmin.value },
-  { path: '/platform/channels', title: '上游渠道', icon: Switch, show: isAdmin.value },
-  { path: '/platform/catalog', title: '模型与路由', icon: Cpu, show: isAdmin.value },
-  { path: '/platform/prices', title: '售价版本', icon: PriceTag, show: isAdmin.value },
+  { path: '/platform/tenants', title: '客户与成员', icon: OfficeBuilding, show: isAdmin.value || isObserver.value },
+  { path: '/platform/users', title: '平台账号', icon: User, show: isAdmin.value || isObserver.value },
+  { path: '/platform/channels', title: '上游渠道', icon: Switch, show: isAdmin.value || isObserver.value },
+  { path: '/platform/catalog', title: '模型与路由', icon: Cpu, show: isAdmin.value || isObserver.value },
+  { path: '/platform/prices', title: '售价版本', icon: PriceTag, show: isAdmin.value || isObserver.value },
   { path: '/platform/price-groups', title: '价格组与租户定价', icon: PriceTag, show: ['admin', 'finance_operator', 'finance_approver'].includes(session.me?.user.platform_role || '') },
-  { path: '/platform/cost-versions', title: '渠道成本版本', icon: PriceTag, show: isAdmin.value },
+  { path: '/platform/cost-versions', title: '渠道成本版本', icon: PriceTag, show: isAdmin.value || isObserver.value },
   { path: '/platform/procurement', title: '采购账户与对账', icon: Wallet, show: hasPlatform.value },
   { path: '/platform/periodic-budget', title: '周期预算', icon: CircleCheck, show: ['admin', 'finance_operator', 'finance_approver'].includes(session.me?.user.platform_role || '') },
   { path: '/platform/vouchers', title: '运营赠额券', icon: Tickets, show: hasPlatform.value },

@@ -10075,3 +10075,46 @@ ProvisionFor 对 gateway_no_channel_minutes 与 alert_decision 的授权改为�
 - modified `internal/operations/operations.go`
 
 </details>
+
+## 2026-12-17T20:15:41Z · 810e09a1678c
+
+041-P2 平台只读值班角色：新增 platform_observer，追加 current_029 角色约束，只读入口改用 observer 判定，平台写操作仍要求 admin。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 20 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `internal/alerts/queries.go`
+- modified `internal/server/alert_handlers.go`
+- modified `internal/server/channel_request_history.go`
+- modified `internal/server/gateway_onboarding_history.go`
+- modified `internal/server/operating_reports_integration_test.go`
+- added `internal/server/platform_observer_integration_test.go`
+- modified `internal/server/procurement_handlers.go`
+- modified `internal/server/queries.go`
+- modified `internal/server/reports.go`
+- modified `internal/server/request_impact.go`
+- modified `internal/server/server.go`
+- modified `internal/server/upstream_quality.go`
+- added `migrations/current_029_platform_observer_role.sql`
+- added `specs/041-profit-hybrid-platform/p2-platform-observer-role.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/App.vue`
+- modified `web/src/platform-account-role.ts`
+- modified `web/src/router.ts`
+- modified `web/src/session.ts`
+
+</details>
+
+## 2026-12-17T20:16:34Z · a801fb4c748c
+
+撤回与本次功能无关的格式化改动。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/server/operating_reports_integration_test.go`
+
+</details>

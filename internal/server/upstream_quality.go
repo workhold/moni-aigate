@@ -81,7 +81,7 @@ type qualityReading struct {
 const qualityRankLimit = 1000
 
 func (s *Server) gatewayUpstreamQuality(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	filter, ok := parseQualityFilter(c.Request.URL.RawQuery)

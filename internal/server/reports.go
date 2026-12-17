@@ -91,7 +91,7 @@ func (s *Server) correctCost(c *gin.Context) {
 	s.ok(c, gin.H{"ok": true})
 }
 func (s *Server) costVersions(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	s.page(c, `SELECT v.id,v.channel_id,ch.name AS channel_name,ch.management_revision::text AS channel_revision,v.upstream_model,v.schema_id,encode(v.schema_digest,'hex') AS schema_digest,v.variant_key,v.currency,v.basis,CASE WHEN v.rates_canonical IS NULL THEN NULL ELSE convert_from(v.rates_canonical,'UTF8')::jsonb END AS rates,v.effective_at,v.created_at FROM cost_versions v JOIN channels ch ON ch.id=v.channel_id`)

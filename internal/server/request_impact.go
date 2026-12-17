@@ -184,7 +184,7 @@ func (monitor *requestImpact) snapshot(observed time.Time, window string) impact
 }
 
 func (s *Server) gatewayRequestImpact(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	raw := c.Request.URL.RawQuery

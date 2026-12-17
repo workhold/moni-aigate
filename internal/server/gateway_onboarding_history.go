@@ -10,7 +10,7 @@ import (
 )
 
 func (s *Server) gatewayOnboardingVersions(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	channel, _, after, ok := s.gatewayOnboardingHistoryQuery(c, false)
@@ -25,7 +25,7 @@ func (s *Server) gatewayOnboardingVersions(c *gin.Context) {
 }
 
 func (s *Server) gatewayOnboardingProbes(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	channel, version, after, ok := s.gatewayOnboardingHistoryQuery(c, true)

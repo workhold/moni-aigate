@@ -89,7 +89,7 @@ func alertPage[T any](s *Server, c *gin.Context, page alerts.Page[T], err error)
 func (s *Server) alertReader(c *gin.Context) bool {
 	c.Header("Cache-Control", "no-store")
 	switch sessionOf(c).User.PlatformRole {
-	case "admin", "finance_operator", "finance_approver":
+	case "admin", "finance_operator", "finance_approver", "platform_observer":
 	default:
 		s.alertFailure(c, 403, "forbidden")
 		return false

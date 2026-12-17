@@ -109,7 +109,7 @@ func (s *Server) tenants(c *gin.Context) {
 	s.page(c, `SELECT t.id,t.name,t.status,t.allowed_regions,t.created_at,ARRAY(SELECT model_id FROM tenant_model_grants WHERE tenant_id=t.id) AS model_ids,(SELECT u.email FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.tenant_id=t.id AND m.role='owner' ORDER BY u.id LIMIT 1) AS owner_email FROM tenants t`)
 }
 func (s *Server) users(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	s.page(c, `SELECT id,email,platform_role,status,mfa_enabled,created_at FROM users`)
@@ -126,7 +126,7 @@ func (s *Server) members(c *gin.Context) {
 	s.ok(c, v)
 }
 func (s *Server) channels(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	s.page(c, `SELECT c.id,c.name,c.enabled,c.quarantined,c.current_version,c.management_revision::text AS management_revision,c.created_at,v.base_url,v.provider,v.channel_kind,v.integration_mode,v.region AS data_region,v.region,v.allowed_cidrs,CASE WHEN c.quarantined THEN 'quarantined' WHEN c.enabled THEN 'active' ELSE 'disabled' END AS status FROM channels c JOIN channel_versions v ON v.id=c.current_version`)
@@ -161,7 +161,7 @@ func (s *Server) models(c *gin.Context) {
 	s.ok(c, v)
 }
 func (s *Server) platformModels(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	v, e := s.query(c.Request.Context(), modelSelectFor(true)+` ORDER BY m.public_name LIMIT 1000`)

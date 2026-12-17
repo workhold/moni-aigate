@@ -2,7 +2,7 @@ import { ApiError } from './api.ts'
 import { commerceObject, commerceUUID } from './commerce.ts'
 import { unknownCommerceWrite } from './commerce-state.ts'
 
-export const platformAccountRoles = ['admin', 'finance_operator', 'finance_approver', 'none'] as const
+export const platformAccountRoles = ['admin', 'finance_operator', 'finance_approver', 'platform_observer', 'none'] as const
 export type PlatformAccountRole = typeof platformAccountRoles[number]
 export interface PlatformRoleAccount {
   id: string
@@ -12,7 +12,7 @@ export interface PlatformRoleAccount {
 }
 
 export function platformAccountRole(value: unknown): PlatformAccountRole {
-  if (value === 'admin' || value === 'finance_operator' || value === 'finance_approver' || value === 'none') return value
+  if (value === 'admin' || value === 'finance_operator' || value === 'finance_approver' || value === 'platform_observer' || value === 'none') return value
   throw new Error('平台角色无效。')
 }
 

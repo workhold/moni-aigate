@@ -644,6 +644,15 @@ func (s *Server) admin(c *gin.Context) bool {
 	}
 	return true
 }
+
+func (s *Server) observer(c *gin.Context) bool {
+	switch sessionOf(c).User.PlatformRole {
+	case "admin", "platform_observer":
+		return true
+	}
+	s.fail(c, 403, "forbidden", "需要平台只读或管理员权限")
+	return false
+}
 func (s *Server) financial(c *gin.Context, approve bool) bool {
 	role := sessionOf(c).User.PlatformRole
 	if (approve && role != "finance_approver") || (!approve && role != "finance_operator") {

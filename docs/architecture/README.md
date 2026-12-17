@@ -802,6 +802,8 @@ sequenceDiagram
 
 [无可用渠道告警](../../specs/041-profit-hybrid-platform/p2-no-channel-alert.md)补齐路由前 503 的盲区。入口中间件在结果为 `no_channel` 时调用[写入器](../../internal/server/no_channel_writer.go)，按实例与自然分钟在内存聚合，每 5 秒 upsert 到 [`gateway_no_channel_minutes`](../../migrations/current_028_no_channel_alerts.sql)，退出时尽量刷出。写入失败只记安全错误码，不影响响应，也不产生上游尝试。规则 `no_channel_burst` 使用保留的 `platform` 作用域，[来源 SQL](../../internal/alerts/source_sql.go)只读当前实例在完整分钟内的计数；实例刚启动、窗口未填满时返回 `hold`，避免把缺失历史误判成正常或已恢复。
 
+[平台只读值班角色](../../specs/041-profit-hybrid-platform/p2-platform-observer-role.md)把 `platform_observer` 加入平台角色。它可以读网关监控、上游质量、告警、渠道与试调历史、调用记录、查单、报表、采购账户和平台账号，但不能执行任何平台写操作，也看不到钱包、订单、退款和券。服务端用 [observer 判定](../../internal/server/server.go)替代这些只读入口的 admin 判定，`platform()` 中间件对非 GET 请求继续要求 admin；告警与采购的读取白名单同步扩展。角色写入由 [`current_029`](../../migrations/current_029_platform_observer_role.sql) 的 CHECK 约束约束，账号管理界面可把现有账号设为该角色。
+
 ### 034.5 余额构成、客户回执与付款基准报表
 
 本片不追加迁移，不改变钱包、结算、现金退款或路由写路径。[WalletComposition](../../internal/billing/wallet_composition.go) 在同一 SQL 快照中汇总 lot 的 `paid/grant/other` 可用额、推理 HELD 与退款 REFUND_HELD，并与三类租户账户余额核对；`GET /api/wallet` 返回 `paid_available/grant_available/other_available/refund_held`，可用总额和三来源构成来自同一次一致性读取，前端仅在退款冻结大于零时显示该项。客户入账回执增加原 receipt 的 `basis_kind/fiat_currency/fiat_amount`，非付费币种和金额为 JSON null，不含供应商成本或采购字段。[钱包页](../../web/src/views/WalletView.vue)、[回执解析](../../web/src/commerce.ts)、[回执面板](../../web/src/components/FundingPanel.vue)。
