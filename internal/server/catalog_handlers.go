@@ -76,7 +76,7 @@ func (s *Server) saveChannel(c *gin.Context, id string) {
 func (s *Server) createChannel(c *gin.Context) { s.saveChannel(c, "") }
 func (s *Server) updateChannel(c *gin.Context) { s.saveChannel(c, c.Param("id")) }
 func (s *Server) routeRevisions(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	var after *catalog.RouteRevisionCursor

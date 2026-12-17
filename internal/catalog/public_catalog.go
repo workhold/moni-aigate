@@ -369,12 +369,23 @@ func (s *Store) PublicModel(ctx context.Context, id string) (PublicModel, time.T
 }
 
 func publicActor(ctx context.Context, tx pgx.Tx, actor string) error {
+	return publicActorRole(ctx, tx, actor, false)
+}
+
+// publicWriterActor keeps publication changes admin-only even though the
+// read-only platform_observer may inspect the current publication state.
+func publicWriterActor(ctx context.Context, tx pgx.Tx, actor string) error {
+	return publicActorRole(ctx, tx, actor, true)
+}
+
+func publicActorRole(ctx context.Context, tx pgx.Tx, actor string, write bool) error {
 	var role, status string
 	if !canonicalPublicUUID(actor) {
 		return ErrPublicCatalogForbidden
 	}
 	err := tx.QueryRow(ctx, `SELECT platform_role,status FROM users WHERE id=$1 FOR SHARE`, actor).Scan(&role, &status)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (role != "admin" || status != "active")) {
+	allowed := role == "admin" || (!write && role == "platform_observer")
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (!allowed || status != "active")) {
 		return ErrPublicCatalogForbidden
 	}
 	return err
@@ -414,7 +425,7 @@ func (s *Store) SetModelPublication(ctx context.Context, actor, id string, expec
 		return PublicationView{}, err
 	}
 	defer tx.Rollback(ctx)
-	if err = publicActor(ctx, tx, actor); err != nil {
+	if err = publicWriterActor(ctx, tx, actor); err != nil {
 		return PublicationView{}, err
 	}
 	var revision int64

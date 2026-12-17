@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/moni-ai/moni-aigate/internal/catalog"
 	"github.com/google/uuid"
 )
 
@@ -36,24 +37,73 @@ func TestPlatformObserverRoleMatrix(t *testing.T) {
 	if err := fixture.pool.QueryRow(t.Context(), `SELECT id FROM channels LIMIT 1`).Scan(&channel); err != nil {
 		t.Fatal(err)
 	}
+	var adminID string
+	if err := fixture.pool.QueryRow(t.Context(), `SELECT id FROM users WHERE platform_role='admin' LIMIT 1`).Scan(&adminID); err != nil {
+		t.Fatal(err)
+	}
+	newAPIChannel, newAPIVersion, err := fixture.server.Catalog.SaveChannelWithVersion(t.Context(), adminID, "", catalog.ChannelInput{
+		Name: "observer-new-api", BaseURL: "https://new-api.invalid/v1", AllowedCIDRs: []string{"127.0.0.0/8"}, ChannelKind: "new_api", Secret: "observer-fixture",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, path := range []string{
 		"/api/platform/gateway-monitor/requests?window=15m",
 		"/api/platform/gateway-monitor/upstream?window=15m",
+		"/api/platform/tenants",
+		"/api/platform/users",
 		"/api/platform/channels",
-		"/api/platform/channels/" + channel + "/request-versions",
-		"/api/platform/alerts/capabilities",
+		"/api/platform/models",
+		"/api/platform/cost-versions",
+		"/api/platform/procurement-accounts",
+		"/api/platform/reports/summary",
+		"/api/platform/reports/operations?from=2026-01-01T00:00:00Z&to=2026-01-02T00:00:00Z",
+		"/api/platform/costs",
+		"/api/platform/probes",
+		"/api/platform/audit",
+		"/api/platform/alerts",
 		"/api/platform/alert-rules",
+		"/api/platform/channels/" + channel + "/request-versions",
+		"/api/platform/channels/" + channel + "/version-impact",
+		"/api/platform/channels/" + newAPIChannel + "/new-api",
+		"/api/platform/channels/" + channel + "/model-discoveries",
+		"/api/platform/channels/" + newAPIChannel + "/onboarding-probe-versions",
+		"/api/platform/channels/" + newAPIChannel + "/onboarding-probes?version_id=" + newAPIVersion,
+		"/api/platform/alerts/capabilities",
 		"/api/platform/requests/" + requestID + "?tenant_id=" + fixture.tenant + "&source=text",
 	} {
-		requireAuthStatus(t, call(observerRaw, observerCSRF, http.MethodGet, path, nil), http.StatusOK)
+		response := call(observerRaw, observerCSRF, http.MethodGet, path, nil)
+		if response.Code != http.StatusOK {
+			t.Fatalf("observer read %s: HTTP=%d %s", path, response.Code, response.Body.String())
+		}
+	}
+	for _, path := range []string{
+		"/api/platform/credits",
+		"/api/platform/refunds",
+		"/api/platform/cash-refunds",
+		"/api/platform/reconciliations",
+		"/api/platform/wallet-requests",
+		"/api/platform/wallet-sources?tenant_id=" + fixture.tenant,
+		"/api/platform/periodic-budget-operations/00000000-0000-0000-0000-000000000001",
+		"/api/platform/commerce-capabilities",
+		"/api/platform/voucher-batches",
+		"/api/platform/payment-policy",
+		"/api/platform/payment-capabilities",
+		"/api/platform/payment-skus",
+		"/api/platform/payment-orders",
+		"/api/platform/price-groups",
+		"/api/platform/release-evidence",
+		"/api/platform/channels/" + channel + "/credential-pool",
+	} {
+		requireAuthStatus(t, call(observerRaw, observerCSRF, http.MethodGet, path, nil), http.StatusForbidden)
 	}
 	for _, path := range []string{
 		"/api/platform/channels", "/api/platform/alert-rules", "/api/platform/users",
-		"/api/platform/procurement-accounts", "/api/platform/credits",
+		"/api/platform/procurement-accounts", "/api/platform/credits", "/api/platform/tenants",
+		"/api/platform/channels/" + channel + "/new-api/refresh",
 	} {
 		requireAuthStatus(t, call(observerRaw, observerCSRF, http.MethodPost, path, map[string]any{}), http.StatusForbidden)
 	}
-	requireAuthStatus(t, call(observerRaw, observerCSRF, http.MethodGet, "/api/platform/procurement-accounts", nil), http.StatusOK)
 	requireAuthStatus(t, call(observerRaw, observerCSRF, http.MethodPost, "/api/platform/credits", map[string]any{
 		"operation_id": uuid.NewString(), "tenant_id": fixture.tenant, "amount": "1", "currency": "COIN", "basis_kind": "paid",
 	}), http.StatusForbidden)

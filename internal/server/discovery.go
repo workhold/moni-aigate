@@ -104,14 +104,14 @@ func (s *Server) discoverModels(c *gin.Context) {
 }
 
 func (s *Server) modelDiscoveries(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	s.page(c, catalog.DiscoveryListSQL(), c.Param("id"))
 }
 
 func (s *Server) modelDiscovery(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	v, err := s.Catalog.ModelDiscovery(c.Request.Context(), c.Param("id"), c.Param("discoveryID"))

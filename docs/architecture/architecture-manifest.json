@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-17T20:16:34Z",
-  "review_reason": "撤回与本次功能无关的格式化改动。",
-  "snapshot_sha256": "a801fb4c748ca1f07a97e99722f18fe85bd106df6d8fb36c925bab04cda2d7f7",
+  "reviewed_at": "2026-12-17T20:36:12Z",
+  "review_reason": "Add read-only platform observer role with explicit GET allowlist and hide all write controls",
+  "snapshot_sha256": "8f1065010db916bffa8a175e46ca059eff32eb376b6d1c5e5d404365b3ba43a8",
   "architecture_sha256": "efaa977a567e8c0463f9906cae063b26967a260552124ede51b2252119233dcc",
-  "history_sha256": "c160025690787e9b23b2ff3d6d5423c73a69043b6da4012acc9b60c8c143b9ef",
+  "history_sha256": "231cd6f99bdc6ed678d5b1aa8fe601bd2218123321b301e0135cec66a3050301",
   "files": [
     {
       "path": ".dockerignore",
@@ -3785,7 +3785,7 @@
     },
     {
       "path": "internal/catalog/public_catalog.go",
-      "sha256": "b2f6064dca3265b44b2dd8d828c0936041a03ae9891acafb1c9383cbd469b0e5"
+      "sha256": "9a2c3b8d5eb942026e1e86f6c33ebd05e34a28faee947940fbf362cf7ce832d1"
     },
     {
       "path": "internal/catalog/public_catalog_integration_test.go",
@@ -7485,7 +7485,7 @@
     },
     {
       "path": "internal/server/catalog_handlers.go",
-      "sha256": "474b0bcbff11b0ba46e09cd704efc22c0b5d64e707179c5294d7c1c59f2fe570"
+      "sha256": "63f22636395204e57bf4eb83a47cc35c9b7f57759c889fee484a325a35766ef2"
     },
     {
       "path": "internal/server/channel_defaults_integration_test.go",
@@ -7513,7 +7513,7 @@
     },
     {
       "path": "internal/server/channel_version_impact.go",
-      "sha256": "ead5d981083df96e896f4f64dbd2c966d353ad447c6f9110973ac310ba8e7cb7"
+      "sha256": "6141cbe49e5fd8c30d2d8120bf2e6effa93d27f4b2a3b577d004714dbf0bcced"
     },
     {
       "path": "internal/server/channel_version_impact_integration_test.go",
@@ -7573,7 +7573,7 @@
     },
     {
       "path": "internal/server/discovery.go",
-      "sha256": "508f3cb0a1c1280c3a429009f79cc2ddd21b6707cd80d6583378cd194c1d7b9f"
+      "sha256": "52c8528236a73e7289829bb78755dcb7ca7f09fe58d2af6299cab039e13d838a"
     },
     {
       "path": "internal/server/discovery_integration_test.go",
@@ -7613,7 +7613,7 @@
     },
     {
       "path": "internal/server/gateway_onboarding.go",
-      "sha256": "3a69a831b98d495755dbfe5d837c1204b37639596d527eec5348b724b7e4cd1a"
+      "sha256": "39fed9053b25d45c38ecdc61fd990cd24fa9157d7ae23e41caac8daacbbc26ef"
     },
     {
       "path": "internal/server/gateway_onboarding_history.go",
@@ -7705,7 +7705,7 @@
     },
     {
       "path": "internal/server/model_alias_handlers.go",
-      "sha256": "894d5d0717edf196fbd5e864d3a1d4c6a0ada4dcc31de9da05c7436315ae1444"
+      "sha256": "dcba735476cedd50b995fbebc2bdee1da8f2f75a36f1b7cf48ef20274e146463"
     },
     {
       "path": "internal/server/model_alias_handlers_test.go",
@@ -7721,7 +7721,7 @@
     },
     {
       "path": "internal/server/new_api_admin.go",
-      "sha256": "b64b77a106a217dbcabcfa2070fd35ee9d6f830fc42165cf3fcec942c9bc0059"
+      "sha256": "2b58386f8b3987114cdffe5c7ad36fdd8f5ae4b8d1d798efd6e8cd0708d0e971"
     },
     {
       "path": "internal/server/new_api_admin_integration_test.go",
@@ -7821,7 +7821,7 @@
     },
     {
       "path": "internal/server/platform_observer_integration_test.go",
-      "sha256": "d3cd23654a6d633d12749fd7f87052a5a2e164e4e7cacb45531cc4922a5c2445"
+      "sha256": "584ca0abad7a496e38b19d969f184d103bacd3bbf1dd57ea2022e1295b5c4b84"
     },
     {
       "path": "internal/server/platform_roles_integration_test.go",
@@ -7897,7 +7897,7 @@
     },
     {
       "path": "internal/server/public_catalog.go",
-      "sha256": "ee1323cd21d97eaf806aaf6ccaacda818ea6529663c341b2ab2f03cec1ac3b9c"
+      "sha256": "94baaa2442e9f26aa8f5d7b2e0adcb896a281aed5b55a6ec1b6fbb9d3a5f8b87"
     },
     {
       "path": "internal/server/public_catalog_admission.go",
@@ -8045,7 +8045,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "b7b03857526eaee619112b27bb1c5b48f258f4e111cdf084422b2794020ddff1"
+      "sha256": "3d549ef214c02cf5a3efd3937c5e6837e5731b9d1b3c118da0d83ee8c2c914df"
     },
     {
       "path": "internal/server/static.go",
@@ -8949,7 +8949,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "742b86894562dc10dee0965a22aeaf6c514b00d61da3a76d753d64441a4b07b0"
+      "sha256": "5e9bcac76fb287d1ba4bac54e2f04b7226bcb4081197c0e85904fb55a10e0f66"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -10245,7 +10245,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-platform-observer-role.md",
-      "sha256": "ce3f0d073526db5cdb1318bc80ee585df0c0ef4537c3f1ea8fac6a0539c503ff"
+      "sha256": "a16753a7241412df6467ce996327c621cff4440a158c5fcd482b2efd668cb30c"
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-request-impact.md",
@@ -10349,7 +10349,7 @@
     },
     {
       "path": "web/src/App.vue",
-      "sha256": "fe170684c671a0d1e9540d6a60eb5fa1fc3ee4f53809293956a1affc330d5507"
+      "sha256": "2893daf354d85f4710848827e7802b3e96feaab475b87e476e8cc3b85872823c"
     },
     {
       "path": "web/src/alerts-json.ts",
@@ -10365,7 +10365,7 @@
     },
     {
       "path": "web/src/alerts.ts",
-      "sha256": "4beae3c6afb2f6e04b8b8727b6b31549e6ff25bf60478c4580f82de6ff2138f4"
+      "sha256": "6899c6cd30eb65f0f43b92becedcadd68532946486a7950049a7f03ec44c0bfe"
     },
     {
       "path": "web/src/api.ts",
@@ -10429,7 +10429,7 @@
     },
     {
       "path": "web/src/components/ChannelRequestHistory.vue",
-      "sha256": "75187dc3226affff801135b93b4b72de186e9fd9ae39f8e0c16f03990cca7f17"
+      "sha256": "4343c371db3daac13ae25aed6cc568a54fe1835355325e7f7475fbd0709a6deb"
     },
     {
       "path": "web/src/components/ChannelVersionImpact.vue",
@@ -10469,7 +10469,7 @@
     },
     {
       "path": "web/src/components/GatewayProbeHistory.vue",
-      "sha256": "cba50c1a7f4ecec81e90e4f2376b164d43544d091bc20eb9a1d350f58c56e7b2"
+      "sha256": "b5474f97d14fe14e8e454c88d8e86aa593978bdc479b6a2cd8d456f99b744e44"
     },
     {
       "path": "web/src/components/GroupMultiplierCompiler.vue",
@@ -10573,7 +10573,7 @@
     },
     {
       "path": "web/src/components/UpstreamQuality.vue",
-      "sha256": "e1e194d5a8c053383ec9c6abbc955d8b6c138f0d223685f7a535f9cf6ee57cb1"
+      "sha256": "5dc9e186ab17eeb0802ce0998f4a218b29b4c3e96a02057c0c51c32acfc6c8fe"
     },
     {
       "path": "web/src/components/VoucherPolicy.vue",
@@ -10617,7 +10617,7 @@
     },
     {
       "path": "web/src/format.ts",
-      "sha256": "a836553cad06ea60488c931cdc65eb75a730c9474a92f183c7404eb4a62f891a"
+      "sha256": "0a145ecaf1f50d7fd59bacaa81113a34163dbd2171016edc082362521db94869"
     },
     {
       "path": "web/src/gateway-onboarding.ts",
@@ -10829,7 +10829,7 @@
     },
     {
       "path": "web/src/views/GatewayMonitorView.vue",
-      "sha256": "28fecba6615b7bc7e1a59624a5468064536e296aa4cf703f312f0475718394d7"
+      "sha256": "140753b03d3c5da053300c1d0195d1f5dde9d8ce40b722a65245bf01d3e19a1b"
     },
     {
       "path": "web/src/views/IdentityCompleteView.vue",
@@ -10865,7 +10865,7 @@
     },
     {
       "path": "web/src/views/PlatformView.vue",
-      "sha256": "8bf1842c887905cd9e38984dc508fa349cb17bb7158c81be00625b289e341b03"
+      "sha256": "d88adb797534fbb82cd2d412a3dfd5d37b6b8eeefbf5692e39015a38c6b507a7"
     },
     {
       "path": "web/src/views/PlaygroundView.vue",

@@ -7,7 +7,7 @@ import UpstreamQuality from '../components/UpstreamQuality.vue'
 import { createGatewayImpactReader, gatewayImpactWindows, serviceCompletion } from '../gateway-request-impact'
 import type { GatewayImpactWindow } from '../gateway-request-impact'
 import { integer, time } from '../format'
-import { session } from '../session'
+import { isAdmin, isObserver, session } from '../session'
 
 const windows = { '15m': '15 分钟', '1h': '1 小时', '24h': '24 小时', '7d': '7 天' }
 const outcomes = [
@@ -28,7 +28,7 @@ const selected = ref<number | null>(null)
 const point = computed(() => selected.value === null ? null : data.value?.series[selected.value])
 const peak = computed(() => Math.max(1, ...data.value?.series.map(row => row.total) ?? []))
 const completion = computed(() => data.value && serviceCompletion(data.value.summary))
-const allowed = computed(() => session.me?.user.platform_role === 'admin' && !session.mfaPending && !session.enrollmentRequired)
+const allowed = computed(() => (isAdmin.value || isObserver.value) && !session.mfaPending && !session.enrollmentRequired)
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const shortTime = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
 

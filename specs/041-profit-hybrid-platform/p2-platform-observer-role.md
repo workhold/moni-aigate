@@ -25,14 +25,17 @@
 ## 实现
 
 - `users.platform_role` 的 CHECK 约束追加 `platform_observer`，用 `current_029` 迁移。
-- 服务端新增 `observer` 判定：`platform_observer` 或 `admin` 可读；`platform()` 中间件对非 GET 请求继续要求 admin + 再认证。
-- 告警域的读取接口把 `platform_observer` 加入允许列表，命令接口保持 admin。
-- 前端 `platformAccountRoles` 追加新值，导航与路由守卫按只读展示，隐藏所有写操作按钮。
-- 平台账号角色管理的下拉框增加该选项，管理员可把现有账号设为只读值班。
+- 服务端新增 `observer` 判定：`platform_observer` 或 `admin` 可读。
+- `platform()` 中间件对 `platform_observer` 采用完整路径白名单，仅放行上表的只读 GET；其余 `/api/platform/*` 一律 403。所有非 GET 请求继续要求 admin + 再认证，观察者永远不满足。
+- 白名单内的只读 handler（渠道历史、试调历史、调用记录、版本对比、New API 快照、模型发现、别名、公开设置、路由修订）统一改用 `observer` 判定。catalog 层 `publicActor` 拆出只读与写入两个判定，`SetModelPublication` 仍只认 admin。
+- 告警域读取接口把 `platform_observer` 加入允许列表，命令接口保持 admin。
+- 前端新增 `isObserver`，`hasPlatform`、路由守卫、六组资源导航按只读展示；`alertRole` 加入观察者。网关监控、上游质量、试调历史、调用记录、版本对比五个组件的 `allowed` 从硬编码 admin 改为 admin 或 observer。
+- 平台账号角色管理的下拉框增加「平台只读值班」，`format.ts` 补角色标签。渠道、模型、客户、账号列表的所有写按钮仅对 admin 渲染，observer 看不到更新、探测、启停、授权、路由编辑和角色修改。
+- 财务域 GET（核款、退款、现金退款、收费核对、钱包申请、资金来源、周期预算、券、支付、价格组、发布证据、凭据池）不在白名单内，observer 直接 403。
 
 ## 验收
 
 1. 专用 PostgreSQL 验证角色写入、CHECK 约束、越权拒绝矩阵。
 2. HTTP 覆盖只读接口 200、写接口 403、财务接口 403。
-3. 桌面与 390px 验证导航、只读页面无写按钮、角色切换后旧数据清空。
+3. 浏览器实测：管理员通过界面把账号改为平台只读值班，重新登录后能读网关监控、上游质量、报表、告警、渠道和账号页；渠道与账号页无写按钮；直接请求财务接口返回 403。
 4. 同一提交完整 029 与 GitHub 检查通过后合并。

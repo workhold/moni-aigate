@@ -4,12 +4,12 @@ import { Refresh } from '@element-plus/icons-vue'
 import { label, shortId, time } from '../format'
 import { createProbeHistoryReader } from '../gateway-probe-history'
 import type { HistoryNavigation, ProbeHistoryChannel, ProbeHistoryVersion } from '../gateway-probe-history'
-import { session } from '../session'
+import { isAdmin, isObserver, session } from '../session'
 
 const props = defineProps<{ modelValue: boolean; channel: ProbeHistoryChannel | null }>()
 const emit = defineEmits<{ 'update:modelValue': [open: boolean] }>()
 const reader = createProbeHistoryReader(), state = shallowRef(reader.snapshot())
-const allowed = computed(() => session.me?.user.platform_role === 'admin' && !session.mfaPending && !session.enrollmentRequired)
+const allowed = computed(() => (isAdmin.value || isObserver.value) && !session.mfaPending && !session.enrollmentRequired)
 const identity = computed(() => JSON.stringify([session.me?.user.id, session.me?.tenant?.id, session.me?.user.platform_role,
   session.me?.csrf_token, session.mfaPending, session.enrollmentRequired]))
 const visible = computed({
