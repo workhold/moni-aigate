@@ -224,6 +224,8 @@ func run() error {
 	defer cancelCalls()
 	log := telemetry.New(os.Stdout)
 	app := server.New(c, pool, web.FS, log)
+	app.StartNoChannelWriter()
+	defer app.CloseNoChannelWriter()
 	if e = app.InitializeAlerts(); e != nil {
 		return fmt.Errorf("operations alert service initialization failed")
 	}

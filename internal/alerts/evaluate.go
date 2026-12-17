@@ -24,7 +24,12 @@ type evaluationPreimage struct {
 	revision, write int64
 }
 
-func observeSource(ctx context.Context, tx pgx.Tx, r dbRule) (Sample, time.Time, error) {
+type instanceIdentity struct {
+	id      string
+	started time.Time
+}
+
+func observeSource(ctx context.Context, tx pgx.Tx, r dbRule, instance instanceIdentity) (Sample, time.Time, error) {
 	var exists bool
 	var at time.Time
 	var sample Sample
@@ -98,6 +103,27 @@ func observeSource(ctx context.Context, tx pgx.Tx, r dbRule) (Sample, time.Time,
 				return nil, at, e
 			}
 		}
+	case NoChannelBurst:
+		p, e := DecodeParameters(r.kind, r.params)
+		if e != nil {
+			return nil, at, e
+		}
+		params, ok := p.(NoChannelParameters)
+		if !ok {
+			return nil, at, &evaluationFailure{"evaluation_failed"}
+		}
+		window, _ := strconv.ParseInt(params.WindowSeconds, 10, 64)
+		var count, coverage string
+		var started time.Time
+		if e = tx.QueryRow(ctx, noChannelSourceSQL, instance.id, instance.started, window).
+			Scan(&exists, &at, &count, &started, &coverage); e != nil {
+			return nil, at, e
+		}
+		coverageValue, _ := strconv.ParseInt(coverage, 10, 64)
+		if coverageValue > window {
+			coverageValue = window
+		}
+		sample = NoChannelSample{r.kind, Time{at}, params.WindowSeconds, count, Time{started}, strconv.FormatInt(coverageValue, 10), coverageValue < window}
 	default:
 		return nil, at, &evaluationFailure{"evaluation_failed"}
 	}
@@ -173,6 +199,8 @@ func decide(r dbRule, s Sample, open bool) (string, error) {
 		return "hold", nil
 	case QualitySample:
 		return qualityDecision(r, v, open)
+	case NoChannelSample:
+		return noChannelDecision(r, v, open)
 	}
 	return "", fail("alert_unavailable")
 }
@@ -268,7 +296,7 @@ func (s *Store) evaluateOnce(ctx context.Context) (EvaluationResult, *evaluation
 	if e = limits(ctx, tx, sourceBudget, 250*time.Millisecond); e != nil {
 		return EvaluationResult{}, pre, e
 	}
-	sample, at, e := observeSource(ctx, tx, r)
+	sample, at, e := observeSource(ctx, tx, r, instanceIdentity{s.instanceID, s.instanceStarted})
 	if e != nil {
 		return EvaluationResult{}, pre, e
 	}

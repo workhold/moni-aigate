@@ -215,6 +215,11 @@ func ProvisionFor(ctx context.Context, p *pgxpool.Pool, schema, appRole, project
 			return e
 		}
 	}
+	if _, e = tx.Exec(ctx, fmt.Sprintf(`REVOKE ALL ON %s FROM %s;
+ GRANT SELECT,INSERT,UPDATE(count,updated_at) ON %s TO %s;`,
+		table("gateway_no_channel_minutes"), qp, table("gateway_no_channel_minutes"), qa)); e != nil {
+		return e
+	}
 	if e = verifyAlertRolesFor(ctx, tx, schema, appRole, projectionRole); e != nil {
 		return e
 	}

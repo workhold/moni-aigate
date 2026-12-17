@@ -83,10 +83,10 @@ func validLabel(v string) bool {
 	return true
 }
 func validKind(k Kind) bool {
-	return k == ChannelQuarantined || k == ProcurementBudgetLow || k == CustomerReconciliationAged || k == ProcurementUnresolvedAged || k == CashRefundPendingAged || IsQualityKind(k)
+	return k == ChannelQuarantined || k == ProcurementBudgetLow || k == CustomerReconciliationAged || k == ProcurementUnresolvedAged || k == CashRefundPendingAged || IsQualityKind(k) || k == NoChannelBurst
 }
 func scopeMatches(k Kind, s ScopeType) bool {
-	return (k == ChannelQuarantined || IsQualityKind(k)) && s == "channel" || (k == ProcurementBudgetLow || k == ProcurementUnresolvedAged) && s == "procurement_account" || (k == CustomerReconciliationAged || k == CashRefundPendingAged) && s == "tenant"
+	return (k == ChannelQuarantined || IsQualityKind(k)) && s == "channel" || (k == ProcurementBudgetLow || k == ProcurementUnresolvedAged) && s == "procurement_account" || (k == CustomerReconciliationAged || k == CashRefundPendingAged) && s == "tenant" || k == NoChannelBurst && s == NoChannelPlatformScope
 }
 
 // The decoder preserves the distinction between omitted/null fields, rejects
@@ -278,6 +278,15 @@ func DecodeParameters(k Kind, raw []byte) (Parameters, error) {
 			return nil, fail("invalid_request")
 		}
 		return p, nil
+	case NoChannelBurst:
+		var p NoChannelParameters
+		if e := decodeClosed(raw, &p, "window_seconds", "trigger_count", "recovery_count"); e != nil {
+			return nil, e
+		}
+		if _, e := p.MarshalJSON(); e != nil {
+			return nil, e
+		}
+		return p, nil
 	}
 	return nil, fail("invalid_request")
 }
@@ -430,6 +439,12 @@ func decodeSample(raw []byte) (Sample, error) {
 		}
 		if json.Unmarshal(raw, &x) != nil {
 			return nil, fail("alert_unavailable")
+		}
+		v = x
+	case NoChannelBurst:
+		var x NoChannelSample
+		if e := decodeClosed(raw, &x, "kind", "as_of", "window_seconds", "observed_count", "instance_started_at", "coverage_seconds", "count_is_partial"); e != nil {
+			return nil, e
 		}
 		v = x
 	default:

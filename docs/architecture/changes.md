@@ -10017,3 +10017,49 @@ CI contracts 运行步骤拆分：billing/server/attempt 分片沿用 identity �
 - modified `web/src/views/AlertsView.vue`
 
 </details>
+
+## 2026-12-17T17:09:13Z · 92454cf550f3
+
+041-P2 无可用渠道告警：入口中间件按分钟聚合路由前 503 并异步落库，新增 platform 作用域规则和 current_028 迁移，扩展四个告警校验函数与 APP 角色权限。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2798 个源文件；本次 23 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `cmd/moni-aigate/main.go`
+- modified `docs/design/HLD.md`
+- modified `internal/alerts/commands.go`
+- modified `internal/alerts/evaluate.go`
+- added `internal/alerts/no_channel.go`
+- added `internal/alerts/no_channel_integration_test.go`
+- added `internal/alerts/no_channel_values_test.go`
+- modified `internal/alerts/source_sql.go`
+- modified `internal/alerts/store.go`
+- modified `internal/alerts/values.go`
+- modified `internal/operations/operations.go`
+- modified `internal/server/alert_input.go`
+- added `internal/server/no_channel_alert_integration_test.go`
+- added `internal/server/no_channel_writer.go`
+- modified `internal/server/operating_reports_integration_test.go`
+- modified `internal/server/server.go`
+- added `migrations/current_028_no_channel_alerts.sql`
+- added `specs/041-profit-hybrid-platform/p2-no-channel-alert.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/alerts.ts`
+- modified `web/src/components/AlertRuleEditor.vue`
+- modified `web/src/components/AlertSample.vue`
+- modified `web/tests/alerts.test.mjs`
+
+</details>
+
+## 2026-12-17T17:10:52Z · 49ee801d492f
+
+撤回与本次功能无关的格式化改动。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2798 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/server/operating_reports_integration_test.go`
+
+</details>
