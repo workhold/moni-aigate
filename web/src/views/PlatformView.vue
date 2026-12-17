@@ -712,10 +712,10 @@ onBeforeUnmount(() => listScope.reset())
             <el-button link type="primary" @click="showDetail(row)">明细</el-button>
           </template>
           <template v-else-if="resource === 'channels'">
-            <el-button link type="primary" @click="editChannel(row)">更新</el-button>
+            <el-button v-if="isAdmin" link type="primary" @click="editChannel(row)">更新</el-button>
             <el-button v-if="isAdmin" link type="primary" @click="showChannelRelease(row)">资格证据</el-button>
             <el-button v-if="isAdmin" link type="primary" @click="manageCredentials(row)">凭据池</el-button>
-            <el-button link type="primary" @click="probe(row)">探测</el-button>
+            <el-button v-if="isAdmin" link type="primary" @click="probe(row)">探测</el-button>
             <el-button v-if="isAdmin" link type="primary" @click="discoverModels(row)">发现模型</el-button>
             <el-button v-if="isAdmin && gatewayKind(row.channel_kind)" link type="primary" @click="openGateway(row)">接入试调</el-button>
             <el-button v-if="canReadChannelHistory && externalProbeHistoryChannel(row)" link type="primary" @click="openProbeHistory(row)">试调历史</el-button>

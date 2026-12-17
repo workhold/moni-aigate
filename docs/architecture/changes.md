@@ -10163,3 +10163,16 @@ Accept platform_observer in identity role changes and cover HTTP grant
 - modified `scripts/phase1_browser_qa.py`
 
 </details>
+
+## 2026-12-17T21:51:36Z · 16a83136791e
+
+Hide channel update and probe actions from platform observers
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+- modified `web/src/views/PlatformView.vue`
+
+</details>

@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-17T21:33:05Z",
-  "review_reason": "Accept platform_observer in identity role changes and cover HTTP grant",
-  "snapshot_sha256": "7d0cc955babcd2d285afa8a23283861c89a482516b9a29b02f0847c303345158",
+  "reviewed_at": "2026-12-17T21:51:36Z",
+  "review_reason": "Hide channel update and probe actions from platform observers",
+  "snapshot_sha256": "16a83136791e8159d7aad1036173e143ffb5f4500f23752155d2486c510e29ab",
   "architecture_sha256": "efaa977a567e8c0463f9906cae063b26967a260552124ede51b2252119233dcc",
-  "history_sha256": "02f63e125b030c7c8ba08c2ebef3bd251ba19d3e38cb03a5802d560dfaf3684c",
+  "history_sha256": "a2911db15d55668183c69d09ef760954d23b3e16218f762b4794d7df8bb60099",
   "files": [
     {
       "path": ".dockerignore",
@@ -8949,7 +8949,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "97dc89468bf083789a022f9fbf28084722629a40bfe0fa5822047b3b60ceedb2"
+      "sha256": "d2f7e3a04357dcfde83886093579cfa5f08ece1db06c54a228ee6d04923ce7fd"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -10865,7 +10865,7 @@
     },
     {
       "path": "web/src/views/PlatformView.vue",
-      "sha256": "d88adb797534fbb82cd2d412a3dfd5d37b6b8eeefbf5692e39015a38c6b507a7"
+      "sha256": "dfc291b61ab94ef62dd97836fc3c8fe80c3afda75c3f8721f092eedb71db97a5"
     },
     {
       "path": "web/src/views/PlaygroundView.vue",
