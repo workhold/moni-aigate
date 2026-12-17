@@ -448,7 +448,11 @@ class Browser:
 
     def click_visible(self, selector: str):
         point = self.evaluate(f"(()=>{{const e=document.querySelector({json.dumps(selector)});if(!e)return null;e.scrollIntoView({{block:'center',inline:'center'}});const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{{x:r.left+r.width/2,y:r.top+r.height/2,left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewport:innerWidth,height:innerHeight,hit:hit===e||e.contains(hit)}}}})()")
-        if not point or not point['hit'] or point['left'] < 0 or point['right'] > point['viewport'] or point['top'] < 0 or point['bottom'] > point['height']:
+        # Element Plus popper boundaries can differ from the viewport by a
+        # sub-pixel rounding delta. The click still lands on the element (hit)
+        # and its centre remains inside the viewport, so allow a 1px tolerance.
+        tolerance = 1
+        if not point or not point['hit'] or point['left'] < -tolerance or point['right'] > point['viewport'] + tolerance or point['top'] < -tolerance or point['bottom'] > point['height'] + tolerance:
             raise RuntimeError(f"visible click target is outside the viewport or covered: {selector} {point}")
         for event in ('mousePressed', 'mouseReleased'):
             self.cdp.call('Input.dispatchMouseEvent', {'type': event, 'x': point['x'], 'y': point['y'], 'button': 'left', 'clickCount': 1})
