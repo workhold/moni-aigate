@@ -67,6 +67,7 @@ type Server struct {
 	Failures               atomic.Uint64
 	Streams                atomic.Int64
 	impact                 requestImpact
+	noChannel              *noChannelWriter
 	mu                     sync.Mutex
 	limits                 map[string]*rate.Limiter
 	limitSeen              map[string]time.Time
@@ -352,7 +353,11 @@ func (s *Server) metadata() gin.HandlerFunc {
 				}
 			}
 			if slot != nil {
-				s.impact.finish(slot, observation.outcome(c.Writer.Status(), ctx.Err()), observation)
+				outcome := observation.outcome(c.Writer.Status(), ctx.Err())
+				s.impact.finish(slot, outcome, observation)
+				if outcome == impactNoChannel {
+					s.noChannel.record(start)
+				}
 			}
 			if c.Writer.Status() >= 400 {
 				s.Failures.Add(1)

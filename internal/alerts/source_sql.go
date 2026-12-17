@@ -31,6 +31,20 @@ SELECT EXISTS(SELECT 1 FROM tenants WHERE id=$1) AS source_exists,o.as_of,
  oldest.created_at,oldest.reference_id
 FROM observed o CROSS JOIN measured m LEFT JOIN oldest ON true;`
 
+const noChannelSourceSQL = `-- 无可用渠道：只读当前实例在完整分钟内的持久计数。
+WITH observed AS MATERIALIZED (SELECT clock_timestamp()::timestamptz(6) AS as_of),
+bounds AS (
+  SELECT o.as_of,date_trunc('minute',o.as_of) AS upper_minute,$2::timestamptz AS started_at FROM observed o
+), totals AS (
+  SELECT coalesce(sum(m.count),0)::text AS observed_count
+  FROM gateway_no_channel_minutes m
+  WHERE m.instance_id=$1 AND m.minute >= (SELECT upper_minute FROM bounds)-$3::bigint*interval '1 second'
+    AND m.minute < (SELECT upper_minute FROM bounds)
+)
+SELECT true,b.as_of,t.observed_count,b.started_at,
+  floor(extract(epoch FROM (b.as_of-b.started_at)))::text AS coverage_seconds
+FROM bounds b CROSS JOIN totals t;`
+
 const procurementSourceSQL = `-- 采购未决创建年龄；独立于客户24h释放。
 WITH observed AS MATERIALIZED (SELECT clock_timestamp()::timestamptz(6) AS as_of),
 eligible AS MATERIALIZED (

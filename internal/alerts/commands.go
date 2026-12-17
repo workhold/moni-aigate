@@ -196,6 +196,8 @@ func sourceExists(ctx context.Context, tx pgx.Tx, kind Kind, id ID) (bool, error
 		table = "procurement_accounts"
 	case CustomerReconciliationAged, CashRefundPendingAged:
 		table = "tenants"
+	case NoChannelBurst:
+		return id == NoChannelPlatformID, nil
 	default:
 		return false, fail("invalid_request")
 	}

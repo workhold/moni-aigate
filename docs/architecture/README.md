@@ -800,6 +800,8 @@ sequenceDiagram
 
 041-P2 在同一告警域增加[三种上游质量规则](../../specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md)。规则作用域为 `channel`，`scope_id` 指向渠道版本，精确上游模型保存在[参数](../../internal/alerts/quality.go)中。[来源 SQL](../../internal/alerts/source_sql.go)按最近 5/10/15 分钟的已持久文本尝试聚合协议成功率、流式首内容 P95 和供应商用量缺口，复用上游质量的终态、首内容与用量判定。参数、样本与决策同时受 Go 与 [`current_027`](../../migrations/current_027_upstream_quality_alerts.sql) 的数据库函数校验，样本不足或延迟不足 50 条时保持原状态。评估只读事实，不改变路由、预算或结算。
 
+[无可用渠道告警](../../specs/041-profit-hybrid-platform/p2-no-channel-alert.md)补齐路由前 503 的盲区。入口中间件在结果为 `no_channel` 时调用[写入器](../../internal/server/no_channel_writer.go)，按实例与自然分钟在内存聚合，每 5 秒 upsert 到 [`gateway_no_channel_minutes`](../../migrations/current_028_no_channel_alerts.sql)，退出时尽量刷出。写入失败只记安全错误码，不影响响应，也不产生上游尝试。规则 `no_channel_burst` 使用保留的 `platform` 作用域，[来源 SQL](../../internal/alerts/source_sql.go)只读当前实例在完整分钟内的计数；实例刚启动、窗口未填满时返回 `hold`，避免把缺失历史误判成正常或已恢复。
+
 ### 034.5 余额构成、客户回执与付款基准报表
 
 本片不追加迁移，不改变钱包、结算、现金退款或路由写路径。[WalletComposition](../../internal/billing/wallet_composition.go) 在同一 SQL 快照中汇总 lot 的 `paid/grant/other` 可用额、推理 HELD 与退款 REFUND_HELD，并与三类租户账户余额核对；`GET /api/wallet` 返回 `paid_available/grant_available/other_available/refund_held`，可用总额和三来源构成来自同一次一致性读取，前端仅在退款冻结大于零时显示该项。客户入账回执增加原 receipt 的 `basis_kind/fiat_currency/fiat_amount`，非付费币种和金额为 JSON null，不含供应商成本或采购字段。[钱包页](../../web/src/views/WalletView.vue)、[回执解析](../../web/src/commerce.ts)、[回执面板](../../web/src/components/FundingPanel.vue)。

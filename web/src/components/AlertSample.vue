@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AlertSample, QualityAlertSample } from '../alerts'
+import type { AlertSample, NoChannelSample, QualityAlertSample } from '../alerts'
 import { alertCount } from '../alerts'
 import { integer, money } from '../format'
 defineProps<{ sample: AlertSample | null }>()
@@ -8,7 +8,10 @@ function bp(kind: string, value: string) {
   return kind === 'upstream_latency_high' ? `${points}${fraction ? '.' + fraction : ''} ms` : `${points}${fraction ? '.' + fraction : ''}%`
 }
 function qualitySample(value: AlertSample): QualityAlertSample | null {
-  return 'window_seconds' in value ? value : null
+  return 'attempt_count' in value ? value : null
+}
+function noChannelSample(value: AlertSample): NoChannelSample | null {
+  return 'coverage_seconds' in value ? value : null
 }
 function agingSample(value: AlertSample) {
   return 'minimum_age_seconds' in value ? value : null
@@ -17,7 +20,14 @@ function agingSample(value: AlertSample) {
 <template>
   <div v-if="!sample" class="muted">尚无成功样本</div>
   <div v-else class="alert-sample">
-    <div v-if="qualitySample(sample)" class="sample-facts" data-testid="quality-alert-sample">
+    <div v-if="noChannelSample(sample)" class="sample-facts" data-testid="no-channel-alert-sample">
+      <span>窗口内无渠道请求 <strong>{{ integer(noChannelSample(sample)!.observed_count) }}</strong></span>
+      <span>观察窗口 <strong>{{ integer(noChannelSample(sample)!.window_seconds) }} 秒</strong></span>
+      <span>实例已运行 <strong>{{ integer(noChannelSample(sample)!.coverage_seconds) }} 秒</strong></span>
+      <span v-if="noChannelSample(sample)!.count_is_partial" class="text-danger">窗口未填满 · 保持原状态</span>
+      <p>统计本实例收到的无可用渠道 503 响应，不含鉴权、限流或有上游尝试的失败。实例重启后重新累计。</p>
+    </div>
+    <div v-else-if="qualitySample(sample)" class="sample-facts" data-testid="quality-alert-sample">
       <span>当前值 <strong>{{ bp(sample.kind, qualitySample(sample)!.value_bp) }}</strong></span>
       <span>窗口内尝试 <strong>{{ integer(qualitySample(sample)!.attempt_count) }}</strong></span>
       <span>已判定 <strong>{{ integer(qualitySample(sample)!.decided_count) }}</strong></span>

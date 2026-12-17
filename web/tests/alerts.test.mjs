@@ -123,3 +123,21 @@ test('upstream quality samples preserve exact counts and reject inconsistent evi
  assert.throws(()=>parseAlertSample(qualitySample({p95_bp:'1',value_bp:'1'}),'upstream_latency_high'))
  assert.throws(()=>parseAlertSample(qualitySample({evidence_count:'55',p95_bp:'1',value_bp:'2'}),'upstream_latency_high'))
 })
+
+const noChannelParams={window_seconds:'300',trigger_count:'50',recovery_count:'10'}
+const noChannelSample=patch=>({kind:'no_channel_burst',as_of:at,window_seconds:'300',observed_count:'60',instance_started_at:'2026-10-31T23:50:00.123456Z',coverage_seconds:'300',count_is_partial:false,...patch})
+
+test('no-channel parameters require a strict recovery band inside a fixed window',()=>{
+ assert.deepEqual(parseAlertParameters('no_channel_burst',noChannelParams),noChannelParams)
+ assert.equal(alertScope('no_channel_burst'),'platform')
+ for(const bad of [{window_seconds:'120'},{trigger_count:'0'},{trigger_count:'1000001'},{recovery_count:'1000000'},{recovery_count:'50'}])
+  assert.throws(()=>parseAlertParameters('no_channel_burst',{...noChannelParams,...bad}))
+})
+
+test('no-channel samples expose partial coverage and reject impossible timelines',()=>{
+ assert.deepEqual(parseAlertSample(noChannelSample(),'no_channel_burst'),noChannelSample())
+ assert.equal(parseAlertSample(noChannelSample({coverage_seconds:'120',count_is_partial:true}),'no_channel_burst').count_is_partial,true)
+ for(const bad of [{coverage_seconds:'301'},{count_is_partial:true},{observed_count:'-1'},{window_seconds:'120'}])
+  assert.throws(()=>parseAlertSample(noChannelSample(bad),'no_channel_burst'))
+ assert.throws(()=>parseAlertSample(noChannelSample({instance_started_at:'2026-11-01T00:30:00.123456Z'}),'no_channel_burst'))
+})
