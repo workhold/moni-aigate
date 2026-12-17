@@ -107,6 +107,15 @@ func TestPlatformObserverRoleMatrix(t *testing.T) {
 	requireAuthStatus(t, call(observerRaw, observerCSRF, http.MethodPost, "/api/platform/credits", map[string]any{
 		"operation_id": uuid.NewString(), "tenant_id": fixture.tenant, "amount": "1", "currency": "COIN", "basis_kind": "paid",
 	}), http.StatusForbidden)
+	// The admin can grant the role over HTTP, which is how the console does it.
+	observerUserID, parseErr := uuid.Parse(observer)
+	if parseErr != nil {
+		t.Fatal(parseErr)
+	}
+	roleChange := call(admin, adminCSRF, http.MethodPatch, "/api/platform/users/"+observerUserID.String()+"/role", map[string]any{
+		"expected_platform_role": "platform_observer", "platform_role": "none",
+	})
+	requireAuthStatus(t, roleChange, http.StatusOK)
 	requireAuthStatus(t, call(financeRaw, financeCSRF, http.MethodGet, "/api/platform/gateway-monitor/requests?window=15m", nil), http.StatusForbidden)
 	requireAuthStatus(t, call(admin, adminCSRF, http.MethodGet, "/api/platform/gateway-monitor/requests?window=15m", nil), http.StatusOK)
 }

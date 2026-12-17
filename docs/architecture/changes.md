@@ -10149,3 +10149,17 @@ Add read-only platform observer role with explicit GET allowlist and hide all wr
 - modified `web/src/views/PlatformView.vue`
 
 </details>
+
+## 2026-12-17T21:33:05Z · 7d0cc955babc
+
+Accept platform_observer in identity role changes and cover HTTP grant
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 3 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/identity/platform_roles.go`
+- modified `internal/server/platform_observer_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+
+</details>

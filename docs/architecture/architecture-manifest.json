@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-17T20:36:12Z",
-  "review_reason": "Add read-only platform observer role with explicit GET allowlist and hide all write controls",
-  "snapshot_sha256": "8f1065010db916bffa8a175e46ca059eff32eb376b6d1c5e5d404365b3ba43a8",
+  "reviewed_at": "2026-12-17T21:33:05Z",
+  "review_reason": "Accept platform_observer in identity role changes and cover HTTP grant",
+  "snapshot_sha256": "7d0cc955babcd2d285afa8a23283861c89a482516b9a29b02f0847c303345158",
   "architecture_sha256": "efaa977a567e8c0463f9906cae063b26967a260552124ede51b2252119233dcc",
-  "history_sha256": "231cd6f99bdc6ed678d5b1aa8fe601bd2218123321b301e0135cec66a3050301",
+  "history_sha256": "02f63e125b030c7c8ba08c2ebef3bd251ba19d3e38cb03a5802d560dfaf3684c",
   "files": [
     {
       "path": ".dockerignore",
@@ -4853,7 +4853,7 @@
     },
     {
       "path": "internal/identity/platform_roles.go",
-      "sha256": "f5311058d57903a07e9a40cdeb852037f47b84da34dfa2f688e85b7885b25983"
+      "sha256": "b99f99f68aa8e0d8d4e16a22d36e32f53b4be756b1383229dc9a99cc63cf90fc"
     },
     {
       "path": "internal/identity/self_service.go",
@@ -7821,7 +7821,7 @@
     },
     {
       "path": "internal/server/platform_observer_integration_test.go",
-      "sha256": "584ca0abad7a496e38b19d969f184d103bacd3bbf1dd57ea2022e1295b5c4b84"
+      "sha256": "c12aa7216c3992aa690c6ab3c4ac3923d5849b57ada13b3514a7f3edc3f62ffa"
     },
     {
       "path": "internal/server/platform_roles_integration_test.go",
@@ -8949,7 +8949,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "5e9bcac76fb287d1ba4bac54e2f04b7226bcb4081197c0e85904fb55a10e0f66"
+      "sha256": "97dc89468bf083789a022f9fbf28084722629a40bfe0fa5822047b3b60ceedb2"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
