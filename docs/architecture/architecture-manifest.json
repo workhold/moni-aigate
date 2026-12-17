@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-17T21:51:36Z",
-  "review_reason": "Hide channel update and probe actions from platform observers",
-  "snapshot_sha256": "16a83136791e8159d7aad1036173e143ffb5f4500f23752155d2486c510e29ab",
+  "reviewed_at": "2026-12-17T22:54:15Z",
+  "review_reason": "Refresh manifest after browser click-centre check update",
+  "snapshot_sha256": "396d9a80742af7d6e2101dfc202112378ec62f552e9f60fb6a1bdce902ae9c17",
   "architecture_sha256": "efaa977a567e8c0463f9906cae063b26967a260552124ede51b2252119233dcc",
-  "history_sha256": "a2911db15d55668183c69d09ef760954d23b3e16218f762b4794d7df8bb60099",
+  "history_sha256": "3fc37a1b95002557d4acad4dcd8a5dcbadb15fd8cc019df61110eb7075858f53",
   "files": [
     {
       "path": ".dockerignore",
@@ -865,7 +865,7 @@
     },
     {
       "path": "docs/verification/backup-restore-local.json",
-      "sha256": "be6e930143fd1553754b858663ce0a63025b444148904687f351aea09015bbcc"
+      "sha256": "91866fe1e3b2d73ea6c26c421bbde147725121c9323c42fecbd6889a5b18ca5e"
     },
     {
       "path": "docs/verification/backup-restore.md",
@@ -8949,7 +8949,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "d2f7e3a04357dcfde83886093579cfa5f08ece1db06c54a228ee6d04923ce7fd"
+      "sha256": "034729eb3d892c7eec4854726ad64448189f49e4193d836d2803dc3d1b7b43df"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",

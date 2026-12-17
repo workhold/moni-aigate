@@ -10176,3 +10176,16 @@ Hide channel update and probe actions from platform observers
 - modified `web/src/views/PlatformView.vue`
 
 </details>
+
+## 2026-12-17T22:54:15Z · 396d9a80742a
+
+Refresh manifest after browser click-centre check update
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/verification/backup-restore-local.json`
+- modified `scripts/phase1_browser_qa.py`
+
+</details>
