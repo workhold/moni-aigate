@@ -209,6 +209,8 @@ runner report 保存每片/part/合并/整段墙钟、双库证明、PostgreSQL 
 
 ExecutionAdapter 是 provider.Client 外的一次执行薄接缝，DownstreamAdminConnector 是独立控制面；两者不嵌套。FrozenExecution 固定 outer request/attempt、binding/channel version、physical model、inner pool version/digest、机器凭据/成本/质量引用、亲和键和剩余 deadline。ExecutionEvidence 只追加原 attempt，包含最终账号安全伪名、实际模型、终态、usage/consumption/cost 和有界 inner dispatch；缺失保持 unknown，不创建第二资金事实。
 
+只读接缝已落地为 `internal/execution`：`Adapter.Do` 接收 `*routing.FrozenExecution`，`frozen == nil` 时纯透传（当前普通模型都走此路径，零行为变化），非空时强制首片 ExecutionPolicy（1/1/0/fixed_full_reservation/disabled），失配在上游 I/O 前拒绝。`current_030` 追加不可变 `execution_evidence` 与 `execution_evidence_conflicts`，每个 attempt 产生 `:execution`（适配器观察）与 `:finalization`（终态观察）两条，同键同摘要幂等、异摘要保留冲突且不覆盖原证据。证据写入失败只记安全日志，不改变请求结果。
+
 经济快照分离 COIN、付款法币和供应商成本。首片 test-only 采用 fixed_full_reservation、完整单 CNY 夹具和 ExecutionPolicy 服务端单 outer attempt；USD/CNY 是一等付款/成本货币，商业首发前必须支持原币向量、保守 FxPolicyVersion 和交叉组合。第二次安全 fallback 必须重核请求级累计成本。贡献毛利复用 034.5 reporting，处理消费退款净基准、退款币再次消费去重及 contract provisional/账单确认时点，不另建财务读权威。QualityEvidence 按 physical/task/suite/rubric/judge/样本/有效期版本化，quality tier 和 HTTP 成功不代替语义质量。
 
 AdminConnector 先只读快照和差异草稿，每资源一个日常写者；typed write 必须证明认证、最小权限、幂等、ETag/CAS、operation 查询和 read-back。结果未知锁定原 operation，只读核查。
