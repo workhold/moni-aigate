@@ -56,7 +56,7 @@
 - [x] 管理台支持同渠道多上游模型的路由编辑，按活动版本保留高级策略，商品路由使用专用发布流程。已补客户地域授权、关联已有成员与财务制单按钮的权限展示。[维护合同](p2-gateway-onboarding.md#管理台维护) · [验收](../../docs/verification/041-p2-gateway-onboarding.md#管理台维护验收)
 - [x] 在「运营与成本报表」按完整请求 ID 查看结果、结算、路由、逐次用量与成本。[子规格](p2-request-lookup.md)
 - [x] 查单和收费核对可双向定位原业务记录，按既有角色与预占事实展示操作。[子规格](p2-request-reconciliation-links.md)
-- [ ] ExecutionAdapter 不改变现有选择/首事件/取消/重试结果，ExecutionEvidence 只追加原 attempt。
+- [x] ExecutionAdapter 作为 provider.Client 外的薄接缝落地，`frozen==nil` 时纯透传；ExecutionEvidence 以 `:execution` 与 `:finalization` 两条追加原 attempt，不是终态权威。[子规格](p2-execution-evidence.md)
 - [ ] 完成供应与执行、商品与路由、请求与利润三个工作台。
 - [x] AdminConnector 只读层落地 `Capabilities/ReadSnapshot/BuildChangePlan`，按 `channel_kind` 注册适配器，New API 为首个实现；写能力恒为 false，未注册类型拒绝。[子规格](p2-admin-connector-readonly.md)
 - [ ] 每资源一个写者，operation 持久化、基线摘要、read-back 和 unknown 原操作核查。

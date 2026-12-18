@@ -15,9 +15,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/moni-ai/moni-aigate/internal/billing"
 	"github.com/moni-ai/moni-aigate/internal/economics"
+	"github.com/moni-ai/moni-aigate/internal/execution"
 	"github.com/moni-ai/moni-aigate/internal/identity"
 	"github.com/moni-ai/moni-aigate/internal/provider"
 	"github.com/moni-ai/moni-aigate/internal/routing"
+	"github.com/moni-ai/moni-aigate/internal/telemetry"
 	"golang.org/x/time/rate"
 )
 
@@ -384,7 +386,8 @@ func (s *Server) inferenceNamed(c *gin.Context, protocol, pathModel string, stre
 			attempt.Frozen.OuterAttemptID = attemptID
 		}
 		observation.calls++
-		response, err := s.Provider.Do(c.Request.Context(), attempt.Candidate.Endpoint, request)
+		response, executionEvidence, err := s.Execution.Do(c.Request.Context(), attempt.Frozen, attempt.Candidate.Endpoint, request)
+		s.recordExecutionEvidence(executionEvidence, attemptID)
 		var callError *provider.Error
 		if errors.As(err, &callError) && callError.Consumption == provider.ConsumptionNotSent {
 			observation.notSent++
@@ -486,6 +489,7 @@ func (s *Server) finalize(key string, f billing.FinalizationInput, settle bool) 
 	if _, e := s.Billing.RecordFinalization(ctx, f); e != nil {
 		return billing.Settlement{}, e
 	}
+	s.recordExecutionFinalization(f)
 	if !settle {
 		return billing.Settlement{}, nil
 	}
@@ -890,4 +894,59 @@ func (s *Server) observeDelivery(tenant, request, stage string) {
 	ctx, cancel := cleanupContext()
 	defer cancel()
 	_, _ = s.Pool.Exec(ctx, "INSERT INTO delivery_observations(tenant_id,request_id,stage) VALUES($1,$2,$3)", tenant, request, stage)
+}
+
+// recordExecutionFinalization appends the terminal observation as a separate
+// evidence row. It never updates the execution row, so a late or conflicting
+// finalization stays visible instead of overwriting the earlier observation.
+func (s *Server) recordExecutionFinalization(f billing.FinalizationInput) {
+	if s.ExecutionStore == nil || f.AttemptID == "" {
+		return
+	}
+	evidence := execution.Evidence{
+		AdapterKind: execution.AdapterKind, AdapterVersion: execution.AdapterVersion,
+		OuterRequestID: f.RequestID, OuterAttemptID: f.AttemptID, ExecutionPolicyID: "policy_unbound",
+		InnerPoolVersion: execution.StatusUnknown, InnerPoolDigest: execution.StatusUnknown,
+		DownstreamRequestID: execution.StatusUnknown, FinalAccountAlias: execution.StatusUnknown, ActualModel: execution.StatusUnknown,
+		ProtocolOutcome: f.ProtocolOutcome, TransportEndReason: f.TransportEndReason,
+		FirstContentStatus: execution.StatusMissing,
+		// Non-stream responses are written after finalization, so committed
+		// means the protocol reached a complete terminal state here.
+		Committed:   f.ContentWritten || f.ProtocolOutcome == "completed",
+		UsageStatus: usageStatusOf(f.Usage.Status), CostStatus: execution.StatusUnknown,
+		ObservedAt: time.Now().UTC().Format(time.RFC3339Nano),
+	}
+	evidence.EvidenceDigest = execution.DigestOf(evidence)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := s.ExecutionStore.Record(ctx, evidence, f.AttemptID+":finalization", time.Now()); err != nil && !errors.Is(err, execution.ErrEvidenceConflict) && s.Log != nil {
+			s.Log.Write(telemetry.Record{Stage: "execution_evidence", Code: "record_failed"})
+		}
+	}()
+}
+
+func usageStatusOf(status string) string {
+	if status == "" {
+		return execution.StatusUnknown
+	}
+	return status
+}
+
+// recordExecutionEvidence appends the adapter's observation without changing
+// the request result. Evidence is never a settlement, usage or cost authority,
+// so a persistence failure is logged and dropped rather than failing the call.
+func (s *Server) recordExecutionEvidence(evidence execution.Evidence, attemptID string) {
+	if s.ExecutionStore == nil || attemptID == "" {
+		return
+	}
+	evidence.OuterAttemptID = attemptID
+	evidence.EvidenceDigest = execution.DigestOf(evidence)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := s.ExecutionStore.Record(ctx, evidence, attemptID+":execution", time.Now()); err != nil && !errors.Is(err, execution.ErrEvidenceConflict) && s.Log != nil {
+			s.Log.Write(telemetry.Record{Stage: "execution_evidence", Code: "record_failed"})
+		}
+	}()
 }

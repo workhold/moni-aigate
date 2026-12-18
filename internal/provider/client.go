@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -143,7 +144,7 @@ func (c *Client) Do(ctx context.Context, endpoint Endpoint, request *Request) (*
 		cancel()
 		return nil, failure("upstream_content_type", 502, ClassProtocol, ConsumptionUnknown)
 	}
-	r := &Response{body: upstream.Body, cancel: cancel, ctx: ctx, profile: request.Profile(), model: request.Model, stream: request.stream, retrieval: request.retrieval.clone(), Usage: Usage{Status: UsageMissing}, ProtocolOutcome: "pending", TransportEndReason: "pending", options: c.options}
+	r := &Response{body: upstream.Body, cancel: cancel, ctx: ctx, profile: request.Profile(), model: request.Model, stream: request.stream, retrieval: request.retrieval.clone(), Usage: Usage{Status: UsageMissing}, ProtocolOutcome: "pending", TransportEndReason: "pending", DownstreamRequestID: downstreamRequestID(upstream.Header), options: c.options}
 	if request.profile.InputOnly() || request.Protocol() == ProtocolGemini {
 		r.model = request.profile.Model
 	}
@@ -156,6 +157,19 @@ func (c *Client) Do(ctx context.Context, endpoint Endpoint, request *Request) (*
 		r.reader = bufio.NewReaderSize(&observedReader{response: r}, 32<<10)
 	}
 	return r, nil
+}
+
+var downstreamRequestIDPattern = regexp.MustCompile(`^[A-Za-z0-9_:.-]{1,128}$`)
+
+// downstreamRequestID reads only the two correlation headers New API and
+// compatible gateways use. Every other header stays private to the provider.
+func downstreamRequestID(header http.Header) string {
+	for _, name := range []string{"X-Request-Id", "X-Oneapi-Request-Id"} {
+		if value := strings.TrimSpace(header.Get(name)); downstreamRequestIDPattern.MatchString(value) {
+			return value
+		}
+	}
+	return ""
 }
 
 func ParseRetryAfter(value string, now time.Time) time.Duration {
@@ -176,10 +190,13 @@ func ParseRetryAfter(value string, now time.Time) time.Duration {
 }
 
 type Response struct {
-	Usage                 Usage
-	ProtocolOutcome       string
-	TransportEndReason    string
-	FinishReason          string
+	Usage              Usage
+	ProtocolOutcome    string
+	TransportEndReason string
+	FinishReason       string
+	// DownstreamRequestID is the allowlisted correlation identifier returned
+	// by the upstream gateway. It is empty when the gateway does not send one.
+	DownstreamRequestID   string
 	body                  io.ReadCloser
 	cancel                context.CancelFunc
 	ctx                   context.Context

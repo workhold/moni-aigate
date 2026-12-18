@@ -1928,6 +1928,8 @@ README增加Python SDK使用示例，源码/Compose/1Panel步骤已按实际入�
 
 2026-12-18 AdminConnector 只读层落地。`internal/adminconnector` 定义 `Capabilities/ReadSnapshot/BuildChangePlan` 契约，`Registry` 按 `channel_kind` 注册适配器，重复注册直接 panic。`Capabilities` 恒不声明写能力，`BuildChangePlan` 只产出 add/remove/change 与字段前后值，不生成 desired 版本、不持久化、不执行。New API 作为首个适配器复用既有分页、脱敏与出站策略；`GET /api/platform/channels/:id/admin-connector` 对 admin 与 `platform_observer` 可读，未注册类型返回 `unsupported_kind`，直连渠道返回 404。读取该端点不触发任何下游请求，快照持久化仍走各适配器既有 `Record*Observation`。每资源单写者、operation 持久化与 read-back 留后续独立 SDD。
 
+2026-12-18 ExecutionAdapter 与 ExecutionEvidence 首片落地。`internal/execution` 在 `provider.Client` 外建立一次执行薄接缝，`frozen == nil` 时纯透传，非空时在上游 I/O 前强制首片 ExecutionPolicy（1/1/0/fixed_full_reservation/disabled），失配拒绝。`current_030` 追加不可变 `execution_evidence` 与 `execution_evidence_conflicts`，每个 attempt 以不同 `source_event_id` 追加 `:execution` 与 `:finalization` 两条观察；同键同摘要幂等，异摘要保留冲突且不覆盖原证据。下游 request ID 仅从 `X-Request-Id` / `X-Oneapi-Request-Id` 两个白名单头读取并做长度与字符校验，最终账号与实际模型当前无来源，保持 `unknown`。证据不是终态权威，写入失败只记安全日志，不改变 finalization、metering、attempt 或结算结果。
+
 ### 当前 MVP 快速验收入口
 
 `make verify-current-mvp` 与统一运行架构没有新增模块或业务路径；它是一个显式验收编排入口，固定使用 `moni_test@127.0.0.1:55439/moni_test`，按当前 migration、权限/拒迁、028-U 十类 guard、钱包/账务、备份恢复、六文本、媒体/Realtime、provider、Go vet、前端和可用时的 Compose business-qa 分组执行，当前输出为 18 个分组。入口不调用整仓历史 maintenance fixture，实际命令与耗时记录见[当前 MVP 验收记录](../verification/current-mvp.md)和[运行手册](../runbooks/current-mvp-verification.md)。Compose 仍只提供 deterministic mock 工作流证据，不改变真实供应商或生产 Release Qualification 边界。

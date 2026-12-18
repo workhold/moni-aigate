@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-18T02:44:41Z",
-  "review_reason": "Add read-only AdminConnector contract with New API adapter and change-plan draft",
-  "snapshot_sha256": "2850336c2d874fffc5927bec7e4dcefb6234bf8e15244dfe3165e2e96de5e276",
-  "architecture_sha256": "3ab0363a3854cfaf2efc32f75a372463fd4413a49ae129c7e553c01402986d9e",
-  "history_sha256": "02f1a52ab1fbfb679639b8d4292da33d096f15a61584e1ee553b73878e81b9c8",
+  "reviewed_at": "2026-12-18T04:55:31Z",
+  "review_reason": "Add ExecutionAdapter seam and append-only ExecutionEvidence with current_030 migration",
+  "snapshot_sha256": "9f15b27d1bc4d6d272fcdf7e5140aeb36ad79d131f7f59354dbacba94248846a",
+  "architecture_sha256": "a53a5108f96c2826b8f01d8208cd4c3d378b5a0ac849aff8234a6c0fac79d1ff",
+  "history_sha256": "08f32dc92d64967e69f4ef668be00eb1d5addc1bce6e2cad405ebc651eebee53",
   "files": [
     {
       "path": ".dockerignore",
@@ -193,7 +193,7 @@
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "5bdbd00688be194e275ffcabe7e27bc64f77f6732173a5338aa7594c9242fc1a"
+      "sha256": "337dc77a71b4d9928a87c31cfffb72b28c2205fd13892d2fe84dea48b675d49f"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -3932,6 +3932,18 @@
       "sha256": "1fae7bf6da8d6a8cb4688dd12e19dd2166b802bfa63963030ad1650b2824a465"
     },
     {
+      "path": "internal/execution/execution.go",
+      "sha256": "1cb619cc7b32a2284f55152521c093da31156e26591f247343da90abe6b518e4"
+    },
+    {
+      "path": "internal/execution/execution_test.go",
+      "sha256": "8364a7f516d34ab6c6f9ab8db56ad38747ff36795f251ff6a650fbba10d4c0d3"
+    },
+    {
+      "path": "internal/execution/store.go",
+      "sha256": "33dee88752c0e7a89c16e96db3ed8ade062c805ebade065b0e63584ebb44d26c"
+    },
+    {
       "path": "internal/fundinglotbasis/basis_test.go",
       "sha256": "d4a5392ea718dc9e77602f5a0bb7a4016a0ad0d7d7b92d758cd79a21097be5b4"
     },
@@ -7081,7 +7093,7 @@
     },
     {
       "path": "internal/provider/client.go",
-      "sha256": "73e86b1dda5c6694fb0b552db664946df87371862f7e994582a48fe13e101cb6"
+      "sha256": "c4118a4e8e2259b73282730cb493953590da81385f02786f5abbd1836be77dd7"
     },
     {
       "path": "internal/provider/discovery.go",
@@ -7596,6 +7608,10 @@
       "sha256": "3a0449e52f749bdc7797e1125be6fa3d632f4e47ed54673266f3d500f8974e7d"
     },
     {
+      "path": "internal/server/execution_evidence_integration_test.go",
+      "sha256": "18a5c48efa75dc27c17614e4705f376fbb02d78df96e1e7570d8fcb68f41c160"
+    },
+    {
       "path": "internal/server/external_relay_integration_test.go",
       "sha256": "5a4c9ff669847e93c0d52d970c8a6328ef61ba0acbff59b37bae655727d0a0d9"
     },
@@ -7605,7 +7621,7 @@
     },
     {
       "path": "internal/server/gateway.go",
-      "sha256": "6270c459ad3c8f109f08fb9315281d1fca4a43c897122257e6b066e00da55277"
+      "sha256": "e28273478bc2f2b97a0428b316dbb5489435eea39aef72c4241bd63ed7816aa8"
     },
     {
       "path": "internal/server/gateway_cache_integration_test.go",
@@ -8057,7 +8073,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "7aad7e55979823a525cfadb8730ce092b178d0cb8bf107ea21511b9ca4e6774f"
+      "sha256": "abf4719d6bda2e0ea0393cdeed7eced5fc2ad7d622c920eccd9d85aeaaf1b760"
     },
     {
       "path": "internal/server/static.go",
@@ -8486,6 +8502,10 @@
     {
       "path": "migrations/current_029_platform_observer_role.sql",
       "sha256": "c4aca05374f7c01d652cd4697ac4dd7d36a58981795eedd76da84b864006581d"
+    },
+    {
+      "path": "migrations/current_030_execution_evidence.sql",
+      "sha256": "a7c3a031def5daa0d39cbaf9fa058007498fb8d1f66ea89c90ffbdede18c4e9f"
     },
     {
       "path": "migrations/current_mvp.sql",
@@ -10244,6 +10264,10 @@
       "sha256": "6db46b86fb5e33c7d7e8fb29e949fe30bac351b9e69fdd6013c45dc85b00a220"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p2-execution-evidence.md",
+      "sha256": "efdd8fb7cf6f4e81a6b1f60184dffa9de3f4df425208cdd0a7e141d21cf09ae5"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p2-gateway-onboarding.md",
       "sha256": "8c54b32f04718cc00ea879f8df41234f1fa4db3bc351807c135b1bc94a66fdf6"
     },
@@ -10289,7 +10313,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "6864cde8720f65aa5ee3f5d9eefc4bbe7f130d0e9e04fe77c0d7d8b504619ed1"
+      "sha256": "90ad78b2262838a1d379f07a478eebb0350dcc3cafeb86466d59fad7e3984f32"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",

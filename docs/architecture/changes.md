@@ -10239,3 +10239,25 @@ Add read-only AdminConnector contract with New API adapter and change-plan draft
 - modified `web/tests/new-api-admin.test.mjs`
 
 </details>
+
+## 2026-12-18T04:55:31Z · 9f15b27d1bc4
+
+Add ExecutionAdapter seam and append-only ExecutionEvidence with current_030 migration
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2811 个源文件；本次 11 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/LLD.md`
+- added `internal/execution/execution.go`
+- added `internal/execution/execution_test.go`
+- added `internal/execution/store.go`
+- modified `internal/provider/client.go`
+- added `internal/server/execution_evidence_integration_test.go`
+- modified `internal/server/gateway.go`
+- modified `internal/server/server.go`
+- added `migrations/current_030_execution_evidence.sql`
+- added `specs/041-profit-hybrid-platform/p2-execution-evidence.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+
+</details>

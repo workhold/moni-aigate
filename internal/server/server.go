@@ -21,6 +21,7 @@ import (
 	"github.com/moni-ai/moni-aigate/internal/billing"
 	"github.com/moni-ai/moni-aigate/internal/catalog"
 	"github.com/moni-ai/moni-aigate/internal/config"
+	"github.com/moni-ai/moni-aigate/internal/execution"
 	"github.com/moni-ai/moni-aigate/internal/identity"
 	"github.com/moni-ai/moni-aigate/internal/media"
 	"github.com/moni-ai/moni-aigate/internal/periodicbudget"
@@ -48,6 +49,8 @@ type Server struct {
 	PeriodicReader         *periodicbudget.Reader
 	PeriodicCommander      *periodicbudget.Commander
 	Provider               *provider.Client
+	Execution              execution.Adapter
+	ExecutionStore         *execution.Store
 	AdminConnectors        *adminconnector.Registry
 	ImageAdapter           provider.SynchronousMediaAdapter
 	ImageProfile           media.Profile
@@ -100,6 +103,10 @@ func New(c config.Config, p *pgxpool.Pool, assets fs.FS, log *telemetry.Logger) 
 	taskStore, _ := tasks.NewPostgresStore(p, "")
 	runtime := newMediaProviderRuntime(c)
 	server := &Server{Config: c, Pool: p, Identity: identities, Catalog: catalog.New(p, c.Secrets), Billing: billing.New(p), Procurement: procurement.New(p), Provider: provider.NewClient(c.ProviderTimeouts.ClientOptions()), ImageAdapter: runtime.mediaAdapter, ImageProfile: runtime.imageProfile, ImageService: runtime.imageService, Realtime: runtime.realtimeService, RealtimeAdapter: runtime.realtimeAdapter, RealtimeTimeout: realtime.DefaultTurnTTL, Routing: routing.NewEngine(routing.Config{}), TaskStore: taskStore, TaskAdapter: runtime.taskAdapter, MediaAdapter: runtime.mediaAdapter, Log: log, limits: map[string]*rate.Limiter{}, limitSeen: map[string]time.Time{}, keyRuntime: map[string]*keyRuntimeState{}, global: make(chan struct{}, 100), probes: make(chan struct{}, 4), tenantPermits: map[string]int{}, keyPermits: map[string]int{}, assets: assets, imageByIdempotency: make(map[string]*imageRequestRecord), imageByID: make(map[string]*imageRequestRecord)}
+	server.Execution = execution.NewPassthrough(server.Provider)
+	if p != nil {
+		server.ExecutionStore = execution.NewStore(p)
+	}
 	server.AdminConnectors = adminconnector.NewRegistry()
 	server.AdminConnectors.Register(newAPIConnector{
 		connectionsFile: func() string { return server.Config.NewAPIAdminConnectionsFile },
