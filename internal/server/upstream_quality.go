@@ -51,7 +51,7 @@ func parseQualityFilter(raw string) (qualityFilter, bool) {
 			filter.channel = value
 		case "channel_kind":
 			switch value {
-			case "direct", "new_api", "sub2api", "openai_compatible_gateway":
+			case "direct", "new_api", "sub2api", "openai_compatible_gateway", "litellm":
 				filter.kind = value
 			default:
 				return filter, false

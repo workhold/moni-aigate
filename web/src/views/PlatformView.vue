@@ -10,7 +10,8 @@ import GatewayOnboarding from '../components/GatewayOnboarding.vue'
 import GatewayProbeHistory from '../components/GatewayProbeHistory.vue'
 import ChannelRequestHistory from '../components/ChannelRequestHistory.vue'
 import ChannelVersionImpact from '../components/ChannelVersionImpact.vue'
-import NewAPIConfig from '../components/NewAPIConfig.vue'
+import GatewayConfig from '../components/GatewayConfig.vue'
+import { gatewayConfigKind } from '../gateway-config'
 import CredentialPool from '../components/CredentialPool.vue'
 import ChannelOperations from '../components/ChannelOperations.vue'
 import RouteEditor from '../components/RouteEditor.vue'
@@ -161,7 +162,7 @@ const gatewayDraft = ref<GatewayBindingDraft | null>(null)
 const probeHistoryOpen = ref(false), probeHistoryTarget = ref<ProbeHistoryChannel | null>(null)
 const channelHistoryOpen = ref(false), channelHistoryTarget = ref<ProbeHistoryChannel | null>(null)
 const impactTarget = ref<(ProbeHistoryChannel & { external: boolean }) | null>(null)
-const newAPITarget = ref<ProbeHistoryChannel | null>(null)
+const gatewayConfigTarget = ref<ProbeHistoryChannel | null>(null)
 const canReadChannelHistory = computed(() => (isAdmin.value || isObserver.value) && !session.mfaPending && !session.enrollmentRequired)
 function openVersionImpact(row: Row) {
   if (!canReadChannelHistory.value || resource.value !== 'channels') return
@@ -169,9 +170,9 @@ function openVersionImpact(row: Row) {
     impactTarget.value = { ...channelRequestHistoryTarget(row), external: externalProbeHistoryChannel(row) }
   } catch (cause) { ElMessage.error(errorText(cause)) }
 }
-function openNewAPIConfig(row: Row) {
-  if (!canReadChannelHistory.value || resource.value !== 'channels' || row.channel_kind !== 'new_api') return
-  try { newAPITarget.value = probeHistoryChannel(row) }
+function openGatewayConfig(row: Row) {
+  if (!canReadChannelHistory.value || resource.value !== 'channels' || !gatewayConfigKind(row.channel_kind) || !externalProbeHistoryChannel(row)) return
+  try { gatewayConfigTarget.value = { ...probeHistoryChannel(row), channelKind: row.channel_kind } }
   catch (cause) { ElMessage.error(errorText(cause)) }
 }
 function openVersionHistory(kind: 'calls' | 'probes', version: ProbeHistoryVersion) {
@@ -215,6 +216,7 @@ function reviewGatewayDraft(target: GatewayRouteTarget, draft: GatewayBindingDra
 }
 function channelKindLabel(kind: unknown) {
   if (kind === 'sub2api') return 'Sub2API'
+  if (kind === 'litellm') return 'LiteLLM'
   if (kind === 'direct') return '直连'
   return gatewayKinds.find(option => option.id === kind)?.title ?? '未知渠道类型'
 }
@@ -634,7 +636,7 @@ watch([resource, platformContext, reconciliationRoute, reconciliationAccess], ()
 watch([resource, platformContext], () => { gatewayOpen.value = false; existingGateway.value = null; gatewayDraft.value = null }, { flush: 'sync' })
 watch([resource, platformContext, canReadChannelHistory], () => {
   impactTarget.value = null
-  newAPITarget.value = null
+  gatewayConfigTarget.value = null
   probeHistoryOpen.value = false; probeHistoryTarget.value = null
   channelHistoryOpen.value = false; channelHistoryTarget.value = null
 }, { flush: 'sync' })
@@ -721,7 +723,7 @@ onBeforeUnmount(() => listScope.reset())
             <el-button v-if="canReadChannelHistory && externalProbeHistoryChannel(row)" link type="primary" @click="openProbeHistory(row)">试调历史</el-button>
             <el-button v-if="canReadChannelHistory" link type="primary" @click="openChannelHistory(row)">调用记录</el-button>
             <el-button v-if="canReadChannelHistory" link type="primary" @click="openVersionImpact(row)">版本对比</el-button>
-            <el-button v-if="canReadChannelHistory && row.channel_kind === 'new_api' && externalProbeHistoryChannel(row)" link type="primary" @click="openNewAPIConfig(row)">网关配置</el-button>
+            <el-button v-if="canReadChannelHistory && gatewayConfigKind(row.channel_kind) && externalProbeHistoryChannel(row)" link type="primary" @click="openGatewayConfig(row)">网关配置</el-button>
             <el-button v-if="isAdmin" link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button>
           </template>
           <template v-else-if="resource === 'catalog'"><el-button v-if="isAdmin" link type="primary" @click="editRoute(row)">路由</el-button><el-button v-if="isAdmin" link type="primary" @click="showRouteHistory(row)">历史</el-button><el-button v-if="isAdmin" link type="primary" @click="showModelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="editAliases(row)">别名</el-button><el-button v-if="isAdmin" link type="primary" @click="editPublication(row)">公开设置</el-button><el-button v-if="isAdmin" link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
@@ -750,7 +752,7 @@ onBeforeUnmount(() => listScope.reset())
   <ChannelDiscovery v-model="discoveryOpen" :channel="discoveryChannel" />
   <GatewayOnboarding v-if="resource === 'channels' && isAdmin" v-model="gatewayOpen" :existing="existingGateway" @changed="load('')" @review="reviewGatewayDraft" />
   <ChannelVersionImpact v-if="impactTarget && canReadChannelHistory" :channel="impactTarget" :external="impactTarget.external" @close="impactTarget = null" @history="openVersionHistory" />
-  <NewAPIConfig v-if="newAPITarget && canReadChannelHistory" :channel="newAPITarget" @close="newAPITarget = null" />
+  <GatewayConfig v-if="gatewayConfigTarget && canReadChannelHistory" :channel="gatewayConfigTarget" @close="gatewayConfigTarget = null" />
   <GatewayProbeHistory v-if="resource === 'channels' && canReadChannelHistory" v-model="probeHistoryOpen" :channel="probeHistoryTarget" />
   <ChannelRequestHistory v-if="resource === 'channels' && canReadChannelHistory" v-model="channelHistoryOpen" :channel="channelHistoryTarget" />
   <ReleaseQualification v-model="releaseOpen" :channel="releaseChannel" :model="releaseModel" />

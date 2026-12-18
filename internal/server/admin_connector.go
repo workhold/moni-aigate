@@ -109,6 +109,87 @@ func newAPIMapping(mapping map[string]string) string {
 	return strings.Join(pairs, ";")
 }
 
+// liteLLMConnector adapts the LiteLLM management read to the generic
+// read-only contract. A resource is one deployment, not one public model
+// name, because LiteLLM routes a model group to several deployments.
+type liteLLMConnector struct {
+	connectionsFile func() string
+	client          func() *provider.Client
+}
+
+func (connector liteLLMConnector) Kind() string { return "litellm" }
+
+func (connector liteLLMConnector) Capabilities(ctx context.Context, target adminconnector.Target) (adminconnector.Capabilities, error) {
+	capabilities := adminconnector.Capabilities{
+		Kind:            connector.Kind(),
+		ReadSnapshot:    true,
+		BuildChangePlan: true,
+		Write:           false,
+	}
+	if !target.Enabled {
+		capabilities.BlockedReason = "channel_disabled"
+		return capabilities, nil
+	}
+	connections, valid := loadLiteLLMConnections(connector.connectionsFile(), target.ServiceURL, target.CIDRs)
+	if !valid {
+		capabilities.BlockedReason = "config_invalid"
+		return capabilities, nil
+	}
+	if len(connections) == 0 {
+		capabilities.BlockedReason = "no_connection"
+		return capabilities, nil
+	}
+	names := make([]string, 0, len(connections))
+	for _, connection := range connections {
+		names = append(names, connection.Name)
+	}
+	sort.Strings(names)
+	capabilities.Connections = names
+	return capabilities, nil
+}
+
+func (connector liteLLMConnector) ReadSnapshot(ctx context.Context, target adminconnector.Target, connection adminconnector.Connection) (adminconnector.Snapshot, error) {
+	snapshot := adminconnector.Snapshot{Kind: connector.Kind(), Connection: connection.Name, AdminURL: connection.AdminURL, Resources: []adminconnector.Resource{}}
+	endpoint, ok := connection.Endpoint.(provider.Endpoint)
+	if !ok {
+		return snapshot, errors.New("litellm connector: invalid endpoint")
+	}
+	deployments, err := connector.client().ReadLiteLLMModels(ctx, endpoint)
+	if err != nil {
+		return adminconnector.Snapshot{}, err
+	}
+	for _, deployment := range deployments {
+		snapshot.Resources = append(snapshot.Resources, liteLLMResource(deployment))
+	}
+	snapshot.ObservedAt = time.Now().UTC()
+	return snapshot, nil
+}
+
+func liteLLMResource(deployment provider.LiteLLMDeployment) adminconnector.Resource {
+	inputCost, outputCost := "unknown", "unknown"
+	if deployment.InputCostPerToken != nil {
+		inputCost = *deployment.InputCostPerToken
+	}
+	if deployment.OutputCostPerToken != nil {
+		outputCost = *deployment.OutputCostPerToken
+	}
+	source := "config"
+	if deployment.DBModel {
+		source = "database"
+	}
+	return adminconnector.Resource{
+		ID: deployment.ID, Name: deployment.ModelName, Models: []string{deployment.ModelName},
+		Fields: []adminconnector.Field{
+			{Name: "litellm_model", Value: deployment.LitellmModel},
+			{Name: "provider", Value: deployment.CustomLLMProvider},
+			{Name: "api_base", Value: deployment.APIBase},
+			{Name: "config_source", Value: source},
+			{Name: "input_cost_per_token", Value: inputCost},
+			{Name: "output_cost_per_token", Value: outputCost},
+		},
+	}
+}
+
 // adminConnectorView is the generic read surface. It reuses each adapter's
 // persisted observations and never issues a downstream request.
 func (server *Server) adminConnectorView(ctx *gin.Context) {
@@ -143,27 +224,47 @@ func (server *Server) adminConnectorView(ctx *gin.Context) {
 		return
 	}
 	view := adminConnectorResponse{Capabilities: capabilities}
-	if target.Kind == "new_api" {
+	var observedAt *time.Time
+	var errorCode string
+	var current, previous *adminconnector.Snapshot
+	switch target.Kind {
+	case "new_api":
 		newAPI, err := server.Catalog.NewAPIView(ctx.Request.Context(), ctx.Param("id"))
 		if server.channelRequestHistoryError(ctx, err) {
 			return
 		}
-		view.ObservedAt = newAPI.LastAttempt
-		view.ErrorCode = newAPI.ErrorCode
+		observedAt, errorCode = newAPI.LastAttempt, newAPI.ErrorCode
 		if newAPI.Current != nil {
-			current := newAPISnapshotToGeneric(*newAPI.Current)
-			view.Current = &current
+			converted := newAPISnapshotToGeneric(*newAPI.Current)
+			current = &converted
 			if newAPI.Previous != nil {
-				previous := newAPISnapshotToGeneric(*newAPI.Previous)
-				view.Previous = &previous
-				plan, planErr := adminconnector.BuildChangePlan(previous, current)
-				if planErr != nil {
-					server.error(ctx, planErr)
-					return
-				}
-				view.ChangePlan = &plan
+				convertedPrevious := newAPISnapshotToGeneric(*newAPI.Previous)
+				previous = &convertedPrevious
 			}
 		}
+	case "litellm":
+		liteLLM, err := server.Catalog.LiteLLMView(ctx.Request.Context(), ctx.Param("id"))
+		if server.channelRequestHistoryError(ctx, err) {
+			return
+		}
+		observedAt, errorCode = liteLLM.LastAttempt, liteLLM.ErrorCode
+		if liteLLM.Current != nil {
+			converted := liteLLMSnapshotToGeneric(*liteLLM.Current)
+			current = &converted
+			if liteLLM.Previous != nil {
+				convertedPrevious := liteLLMSnapshotToGeneric(*liteLLM.Previous)
+				previous = &convertedPrevious
+			}
+		}
+	}
+	view.ObservedAt, view.ErrorCode, view.Current, view.Previous = observedAt, errorCode, current, previous
+	if current != nil && previous != nil {
+		plan, planErr := adminconnector.BuildChangePlan(*previous, *current)
+		if planErr != nil {
+			server.error(ctx, planErr)
+			return
+		}
+		view.ChangePlan = &plan
 	}
 	server.ok(ctx, view)
 }
@@ -194,5 +295,16 @@ func newAPISnapshotToGeneric(snapshot catalog.NewAPISnapshot) adminconnector.Sna
 		})
 	}
 	sort.Slice(generic.Resources, func(i, j int) bool { return generic.Resources[i].ID < generic.Resources[j].ID })
+	return generic
+}
+
+func liteLLMSnapshotToGeneric(snapshot catalog.LiteLLMSnapshot) adminconnector.Snapshot {
+	generic := adminconnector.Snapshot{
+		Kind: "litellm", ObservedAt: snapshot.ObservedAt, Connection: snapshot.Connection,
+		AdminURL: snapshot.AdminURL, Resources: []adminconnector.Resource{},
+	}
+	for _, deployment := range snapshot.Deployments {
+		generic.Resources = append(generic.Resources, liteLLMResource(deployment))
+	}
 	return generic
 }

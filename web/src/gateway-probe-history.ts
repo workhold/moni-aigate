@@ -3,7 +3,8 @@ import type { Envelope } from './api.ts'
 import { commerceObject, commerceTime, commerceUUID } from './commerce.ts'
 import { createCommerceScope } from './commerce-state.ts'
 
-export interface ProbeHistoryChannel { id: string; name: string; currentVersion: string; initialVersion?: ProbeHistoryVersion }
+export type ExternalChannelKind = 'new_api' | 'sub2api' | 'openai_compatible_gateway' | 'litellm'
+export interface ProbeHistoryChannel { id: string; name: string; currentVersion: string; channelKind?: ExternalChannelKind; initialVersion?: ProbeHistoryVersion }
 export interface ProbeHistoryVersion { id: string; channel_id: string; created_at: string; is_current: boolean }
 type ProbeUsage = 'confirmed_final' | 'provisional' | 'missing' | 'conflicting'
 export interface ProbeHistoryRow {
@@ -22,13 +23,16 @@ export interface ProbeHistoryRow {
 }
 
 export function externalProbeHistoryChannel(row: Record<string, unknown>) {
-  return row.integration_mode === 'external_relay' &&
-    (row.channel_kind === 'new_api' || row.channel_kind === 'sub2api' || row.channel_kind === 'openai_compatible_gateway')
+  return row.integration_mode === 'external_relay' && externalChannelKind(row.channel_kind)
+}
+
+export function externalChannelKind(value: unknown): value is ExternalChannelKind {
+  return value === 'new_api' || value === 'sub2api' || value === 'openai_compatible_gateway' || value === 'litellm'
 }
 
 export function probeHistoryChannel(row: Record<string, unknown>): ProbeHistoryChannel {
   if (!externalProbeHistoryChannel(row) || typeof row.name !== 'string') throw new Error('该渠道未登记为外部转发网关。')
-  return { id: commerceUUID(row.id), name: row.name, currentVersion: commerceUUID(row.current_version) }
+  return { id: commerceUUID(row.id), name: row.name, currentVersion: commerceUUID(row.current_version), channelKind: row.channel_kind as ExternalChannelKind }
 }
 
 export function historyCursor(value: unknown): string {

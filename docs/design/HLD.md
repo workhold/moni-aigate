@@ -175,6 +175,8 @@ PR-D 已实现最多两个 worker 的 14 片调度、双活动 cluster 的同名
 
 [New API 只读管理接入](../../specs/041-profit-hybrid-platform/p2-new-api-readonly.md)通过独立的服务端管理凭据读取内部渠道配置。管理员手动刷新后可以对比最近两次成功快照，查看可能受影响的已发布模型。
 
+[LiteLLM 只读管理接入](../../specs/041-profit-hybrid-platform/p2-lite-llm-readonly.md)是第二种管理连接器，用来验证统一管理面对不同网关概念是否成立。LiteLLM 以 deployment 为资源、以 `model_name` 为公开模型名，同一个名字可以对应多个 deployment；控制台因此按 deployment 展示并比较，而不是套用 New API 的扁平渠道列表。`db_model` 直接标出条目来自数据库还是 `config.yaml`，后者在 aigate 内只读，修改仍需编辑文件并重启 LiteLLM。
+
 [网关监控首片](../../specs/041-profit-hybrid-platform/p2-request-impact.md)按文本推理 HTTP 入口计数，包含准入前拒绝。单活动实例内按分钟聚合七天，重启重新累计，界面展示实际覆盖时间。上游协议完成、本地完整写出和账务结算分别取证，监控读取不访问供应商或改变路由。
 
 [上游质量](../../specs/041-profit-hybrid-platform/p2-upstream-quality.md)从持久文本尝试读取渠道版本排行、模型协议成功率、流式首内容延迟、已确认 Token 和分币采购成本。首跳失败与回退后协议完成独立可见。按尝试创建窗口、实际版本、上游模型与异常状态打开调用记录，再进入原请求查单。
