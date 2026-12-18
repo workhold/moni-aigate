@@ -4,12 +4,13 @@ import { Refresh } from '@element-plus/icons-vue'
 import { errorText, request } from '../api'
 import { time } from '../format'
 import type { ProbeHistoryChannel } from '../gateway-probe-history'
-import { channelStatus, gatewayChanges, gatewayImpact, modelLines, parseGatewayConfig } from '../new-api-admin'
-import type { GatewayConfig } from '../new-api-admin'
+import { channelStatus, gatewayChanges, gatewayImpact, modelLines, parseAdminConnector, parseGatewayConfig } from '../new-api-admin'
+import type { AdminConnectorView, GatewayConfig } from '../new-api-admin'
 
 const props = defineProps<{ channel: ProbeHistoryChannel }>()
 const emit = defineEmits<{ close: [] }>()
 const view = shallowRef<GatewayConfig | null>(null)
+const connector = shallowRef<AdminConnectorView | null>(null)
 const connection = ref(''), busy = ref(false), error = ref('')
 const tab = ref('channels'), page = ref(1), pageSize = 15
 const changes = computed(() => view.value?.current ? gatewayChanges(view.value.current, view.value.previous) : [])
@@ -40,6 +41,9 @@ async function load(refresh = false) {
     if (!active()) return
     const data = parseGatewayConfig(result.data, channel)
     view.value = data
+    try {
+      connector.value = parseAdminConnector((await request(`/platform/channels/${channel}/admin-connector`, 'GET', undefined, undefined, active)).data)
+    } catch { if (active()) connector.value = null }
     connection.value = data.connections.find(item => item.name === data.last_connection)?.name ?? data.connections[0]?.name ?? ''
     page.value = 1
   } catch (cause) {
@@ -51,6 +55,7 @@ async function load(refresh = false) {
 watch(tab, () => { page.value = 1 })
 watch(() => props.channel.id, () => {
   view.value = null
+  connector.value = null
   tab.value = 'channels'
   connection.value = ''
   void load()
@@ -72,6 +77,13 @@ onBeforeUnmount(() => { generation++ })
         </div>
         <el-alert v-else :title="view.config_valid ? '请先在服务端为此渠道配置具有渠道读取权限的 New API 管理连接。' : '管理连接配置读取失败，请检查服务端配置。'" type="warning" :closable="false" />
         <p v-if="!view.enabled" class="muted">渠道已停用或隔离，可查看最近保存的配置。</p>
+        <div v-if="connector" class="connector-capabilities" data-testid="admin-connector-capabilities">
+          <el-tag size="small" type="info">只读连接器 · {{ connector.capabilities.kind }}</el-tag>
+          <span class="muted">可读取快照、生成差异草稿；不能写入下游配置。</span>
+          <el-tag v-if="connector.change_plan" size="small" :type="connector.change_plan.summary.add + connector.change_plan.summary.remove + connector.change_plan.summary.change ? 'warning' : 'success'">
+            差异草稿 新增 {{ connector.change_plan.summary.add }} · 移除 {{ connector.change_plan.summary.remove }} · 变更 {{ connector.change_plan.summary.change }}
+          </el-tag>
+        </div>
         <el-alert v-if="view.error_code" type="error" :closable="false" :title="`${view.last_connection} · ${time(view.last_attempt)} 刷新失败。${messages[view.error_code]}`" />
         <template v-if="view.current">
           <p class="saved">最近成功读取 {{ time(view.current.observed_at) }} · {{ view.current.connection }} · {{ view.current.admin_url }}</p>
@@ -125,6 +137,7 @@ onBeforeUnmount(() => { generation++ })
 .connection, .el-alert, .pagination { margin-top: 14px; }
 .connection .el-select { flex: 1 1 230px; min-width: 0; }
 .saved { margin: 14px 0 8px; font-size: 13px; }
+.connector-capabilities { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 13px; }
 article { padding: 12px 4px; border-bottom: 1px solid var(--el-border-color-lighter); line-height: 1.8; }
 article .mono, .muted { font-size: 13px; }
 .pagination { justify-content: flex-end; }

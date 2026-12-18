@@ -58,7 +58,7 @@
 - [x] 查单和收费核对可双向定位原业务记录，按既有角色与预占事实展示操作。[子规格](p2-request-reconciliation-links.md)
 - [ ] ExecutionAdapter 不改变现有选择/首事件/取消/重试结果，ExecutionEvidence 只追加原 attempt。
 - [ ] 完成供应与执行、商品与路由、请求与利润三个工作台。
-- [ ] AdminConnector 先只读 Capabilities/ReadSnapshot/BuildChangePlan； unmanaged 默认不写。
+- [x] AdminConnector 只读层落地 `Capabilities/ReadSnapshot/BuildChangePlan`，按 `channel_kind` 注册适配器，New API 为首个实现；写能力恒为 false，未注册类型拒绝。[子规格](p2-admin-connector-readonly.md)
 - [ ] 每资源一个写者，operation 持久化、基线摘要、read-back 和 unknown 原操作核查。
 - [ ] 浏览器只有 aigate 同源流量，秘密不进入 DTO/DOM/journal/日志/导出/截图。
 

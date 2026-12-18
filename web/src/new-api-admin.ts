@@ -33,6 +33,10 @@ function setting(value: unknown) {
   return value
 }
 
+function optionalText(value: unknown, max: number) {
+  return value === '' ? '' : commerceText(value, max)
+}
+
 function parseGatewayChannel(value: unknown): GatewayChannel {
   const row = commerceObject(value, ['id', 'name', 'status', 'models', 'mapping', 'priority', 'weight'])
   if (typeof row.status !== 'number' || ![1, 2, 3].includes(row.status) || !Array.isArray(row.models) ||
@@ -146,4 +150,49 @@ export function gatewayImpact(view: GatewayConfig) {
     const status = !now.length ? '目录缺失' : !available.length ? '全部停用' : `${available.length} 个启用渠道`
     return { ...binding, status, changed, targets: available.map(row => `${row.name} → ${mappedModel(row, model)}`) }
   })
+}
+
+export interface AdminCapabilities {
+  kind: string
+  read_snapshot: boolean
+  build_change_plan: boolean
+  write: boolean
+  blocked_reason: string
+  connections: string[]
+}
+export interface AdminChangePlan {
+  kind: string
+  summary: { add: number; remove: number; change: number }
+}
+export interface AdminConnectorView {
+  capabilities: AdminCapabilities
+  observed_at: string | null
+  error_code: string
+  change_plan: AdminChangePlan | null
+}
+
+export function parseAdminConnector(value: unknown): AdminConnectorView {
+  const view = commerceObject(value, ['capabilities', 'observed_at', 'error_code', 'current', 'previous', 'change_plan'])
+  const caps = commerceObject(view.capabilities, ['kind', 'read_snapshot', 'build_change_plan', 'write', 'blocked_reason', 'connections'])
+  if (!Array.isArray(caps.connections) || caps.connections.length > 256) invalid()
+  const capabilities: AdminCapabilities = {
+    kind: commerceText(caps.kind, 32), read_snapshot: flag(caps.read_snapshot), build_change_plan: flag(caps.build_change_plan),
+    write: flag(caps.write), blocked_reason: optionalText(caps.blocked_reason, 64),
+    connections: caps.connections.map(name => commerceText(name, 80)),
+  }
+  if (capabilities.write) invalid()
+  let change_plan: AdminChangePlan | null = null
+  if (view.change_plan !== null) {
+    const plan = commerceObject(view.change_plan, ['kind', 'changes', 'summary'])
+    const summary = commerceObject(plan.summary, ['add', 'remove', 'change'])
+    const count = (raw: unknown) => { if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0) invalid(); return raw }
+    change_plan = { kind: commerceText(plan.kind, 32), summary: { add: count(summary.add), remove: count(summary.remove), change: count(summary.change) } }
+    if (change_plan.kind !== capabilities.kind) invalid()
+  }
+  return {
+    capabilities,
+    observed_at: view.observed_at === null ? null : historyTime(view.observed_at),
+    error_code: optionalText(view.error_code, 64),
+    change_plan,
+  }
 }

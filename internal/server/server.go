@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/moni-ai/moni-aigate/internal/adminconnector"
 	"github.com/moni-ai/moni-aigate/internal/billing"
 	"github.com/moni-ai/moni-aigate/internal/catalog"
 	"github.com/moni-ai/moni-aigate/internal/config"
@@ -47,6 +48,7 @@ type Server struct {
 	PeriodicReader         *periodicbudget.Reader
 	PeriodicCommander      *periodicbudget.Commander
 	Provider               *provider.Client
+	AdminConnectors        *adminconnector.Registry
 	ImageAdapter           provider.SynchronousMediaAdapter
 	ImageProfile           media.Profile
 	ImageService           *media.Orchestrator
@@ -97,7 +99,13 @@ func New(c config.Config, p *pgxpool.Pool, assets fs.FS, log *telemetry.Logger) 
 	identities.EnforcePlatformMFA = c.MFAEnforcePlatform
 	taskStore, _ := tasks.NewPostgresStore(p, "")
 	runtime := newMediaProviderRuntime(c)
-	return &Server{Config: c, Pool: p, Identity: identities, Catalog: catalog.New(p, c.Secrets), Billing: billing.New(p), Procurement: procurement.New(p), Provider: provider.NewClient(c.ProviderTimeouts.ClientOptions()), ImageAdapter: runtime.mediaAdapter, ImageProfile: runtime.imageProfile, ImageService: runtime.imageService, Realtime: runtime.realtimeService, RealtimeAdapter: runtime.realtimeAdapter, RealtimeTimeout: realtime.DefaultTurnTTL, Routing: routing.NewEngine(routing.Config{}), TaskStore: taskStore, TaskAdapter: runtime.taskAdapter, MediaAdapter: runtime.mediaAdapter, Log: log, limits: map[string]*rate.Limiter{}, limitSeen: map[string]time.Time{}, keyRuntime: map[string]*keyRuntimeState{}, global: make(chan struct{}, 100), probes: make(chan struct{}, 4), tenantPermits: map[string]int{}, keyPermits: map[string]int{}, assets: assets, imageByIdempotency: make(map[string]*imageRequestRecord), imageByID: make(map[string]*imageRequestRecord)}
+	server := &Server{Config: c, Pool: p, Identity: identities, Catalog: catalog.New(p, c.Secrets), Billing: billing.New(p), Procurement: procurement.New(p), Provider: provider.NewClient(c.ProviderTimeouts.ClientOptions()), ImageAdapter: runtime.mediaAdapter, ImageProfile: runtime.imageProfile, ImageService: runtime.imageService, Realtime: runtime.realtimeService, RealtimeAdapter: runtime.realtimeAdapter, RealtimeTimeout: realtime.DefaultTurnTTL, Routing: routing.NewEngine(routing.Config{}), TaskStore: taskStore, TaskAdapter: runtime.taskAdapter, MediaAdapter: runtime.mediaAdapter, Log: log, limits: map[string]*rate.Limiter{}, limitSeen: map[string]time.Time{}, keyRuntime: map[string]*keyRuntimeState{}, global: make(chan struct{}, 100), probes: make(chan struct{}, 4), tenantPermits: map[string]int{}, keyPermits: map[string]int{}, assets: assets, imageByIdempotency: make(map[string]*imageRequestRecord), imageByID: make(map[string]*imageRequestRecord)}
+	server.AdminConnectors = adminconnector.NewRegistry()
+	server.AdminConnectors.Register(newAPIConnector{
+		connectionsFile: func() string { return server.Config.NewAPIAdminConnectionsFile },
+		client:          func() *provider.Client { return server.Provider },
+	})
+	return server
 }
 func (s *Server) Ready(v bool) { s.ready.Store(v) }
 func (s *Server) Engine() *gin.Engine {
@@ -221,6 +229,7 @@ func (s *Server) Engine() *gin.Engine {
 	p.GET("/channels/:id/request-attempts", s.channelRequestAttempts)
 	p.GET("/channels/:id/version-impact", s.channelVersionImpact)
 	p.GET("/channels/:id/new-api", s.newAPIView)
+	p.GET("/channels/:id/admin-connector", s.adminConnectorView)
 	p.POST("/channels/:id/new-api/refresh", s.refreshNewAPI)
 	p.POST("/channels/:id/discover-models", s.discoverModels)
 	p.GET("/channels/:id/model-discoveries", s.modelDiscoveries)
@@ -660,6 +669,7 @@ func observerReadablePath(method, path string) bool {
 		"/api/platform/channels/:id/request-attempts",
 		"/api/platform/channels/:id/version-impact",
 		"/api/platform/channels/:id/new-api",
+		"/api/platform/channels/:id/admin-connector",
 		"/api/platform/channels/:id/model-discoveries",
 		"/api/platform/channels/:id/model-discoveries/:discoveryID",
 		"/api/platform/models",

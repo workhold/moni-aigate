@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/moni-ai/moni-aigate/internal/adminconnector"
 	"github.com/moni-ai/moni-aigate/internal/catalog"
 )
 
@@ -113,5 +115,76 @@ func TestNewAPIAdminReadOnly(t *testing.T) {
 	var safe bool
 	if err = fixture.pool.QueryRow(ctx, `SELECT count(*)=3 AND bool_and(coalesce(channels::text,'') NOT LIKE '%private%') FROM new_api_observations WHERE channel_id=$1`, channel).Scan(&safe); err != nil || !safe {
 		t.Fatal("unexpected data stored")
+	}
+	assertAdminConnectorContract(t, fixture, channel, direct, access, &calls)
+}
+
+// assertAdminConnectorContract exercises the generic read-only management plane
+// on top of the real New API adapter: capabilities, snapshot projection, change
+// plan, RBAC and redaction.
+func assertAdminConnectorContract(t *testing.T, fixture *discoveryFixture, channel, direct, access string, calls *atomic.Int32) {
+	t.Helper()
+	path := fixture.path("/admin-connector")
+	var finance string
+	if err := fixture.pool.QueryRow(context.Background(), `SELECT id FROM users WHERE platform_role='finance_operator'`).Scan(&finance); err != nil {
+		t.Fatal(err)
+	}
+	other, _ := authSession(t, fixture.server, fixture.pool, finance, "", true, false)
+	check := func(session string, expected int) []byte {
+		t.Helper()
+		status, raw := fixture.call(t, "GET", path, "", session, "")
+		if status != expected {
+			t.Fatalf("admin connector status %d want %d: %s", status, expected, raw)
+		}
+		for _, hidden := range []string{access, "private-key", "private-header", "private upstream error"} {
+			if strings.Contains(string(raw), hidden) {
+				t.Fatal("admin connector leaked management details")
+			}
+		}
+		return raw
+	}
+	check(other, 403)
+	status, _ := fixture.call(t, "GET", "/api/platform/channels/"+direct+"/admin-connector", "", fixture.session, "")
+	if status != 404 {
+		t.Fatalf("direct channel exposed a management connector: %d", status)
+	}
+	raw := check(fixture.session, 200)
+	var response struct {
+		Data struct {
+			Capabilities struct {
+				Kind            string   `json:"kind"`
+				ReadSnapshot    bool     `json:"read_snapshot"`
+				BuildChangePlan bool     `json:"build_change_plan"`
+				Write           bool     `json:"write"`
+				BlockedReason   string   `json:"blocked_reason"`
+				Connections     []string `json:"connections"`
+			} `json:"capabilities"`
+			Current    *adminconnector.Snapshot   `json:"current"`
+			Previous   *adminconnector.Snapshot   `json:"previous"`
+			ChangePlan *adminconnector.ChangePlan `json:"change_plan"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &response); err != nil {
+		t.Fatal(err)
+	}
+	capabilities := response.Data.Capabilities
+	if capabilities.Kind != "new_api" || !capabilities.ReadSnapshot || !capabilities.BuildChangePlan || capabilities.Write ||
+		capabilities.BlockedReason != "" || len(capabilities.Connections) != 1 || capabilities.Connections[0] != "reader" {
+		t.Fatalf("unexpected capabilities: %+v", capabilities)
+	}
+	if response.Data.Current == nil || response.Data.Previous == nil || response.Data.ChangePlan == nil {
+		t.Fatalf("missing snapshot or change plan: %+v", response.Data)
+	}
+	if len(response.Data.Current.Resources) != 1 || response.Data.Current.Resources[0].ID != "10" {
+		t.Fatalf("unexpected projected resources: %+v", response.Data.Current.Resources)
+	}
+	if response.Data.ChangePlan.Summary.Change != 1 || len(response.Data.ChangePlan.Changes) != 1 ||
+		response.Data.ChangePlan.Changes[0].Kind != adminconnector.ChangeModify {
+		t.Fatalf("weight change was not planned: %+v", response.Data.ChangePlan)
+	}
+	before := calls.Load()
+	check(fixture.session, 200)
+	if calls.Load() != before {
+		t.Fatal("reading the admin connector view dispatched a downstream request")
 	}
 }

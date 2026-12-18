@@ -28,8 +28,11 @@ type newAPIConnection struct {
 var scopedNewAPIToken = regexp.MustCompile(`^nap_[A-Za-z0-9_-]{43}$`)
 
 func (server *Server) newAPIConnections(target catalog.NewAPITarget) ([]newAPIConnection, bool) {
+	return loadNewAPIConnections(server.Config.NewAPIAdminConnectionsFile, target.ServiceURL, target.CIDRs)
+}
+
+func loadNewAPIConnections(path, serviceURL string, cidrs []string) ([]newAPIConnection, bool) {
 	connections := []newAPIConnection{}
-	path := server.Config.NewAPIAdminConnectionsFile
 	if path == "" {
 		return connections, true
 	}
@@ -55,7 +58,7 @@ func (server *Server) newAPIConnections(target catalog.NewAPITarget) ([]newAPICo
 		if service == "" || len(fields) != 4 {
 			return []newAPIConnection{}, false
 		}
-		if strings.TrimRight(service, "/") != target.ServiceURL {
+		if strings.TrimRight(service, "/") != serviceURL {
 			continue
 		}
 		name, _ := fields["name"].(string)
@@ -68,7 +71,7 @@ func (server *Server) newAPIConnections(target catalog.NewAPITarget) ([]newAPICo
 			!scopedNewAPIToken.MatchString(token) || strings.Contains(name, token) || strings.Contains(address, token) {
 			return []newAPIConnection{}, false
 		}
-		endpoint := provider.Endpoint{URL: address, APIKey: token, Network: catalog.NetworkPolicy(address, target.CIDRs)}
+		endpoint := provider.Endpoint{URL: address, APIKey: token, Network: catalog.NetworkPolicy(address, cidrs)}
 		if provider.ValidateEndpointConfig(endpoint) != nil {
 			return []newAPIConnection{}, false
 		}

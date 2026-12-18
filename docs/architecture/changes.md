@@ -10214,3 +10214,28 @@ Exclude regenerated 029 backup-restore evidence and cover it with a unit test
 - modified `scripts/check-architecture/main_test.go`
 
 </details>
+
+## 2026-12-18T02:44:41Z · 2850336c2d87
+
+Add read-only AdminConnector contract with New API adapter and change-plan draft
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2805 个源文件；本次 14 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/LLD.md`
+- added `internal/adminconnector/adminconnector.go`
+- added `internal/adminconnector/adminconnector_test.go`
+- added `internal/catalog/channel_admin_target.go`
+- added `internal/server/admin_connector.go`
+- modified `internal/server/new_api_admin.go`
+- modified `internal/server/new_api_admin_integration_test.go`
+- modified `internal/server/platform_observer_integration_test.go`
+- modified `internal/server/server.go`
+- added `specs/041-profit-hybrid-platform/p2-admin-connector-readonly.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/components/NewAPIConfig.vue`
+- modified `web/src/new-api-admin.ts`
+- modified `web/tests/new-api-admin.test.mjs`
+
+</details>

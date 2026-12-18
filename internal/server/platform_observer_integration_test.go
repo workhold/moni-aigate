@@ -66,6 +66,7 @@ func TestPlatformObserverRoleMatrix(t *testing.T) {
 		"/api/platform/channels/" + channel + "/request-versions",
 		"/api/platform/channels/" + channel + "/version-impact",
 		"/api/platform/channels/" + newAPIChannel + "/new-api",
+		"/api/platform/channels/" + newAPIChannel + "/admin-connector",
 		"/api/platform/channels/" + channel + "/model-discoveries",
 		"/api/platform/channels/" + newAPIChannel + "/onboarding-probe-versions",
 		"/api/platform/channels/" + newAPIChannel + "/onboarding-probes?version_id=" + newAPIVersion,
