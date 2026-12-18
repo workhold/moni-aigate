@@ -28,8 +28,9 @@ export async function loadMe(force = false): Promise<boolean> {
 }
 export function clearSession() { sessionEpoch++; inFlight = undefined; session.me = null; session.ready = true; session.mfaPending = false; session.enrollmentRequired = false; setCsrf(''); clearOperationKeys() }
 export const isAdmin = computed(() => ['admin', 'platform_admin'].includes(session.me?.user.platform_role || ''))
+export const isObserver = computed(() => session.me?.user.platform_role === 'platform_observer')
 export const isFinance = computed(() => ['finance', 'finance_operator', 'finance_approver', 'finance_admin', 'finance_reviewer'].includes(session.me?.user.platform_role || ''))
 export const isApprover = computed(() => ['finance', 'finance_approver', 'finance_admin', 'finance_reviewer'].includes(session.me?.user.platform_role || ''))
-export const hasPlatform = computed(() => isAdmin.value || isFinance.value)
+export const hasPlatform = computed(() => isAdmin.value || isFinance.value || isObserver.value)
 export const canManageKeys = computed(() => ['owner', 'member'].includes(session.me?.tenant?.role || ''))
 export const canViewWallet = computed(() => ['owner', 'billing_viewer'].includes(session.me?.tenant?.role || ''))

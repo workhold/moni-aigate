@@ -35,7 +35,7 @@ type channelRequestAttempt struct {
 }
 
 func (s *Server) channelRequestVersions(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	query, ok := channelHistoryQuery(c, 1024, "cursor")
@@ -62,7 +62,7 @@ func validAttemptModel(model string) bool {
 }
 
 func (s *Server) channelRequestAttempts(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	query, ok := channelHistoryQuery(c, 2048, "version_id", "from", "to", "model", "status", "cursor")

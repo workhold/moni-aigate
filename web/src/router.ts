@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { hasPlatform, isAdmin, loadMe, session } from './session'
+import { hasPlatform, isAdmin, isFinance, isObserver, loadMe, session } from './session'
 import { pendingOwnership } from './console-lifecycle'
 import { captureIdentityProofBeforeHistory, discardUnclaimedIdentityProof } from './identity-proof'
 import { isAnonymousLayout } from './public-layout'
@@ -53,10 +53,11 @@ router.beforeEach(async to => {
   if (to.meta.owner && session.me?.tenant?.role !== 'owner' &&
       !(to.path === '/members' && pendingOwnership(session.me?.user.id, session.me?.tenant?.id))) return '/'
   if (to.meta.platform && !hasPlatform.value) return '/'
-  if (to.path === '/platform/gateway-monitor' && session.me?.user.platform_role !== 'admin') return '/'
-  if (['/platform/alerts', '/platform/periodic-budget', '/platform/payments', '/platform/wallet-sources', '/platform/cash-refunds'].includes(to.path) && !['admin','finance_operator','finance_approver'].includes(session.me?.user.platform_role || '')) return '/'
+  if (to.path === '/platform/gateway-monitor' && !isAdmin.value && !isObserver.value) return '/'
+  if (['/platform/periodic-budget', '/platform/payments', '/platform/wallet-sources', '/platform/cash-refunds'].includes(to.path) && !['admin','finance_operator','finance_approver'].includes(session.me?.user.platform_role || '')) return '/'
+  if (['/platform/alerts', '/platform/reports'].includes(to.path) && !isAdmin.value && !isObserver.value && !isFinance.value) return '/'
   if (to.path === '/payments' && !['owner','billing_viewer'].includes(session.me?.tenant?.role || '')) return '/'
-  if (to.meta.platform && ['tenants', 'users', 'channels', 'catalog', 'prices', 'cost-versions'].includes(String(to.params.resource)) && !isAdmin.value) return '/'
+  if (to.meta.platform && ['tenants', 'users', 'channels', 'catalog', 'prices', 'cost-versions'].includes(String(to.params.resource)) && !isAdmin.value && !isObserver.value) return '/'
   document.title = `${String(to.meta.title || '控制台')} · moni-aigate`
 })
 router.afterEach(to => { discardUnclaimedIdentityProof(to.path) })

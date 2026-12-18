@@ -79,7 +79,7 @@ func (server *Server) newAPIConnections(target catalog.NewAPITarget) ([]newAPICo
 }
 
 func (server *Server) newAPIView(ctx *gin.Context) {
-	if !server.admin(ctx) {
+	if !server.observer(ctx) {
 		return
 	}
 	if _, valid := channelHistoryQuery(ctx, 0); !valid {

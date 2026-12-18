@@ -448,7 +448,11 @@ class Browser:
 
     def click_visible(self, selector: str):
         point = self.evaluate(f"(()=>{{const e=document.querySelector({json.dumps(selector)});if(!e)return null;e.scrollIntoView({{block:'center',inline:'center'}});const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{{x:r.left+r.width/2,y:r.top+r.height/2,left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewport:innerWidth,height:innerHeight,hit:hit===e||e.contains(hit)}}}})()")
-        if not point or not point['hit'] or point['left'] < 0 or point['right'] > point['viewport'] or point['top'] < 0 or point['bottom'] > point['height']:
+        # A click lands on the element centre, not its full rectangle. Element
+        # Plus poppers may overhang the viewport edge by a few pixels while the
+        # centre remains visible and hit-testable, so require the centre inside
+        # the viewport and a positive hit at that exact point.
+        if not point or not point['hit'] or not 0 <= point['x'] < point['viewport'] or not 0 <= point['y'] < point['height']:
             raise RuntimeError(f"visible click target is outside the viewport or covered: {selector} {point}")
         for event in ('mousePressed', 'mouseReleased'):
             self.cdp.call('Input.dispatchMouseEvent', {'type': event, 'x': point['x'], 'y': point['y'], 'button': 'left', 'clickCount': 1})
@@ -1097,6 +1101,52 @@ class Browser:
             self.last_login = max(self.last_login, account.last_login)
             account.close()
         return {"name": "管理员实际修改现有账号的角色，回读财务审批权限，旧会话失效，重新登录后保留原租户所有者角色"}
+
+    def check_platform_observer(self) -> dict:
+        fixture = uuid.uuid4().hex[:12]
+        email = f"qa-platform-observer-{fixture}@example.com"
+        passphrase = uuid.uuid4().hex
+        tenant = self.api("/api/platform/tenants", "POST", {
+            "name": f"qa-observer-tenant-{fixture}", "owner_email": email,
+            "owner_password": passphrase, "model_ids": [],
+        })["data"]["id"]
+        account = Browser(self.base_url, self.output)
+        try:
+            account.last_login = self.last_login
+            account.login(email, passphrase)
+            before = account.api("/api/me")["data"]
+            if before["user"]["platform_role"] != "none" or before["tenant"]["id"] != tenant:
+                raise RuntimeError("observer fixture did not start as a customer owner")
+            self.navigate("/platform/users", "平台账号")
+            self.click_row_action(email, "修改角色")
+            dialog = '[data-testid="platform-role-dialog"]'
+            self.wait(f"!!document.querySelector({json.dumps(dialog)})")
+            self.select_form_item("新平台角色", "平台只读值班")
+            self.click_text("确认修改", dialog + " button")
+            self.wait(f"!document.querySelector({json.dumps(dialog)})")
+            self.wait(f"[...document.querySelectorAll('.el-table__row')].some(x=>x.innerText.includes({json.dumps(email)})&&x.innerText.includes('平台只读值班'))")
+            account.login(email, passphrase)
+            current = account.api("/api/me")["data"]
+            if current["user"]["platform_role"] != "platform_observer" or current["tenant"]["id"] != tenant:
+                raise RuntimeError("new login did not inherit the observer platform role")
+            account.navigate("/platform/gateway-monitor", "网关监控")
+            account.wait("!!document.querySelector('[data-testid=\"gateway-impact\"]')")
+            if account.evaluate("document.querySelector('[data-testid=\"gateway-impact-refresh\"]')===null"):
+                raise RuntimeError("observer gateway monitor lost its read-only refresh control")
+            account.click_visible('[data-testid="quality-tab"]')
+            account.wait("!!document.querySelector('.quality')")
+            for path, expected in [("/platform/reports", "运营与成本报表"), ("/platform/alerts", "经营告警"), ("/platform/channels", "上游渠道"), ("/platform/users", "平台账号")]:
+                account.navigate(path, expected)
+                if path == "/platform/users" and account.evaluate("[...document.querySelectorAll('button')].some(x=>x.innerText.trim()==='修改角色')"):
+                    raise RuntimeError("observer can see the platform role write action")
+                if path == "/platform/channels" and account.evaluate("[...document.querySelectorAll('button')].some(x=>['更新','探测','停用','启用','接入上游网关'].includes(x.innerText.trim()))"):
+                    raise RuntimeError("observer can see channel write actions")
+            if account.evaluate("fetch('/api/platform/credits',{credentials:'include',cache:'no-store'}).then(response=>response.status)") != 403:
+                raise RuntimeError("observer reached the finance credit ledger")
+        finally:
+            self.last_login = max(self.last_login, account.last_login)
+            account.close()
+        return {"name": "管理员把账号改为平台只读值班；重新登录可读网关监控与审计页，页面无渠道或角色写按钮，财务接口保持 403"}
 
     def check_tenant_ownership_transfer(self) -> dict:
         fixture = uuid.uuid4().hex[:12]
@@ -2193,6 +2243,9 @@ def run(args: argparse.Namespace) -> int:
                 browser.reauth(admin_password)
                 role_change = browser.check_platform_account_role(width, height)
                 evidence.record(browser, "P1-ID-02", viewport, width, [role_change, check_page(browser, "/platform/users", "平台账号")], args.final)
+                if viewport == "desktop":
+                    observer = browser.check_platform_observer()
+                    evidence.record(browser, "P1-ID-02", viewport, width, [observer], args.final)
                 transfer = browser.check_tenant_ownership_transfer()
                 evidence.record(browser, "P1-ID-02", viewport, width, [transfer], args.final)
                 browser.logout()

@@ -172,7 +172,7 @@ func (s *Server) modelPublicationID(c *gin.Context) (string, bool) {
 }
 
 func (s *Server) modelPublication(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	id, ok := s.modelPublicationID(c)

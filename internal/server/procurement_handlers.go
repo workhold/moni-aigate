@@ -16,7 +16,7 @@ import (
 // to supplier account identities, costs, observations, or evidence references.
 func (s *Server) procurementReader(c *gin.Context) bool {
 	switch sessionOf(c).User.PlatformRole {
-	case "admin", "finance_operator", "finance_approver":
+	case "admin", "finance_operator", "finance_approver", "platform_observer":
 		return true
 	default:
 		s.fail(c, 403, "forbidden", "需要平台采购或财务查看权限")

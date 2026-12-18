@@ -114,6 +114,21 @@ func TestLocalClaudeSettingsDoNotMoveArchitectureSnapshot(t *testing.T) {
 	}
 }
 
+func TestRegeneratedAcceptanceEvidenceDoesNotMoveSnapshot(t *testing.T) {
+	root := fixture(t)
+	refreshFixture(t, root)
+	generated := filepath.Join(root, "docs", "verification", "backup-restore-local.json")
+	if err := os.MkdirAll(filepath.Dir(generated), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(generated, []byte("{\"generated\":1}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(root, false, false, "", fixedTime, new(bytes.Buffer)); err != nil {
+		t.Fatalf("029 regenerated evidence must not invalidate the reviewed snapshot: %v", err)
+	}
+}
+
 func TestRefreshRemovesLegacyLocalClaudeSettings(t *testing.T) {
 	root := fixture(t)
 	refreshFixture(t, root)

@@ -52,7 +52,7 @@ func (s *Server) modelAliasID(c *gin.Context, key string) (string, bool) {
 }
 
 func (s *Server) modelAliases(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	modelID, ok := s.modelAliasID(c, "id")

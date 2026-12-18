@@ -10075,3 +10075,142 @@ ProvisionFor 对 gateway_no_channel_minutes 与 alert_decision 的授权改为�
 - modified `internal/operations/operations.go`
 
 </details>
+
+## 2026-12-17T20:15:41Z · 810e09a1678c
+
+041-P2 平台只读值班角色：新增 platform_observer，追加 current_029 角色约束，只读入口改用 observer 判定，平台写操作仍要求 admin。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 20 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `internal/alerts/queries.go`
+- modified `internal/server/alert_handlers.go`
+- modified `internal/server/channel_request_history.go`
+- modified `internal/server/gateway_onboarding_history.go`
+- modified `internal/server/operating_reports_integration_test.go`
+- added `internal/server/platform_observer_integration_test.go`
+- modified `internal/server/procurement_handlers.go`
+- modified `internal/server/queries.go`
+- modified `internal/server/reports.go`
+- modified `internal/server/request_impact.go`
+- modified `internal/server/server.go`
+- modified `internal/server/upstream_quality.go`
+- added `migrations/current_029_platform_observer_role.sql`
+- added `specs/041-profit-hybrid-platform/p2-platform-observer-role.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/App.vue`
+- modified `web/src/platform-account-role.ts`
+- modified `web/src/router.ts`
+- modified `web/src/session.ts`
+
+</details>
+
+## 2026-12-17T20:16:34Z · a801fb4c748c
+
+撤回与本次功能无关的格式化改动。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/server/operating_reports_integration_test.go`
+
+</details>
+
+## 2026-12-17T20:36:12Z · 8f1065010db9
+
+Add read-only platform observer role with explicit GET allowlist and hide all write controls
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 20 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/catalog/public_catalog.go`
+- modified `internal/server/catalog_handlers.go`
+- modified `internal/server/channel_version_impact.go`
+- modified `internal/server/discovery.go`
+- modified `internal/server/gateway_onboarding.go`
+- modified `internal/server/model_alias_handlers.go`
+- modified `internal/server/new_api_admin.go`
+- modified `internal/server/platform_observer_integration_test.go`
+- modified `internal/server/public_catalog.go`
+- modified `internal/server/server.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/p2-platform-observer-role.md`
+- modified `web/src/App.vue`
+- modified `web/src/alerts.ts`
+- modified `web/src/components/ChannelRequestHistory.vue`
+- modified `web/src/components/GatewayProbeHistory.vue`
+- modified `web/src/components/UpstreamQuality.vue`
+- modified `web/src/format.ts`
+- modified `web/src/views/GatewayMonitorView.vue`
+- modified `web/src/views/PlatformView.vue`
+
+</details>
+
+## 2026-12-17T21:33:05Z · 7d0cc955babc
+
+Accept platform_observer in identity role changes and cover HTTP grant
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 3 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/identity/platform_roles.go`
+- modified `internal/server/platform_observer_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+
+</details>
+
+## 2026-12-17T21:51:36Z · 16a83136791e
+
+Hide channel update and probe actions from platform observers
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+- modified `web/src/views/PlatformView.vue`
+
+</details>
+
+## 2026-12-17T22:54:15Z · 396d9a80742a
+
+Refresh manifest after browser click-centre check update
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2801 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/verification/backup-restore-local.json`
+- modified `scripts/phase1_browser_qa.py`
+
+</details>
+
+## 2026-12-17T23:49:20Z · 6f1dc0177ea7
+
+Exclude regenerated 029 backup-restore evidence from the reviewed snapshot
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2800 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- deleted `docs/verification/backup-restore-local.json`
+- modified `scripts/check-architecture/main.go`
+
+</details>
+
+## 2026-12-17T23:49:55Z · 9d7ac1ecc59f
+
+Exclude regenerated 029 backup-restore evidence and cover it with a unit test
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2800 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/check-architecture/main_test.go`
+
+</details>

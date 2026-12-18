@@ -28,7 +28,7 @@ func normalizeGatewayOnboardingProbeInput(channel string, input *catalog.Gateway
 }
 
 func (s *Server) readGatewayOnboardingProbe(c *gin.Context) {
-	if !s.admin(c) {
+	if !s.observer(c) {
 		return
 	}
 	const invalidMessage = "请选择同一渠道版本发现的模型"

@@ -11,7 +11,7 @@ import (
 )
 
 func (server *Server) channelVersionImpact(ctx *gin.Context) {
-	if !server.admin(ctx) {
+	if !server.observer(ctx) {
 		return
 	}
 	query, valid := channelHistoryQuery(ctx, 1024, "version_id", "current_version_id", "cursor")

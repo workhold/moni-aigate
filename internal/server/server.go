@@ -624,6 +624,10 @@ func (s *Server) platform() gin.HandlerFunc {
 			s.fail(c, 403, "forbidden", "需要平台权限")
 			return
 		}
+		if v.User.PlatformRole == "platform_observer" && !observerReadablePath(c.Request.Method, c.FullPath()) {
+			s.fail(c, 403, "forbidden", "只读值班角色不能访问该平台资源")
+			return
+		}
 		if c.Request.Method != "GET" {
 			if v.ReauthenticatedUntil == nil || !v.ReauthenticatedUntil.After(time.Now()) {
 				s.fail(c, 403, "reauth_required", "敏感操作需要再次验证身份")
@@ -637,12 +641,78 @@ func (s *Server) platform() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// observerReadablePath is the complete read surface for platform_observer.
+// Everything else under /api/platform stays restricted to the existing roles,
+// and every non-GET request is rejected above regardless of this list.
+func observerReadablePath(method, path string) bool {
+	if method != http.MethodGet {
+		return false
+	}
+	switch path {
+	case "/api/platform/tenants",
+		"/api/platform/users",
+		"/api/platform/channels",
+		"/api/platform/channels/:id/onboarding-probe",
+		"/api/platform/channels/:id/onboarding-probe-versions",
+		"/api/platform/channels/:id/onboarding-probes",
+		"/api/platform/channels/:id/request-versions",
+		"/api/platform/channels/:id/request-attempts",
+		"/api/platform/channels/:id/version-impact",
+		"/api/platform/channels/:id/new-api",
+		"/api/platform/channels/:id/model-discoveries",
+		"/api/platform/channels/:id/model-discoveries/:discoveryID",
+		"/api/platform/models",
+		"/api/platform/models/:id/aliases",
+		"/api/platform/models/:id/publication",
+		"/api/platform/models/:id/route-revisions",
+		"/api/platform/cost-versions",
+		"/api/platform/procurement-accounts",
+		"/api/platform/procurement-accounts/:id/configuration",
+		"/api/platform/procurement-accounts/:id/events",
+		"/api/platform/procurement-accounts/:id/reservations",
+		"/api/platform/procurement-accounts/:id/balance-observations",
+		"/api/platform/procurement-bindings",
+		"/api/platform/procurement-operations/:id",
+		"/api/platform/procurement-cost-proposals",
+		"/api/platform/procurement-cost-proposals/:id",
+		"/api/platform/requests/:id",
+		"/api/platform/requests/:id/attempts",
+		"/api/platform/requests/:id/route-decisions",
+		"/api/platform/gateway-monitor/requests",
+		"/api/platform/gateway-monitor/upstream",
+		"/api/platform/alerts/capabilities",
+		"/api/platform/alert-rules",
+		"/api/platform/alert-rules/:id",
+		"/api/platform/alerts",
+		"/api/platform/alerts/:id",
+		"/api/platform/alerts/:id/events",
+		"/api/platform/alert-operations/:id",
+		"/api/platform/audit",
+		"/api/platform/reports/summary",
+		"/api/platform/reports/operations",
+		"/api/platform/reports/operations.csv",
+		"/api/platform/costs",
+		"/api/platform/probes":
+		return true
+	}
+	return false
+}
 func (s *Server) admin(c *gin.Context) bool {
 	if sessionOf(c).User.PlatformRole != "admin" {
 		s.fail(c, 403, "forbidden", "需要平台管理员权限")
 		return false
 	}
 	return true
+}
+
+func (s *Server) observer(c *gin.Context) bool {
+	switch sessionOf(c).User.PlatformRole {
+	case "admin", "platform_observer":
+		return true
+	}
+	s.fail(c, 403, "forbidden", "需要平台只读或管理员权限")
+	return false
 }
 func (s *Server) financial(c *gin.Context, approve bool) bool {
 	role := sessionOf(c).User.PlatformRole

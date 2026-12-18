@@ -30,7 +30,7 @@ type platformAccount struct {
 
 func validPlatformRole(role string) bool {
 	switch role {
-	case "none", "admin", "finance_operator", "finance_approver":
+	case "none", "admin", "finance_operator", "finance_approver", "platform_observer":
 		return true
 	default:
 		return false

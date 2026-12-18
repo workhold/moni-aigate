@@ -7,13 +7,13 @@ import type { ChannelAttemptFilters } from '../channel-request-history'
 import { label, shortId, tagType, time } from '../format'
 import type { HistoryNavigation, ProbeHistoryChannel, ProbeHistoryVersion } from '../gateway-probe-history'
 import { textRequestLookupLink } from '../request-reconciliation'
-import { session } from '../session'
+import { isAdmin, isObserver, session } from '../session'
 
 const props = defineProps<{ modelValue: boolean; channel: ProbeHistoryChannel | null; initialFilters?: ChannelAttemptFilters }>()
 const emit = defineEmits<{ 'update:modelValue': [open: boolean] }>()
 const reader = createChannelRequestHistoryReader(), state = shallowRef(reader.snapshot())
 const filters = ref(defaultChannelAttemptFilters()), filterError = ref('')
-const allowed = computed(() => session.me?.user.platform_role === 'admin' && !session.mfaPending && !session.enrollmentRequired)
+const allowed = computed(() => (isAdmin.value || isObserver.value) && !session.mfaPending && !session.enrollmentRequired)
 const identity = computed(() => JSON.stringify([session.me?.user.id, session.me?.tenant?.id, session.me?.user.platform_role,
   session.me?.csrf_token, session.mfaPending, session.enrollmentRequired]))
 const visible = computed({

@@ -66,7 +66,7 @@ func (s *Store) read(ctx context.Context, r Reader, fn func(context.Context, pgx
 		return safeError(e)
 	}
 	var allowed bool
-	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE id=$1 AND status='active' AND platform_role IN ('admin','finance_operator','finance_approver'))`, r.ActorID).Scan(&allowed); e != nil {
+	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE id=$1 AND status='active' AND platform_role IN ('admin','finance_operator','finance_approver','platform_observer'))`, r.ActorID).Scan(&allowed); e != nil {
 		return safeError(e)
 	}
 	if !allowed {

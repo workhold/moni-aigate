@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { integer, shortId, time } from '../format'
-import { session } from '../session'
+import { isAdmin, isObserver, session } from '../session'
 import { gatewayImpactWindows, type GatewayImpactWindow } from '../gateway-request-impact'
 import { createUpstreamQualityReader, formatQualityMoney, qualityAttemptTarget, qualityRate, sortQualityRows } from '../upstream-quality'
 import type { ChannelAttemptFilters } from '../channel-request-history'
@@ -43,7 +43,7 @@ const rows = computed(() => {
 const visible = computed(() => rows.value.slice((page.value - 1) * 50, page.value * 50))
 const summary = computed(() => reading.value?.summary)
 const loading = computed(() => state.value.loading)
-const allowed = computed(() => session.me?.user.platform_role === 'admin' && !session.mfaPending && !session.enrollmentRequired)
+const allowed = computed(() => (isAdmin.value || isObserver.value) && !session.mfaPending && !session.enrollmentRequired)
 
 function rate(stats: Stats) {
   const value = qualityRate(stats).percentage
