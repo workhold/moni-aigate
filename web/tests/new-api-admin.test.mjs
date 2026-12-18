@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { gatewayChanges, gatewayImpact, parseGatewayConfig } from '../src/new-api-admin.ts'
+import { gatewayChanges, gatewayImpact, parseAdminConnector, parseGatewayConfig } from '../src/new-api-admin.ts'
 
 const channel = 'f84442b4-ba6c-422e-bb7f-a4da3df97a05'
 const version = '05704647-6a02-499a-90af-95ffbfc063cc'
@@ -35,4 +35,17 @@ test('route impact isolates changed model mappings, missing and disabled channel
   assert.deepEqual(routes[0].targets, ['A → a2'])
   assert.deepEqual(routes.slice(2).map(row => row.status), ['目录缺失', '全部停用', '旧版本待核查'])
   assert.deepEqual(routes[4].targets, [])
+})
+
+test('admin connector capabilities are read-only and carry a summary-only change plan', () => {
+  const base = { capabilities: { kind: 'new_api', read_snapshot: true, build_change_plan: true, write: false, blocked_reason: '', connections: ['reader'] },
+    observed_at: '2026-12-18T02:00:00Z', error_code: '', current: null, previous: null,
+    change_plan: { kind: 'new_api', changes: [], summary: { add: 1, remove: 0, change: 2 } } }
+  const view = parseAdminConnector(base)
+  assert.equal(view.capabilities.write, false)
+  assert.deepEqual(view.capabilities.connections, ['reader'])
+  assert.deepEqual(view.change_plan.summary, { add: 1, remove: 0, change: 2 })
+  assert.throws(() => parseAdminConnector({ ...base, capabilities: { ...base.capabilities, write: true } }))
+  assert.throws(() => parseAdminConnector({ ...base, change_plan: { ...base.change_plan, kind: 'other' } }))
+  assert.equal(parseAdminConnector({ ...base, change_plan: null }).change_plan, null)
 })

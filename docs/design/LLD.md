@@ -211,7 +211,9 @@ ExecutionAdapter 是 provider.Client 外的一次执行薄接缝，DownstreamAdm
 
 经济快照分离 COIN、付款法币和供应商成本。首片 test-only 采用 fixed_full_reservation、完整单 CNY 夹具和 ExecutionPolicy 服务端单 outer attempt；USD/CNY 是一等付款/成本货币，商业首发前必须支持原币向量、保守 FxPolicyVersion 和交叉组合。第二次安全 fallback 必须重核请求级累计成本。贡献毛利复用 034.5 reporting，处理消费退款净基准、退款币再次消费去重及 contract provisional/账单确认时点，不另建财务读权威。QualityEvidence 按 physical/task/suite/rubric/judge/样本/有效期版本化，quality tier 和 HTTP 成功不代替语义质量。
 
-AdminConnector 先只读快照和差异草稿，每资源一个日常写者；typed write 必须证明认证、最小权限、幂等、ETag/CAS、operation 查询和 read-back。结果未知锁定原 operation，只读核查。external commercial、inner retry、订阅成本分摊、媒体/Realtime 动态路由和多币种均留后续独立 SDD。
+AdminConnector 先只读快照和差异草稿，每资源一个日常写者；typed write 必须证明认证、最小权限、幂等、ETag/CAS、operation 查询和 read-back。结果未知锁定原 operation，只读核查。
+
+只读层已落地为 `internal/adminconnector`：`Registry` 按 `channel_kind` 注册适配器，`Capabilities` 恒不声明写能力，`BuildChangePlan` 只产出差异草稿（add/remove/change 与字段前后值），不生成 desired 版本、不持久化、不执行。New API 是首个适配器，复用其既有分页、脱敏与出站策略；`GET /api/platform/channels/:id/admin-connector` 对 admin 与 `platform_observer` 可读，未注册类型返回 `unsupported_kind`，直连渠道返回 404。external commercial、inner retry、订阅成本分摊、媒体/Realtime 动态路由和多币种均留后续独立 SDD。
 
 ### 4.12 041-P0 物理合同与状态机
 

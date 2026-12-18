@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-17T23:49:55Z",
-  "review_reason": "Exclude regenerated 029 backup-restore evidence and cover it with a unit test",
-  "snapshot_sha256": "9d7ac1ecc59fe97197d650a79ca79bbf52ff7c8b43a8c476bd7effcc8a238440",
-  "architecture_sha256": "efaa977a567e8c0463f9906cae063b26967a260552124ede51b2252119233dcc",
-  "history_sha256": "d4ea1439fe750971614e507265e07056954fb1eea4a94efb189d8cd48e0ef02e",
+  "reviewed_at": "2026-12-18T02:44:41Z",
+  "review_reason": "Add read-only AdminConnector contract with New API adapter and change-plan draft",
+  "snapshot_sha256": "2850336c2d874fffc5927bec7e4dcefb6234bf8e15244dfe3165e2e96de5e276",
+  "architecture_sha256": "3ab0363a3854cfaf2efc32f75a372463fd4413a49ae129c7e553c01402986d9e",
+  "history_sha256": "02f1a52ab1fbfb679639b8d4292da33d096f15a61584e1ee553b73878e81b9c8",
   "files": [
     {
       "path": ".dockerignore",
@@ -193,7 +193,7 @@
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "dceebb5e2fa01d49bf0f1722fe51d749c99e98c53da154423fd0ac1cb79cd015"
+      "sha256": "5bdbd00688be194e275ffcabe7e27bc64f77f6732173a5338aa7594c9242fc1a"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -3008,6 +3008,14 @@
       "sha256": "6e636cc27f42ca16248d1542f6ff3bd91ad4c3d2b2d440fb615ee24f9f245fb0"
     },
     {
+      "path": "internal/adminconnector/adminconnector.go",
+      "sha256": "a6eda8ed0b1e5057a013088ff2372c7225333a8ddeb08cccabc53089ee909462"
+    },
+    {
+      "path": "internal/adminconnector/adminconnector_test.go",
+      "sha256": "3ca97e24f966207cfdfac02c120d966965377ebfe898da29694dcbfb391697d6"
+    },
+    {
       "path": "internal/alerts/alerts_integration_test.go",
       "sha256": "e4fae74b7375c3f404260e845450cd321e970ac143c29101c3844dc116dd96ea"
     },
@@ -3662,6 +3670,10 @@
     {
       "path": "internal/catalog/alias_reader_contract_test.go",
       "sha256": "c4570b72e55bc863ec83f54df81b983d705e9afbabc8bc0465248bd2ac8ba949"
+    },
+    {
+      "path": "internal/catalog/channel_admin_target.go",
+      "sha256": "df16cb8fdc291f0b808759ab1f287b332fb6964db076685e703eb589bb6281cb"
     },
     {
       "path": "internal/catalog/channel_operations.go",
@@ -7380,6 +7392,10 @@
       "sha256": "445812cefc141a52236d7cff9e9913d30c43989268b4877a9540bd09a81e3f2c"
     },
     {
+      "path": "internal/server/admin_connector.go",
+      "sha256": "179583c5e103ad09d8c0afbe0f46c78d073058551fd65ac52d472ad59e2a920c"
+    },
+    {
       "path": "internal/server/admission_queue.go",
       "sha256": "c6fe5bcdcc4c38c258b9066f3a0c81cb38275d0de1f392fb342619aa3a530fec"
     },
@@ -7717,11 +7733,11 @@
     },
     {
       "path": "internal/server/new_api_admin.go",
-      "sha256": "2b58386f8b3987114cdffe5c7ad36fdd8f5ae4b8d1d798efd6e8cd0708d0e971"
+      "sha256": "cf9f957ba57bfb70d151d49d9e7428f6ba2cb8d5b2cdde9bea3a5ddfb1ee3c69"
     },
     {
       "path": "internal/server/new_api_admin_integration_test.go",
-      "sha256": "d3993ed4f6d3297a754d91af8158d5ccb5d4e09669e3a47df37d00c959601fc9"
+      "sha256": "199bc43ca77434eaf8ccd8efb29adafffeaf8c38c524c40d92f54f167eb950a2"
     },
     {
       "path": "internal/server/no_channel_alert_integration_test.go",
@@ -7817,7 +7833,7 @@
     },
     {
       "path": "internal/server/platform_observer_integration_test.go",
-      "sha256": "c12aa7216c3992aa690c6ab3c4ac3923d5849b57ada13b3514a7f3edc3f62ffa"
+      "sha256": "1c25f832d82e66fd8425a349aced303190a970dca4f1617aa51b0a1a6484fb49"
     },
     {
       "path": "internal/server/platform_roles_integration_test.go",
@@ -8041,7 +8057,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "3d549ef214c02cf5a3efd3937c5e6837e5731b9d1b3c118da0d83ee8c2c914df"
+      "sha256": "7aad7e55979823a525cfadb8730ce092b178d0cb8bf107ea21511b9ca4e6774f"
     },
     {
       "path": "internal/server/static.go",
@@ -10216,6 +10232,10 @@
       "sha256": "1e528b78a144b5157e80eadb081a6efb4ad16ccc6395a53f89a278d1947089cf"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p2-admin-connector-readonly.md",
+      "sha256": "46e110657d3b2e6babf20b4f1e44368e808fe501c2273a9eeeeea55a7eddf914"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p2-channel-request-history.md",
       "sha256": "6d5aefcbc4cacd33708ba8301c20460930dd927046324681eb89e2586ea05b1d"
     },
@@ -10269,7 +10289,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "c3e91f0ac2c120264004e41daec6c55fc141996f6ca8cf48482a5c1c2a3d8e6f"
+      "sha256": "6864cde8720f65aa5ee3f5d9eefc4bbe7f130d0e9e04fe77c0d7d8b504619ed1"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -10489,7 +10509,7 @@
     },
     {
       "path": "web/src/components/NewAPIConfig.vue",
-      "sha256": "1380efe0639fa2c10683b48092da51f243bd39432306032c4560ebac1315172e"
+      "sha256": "3472888695766a6d461d6ae03323aeaaa340f0c3a1564eb57e8c6ec2e144788f"
     },
     {
       "path": "web/src/components/OperatingReport.vue",
@@ -10677,7 +10697,7 @@
     },
     {
       "path": "web/src/new-api-admin.ts",
-      "sha256": "614d71e0b8bc63aa7904a524fbbb24bd6f1e9dfac7e7909498fa93d5ddb2faab"
+      "sha256": "78c50044cd0059cc9cc8c5c58d8ffdfa56335bc92de64e356bc8fac62b29c750"
     },
     {
       "path": "web/src/operating-report.ts",
@@ -11053,7 +11073,7 @@
     },
     {
       "path": "web/tests/new-api-admin.test.mjs",
-      "sha256": "fac4f524ffdffae3c99cfa2c70daaf5234c28c2f05ded13e2bdb212687a6e5f0"
+      "sha256": "f26898419bfccf53c20a76fb2ff735992e1b6be8c234ea728c35b3caa028e62e"
     },
     {
       "path": "web/tests/operating-report-matrix.test.mjs",
