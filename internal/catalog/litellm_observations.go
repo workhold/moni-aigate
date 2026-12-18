@@ -1,0 +1,119 @@
+package catalog
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/moni-ai/moni-aigate/internal/provider"
+)
+
+// LiteLLMTarget is the channel-version identity used by the LiteLLM
+// management plane. It carries no downstream credential.
+type LiteLLMTarget struct {
+	ChannelID     string   `json:"channel_id"`
+	VersionID     string   `json:"version_id"`
+	Enabled       bool     `json:"enabled"`
+	ServiceURL    string   `json:"-"`
+	CIDRs         []string `json:"-"`
+	ObservationID string   `json:"observation_id"`
+}
+
+type LiteLLMSnapshot struct {
+	Connection  string                       `json:"connection"`
+	AdminURL    string                       `json:"admin_url"`
+	ObservedAt  time.Time                    `json:"observed_at"`
+	Deployments []provider.LiteLLMDeployment `json:"deployments"`
+}
+
+type LiteLLMView struct {
+	LiteLLMTarget
+	LastConnection string           `json:"last_connection"`
+	LastAttempt    *time.Time       `json:"last_attempt"`
+	ErrorCode      string           `json:"error_code"`
+	Current        *LiteLLMSnapshot `json:"current"`
+	Previous       *LiteLLMSnapshot `json:"previous"`
+}
+
+const liteLLMTargetSQL = `SELECT c.id,v.id,c.enabled AND NOT c.quarantined,v.base_url,v.allowed_cidrs,
+    COALESCE(last.id,''),COALESCE(last.connection_name,''),last.observed_at,COALESCE(last.error_code,'')
+    FROM channels c JOIN channel_versions v ON v.id=c.current_version AND v.channel_id=c.id
+    LEFT JOIN LATERAL (SELECT id,connection_name,observed_at,error_code FROM litellm_model_observations
+        WHERE channel_version_id=v.id ORDER BY observed_at DESC,id DESC LIMIT 1) last ON true
+    WHERE c.id=$1 AND v.channel_kind='litellm' AND v.integration_mode='external_relay'`
+
+func readLiteLLMTarget(row pgx.Row) (LiteLLMView, error) {
+	var view LiteLLMView
+	err := row.Scan(&view.ChannelID, &view.VersionID, &view.Enabled, &view.ServiceURL, &view.CIDRs,
+		&view.ObservationID, &view.LastConnection, &view.LastAttempt, &view.ErrorCode)
+	return view, err
+}
+
+func (store *Store) LiteLLMTarget(ctx context.Context, channel string) (LiteLLMTarget, error) {
+	view, err := readLiteLLMTarget(store.Pool.QueryRow(ctx, liteLLMTargetSQL, channel))
+	return view.LiteLLMTarget, err
+}
+
+func (store *Store) LiteLLMView(ctx context.Context, channel string) (LiteLLMView, error) {
+	var view LiteLLMView
+	err := pgx.BeginTxFunc(ctx, store.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		var err error
+		view, err = readLiteLLMTarget(tx.QueryRow(ctx, liteLLMTargetSQL, channel))
+		if err != nil {
+			return err
+		}
+		if view.ObservationID == "" {
+			return nil
+		}
+		rows, err := tx.Query(ctx, `SELECT connection_name,admin_url,observed_at,deployments FROM litellm_model_observations
+            WHERE channel_version_id=$1 AND error_code='' AND (connection_name,admin_url)=(
+                SELECT connection_name,admin_url FROM litellm_model_observations WHERE channel_version_id=$1 AND error_code=''
+                ORDER BY observed_at DESC,id DESC LIMIT 1)
+            ORDER BY observed_at DESC,id DESC LIMIT 2`, view.VersionID)
+		if err != nil {
+			return err
+		}
+		snapshots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[LiteLLMSnapshot])
+		if err != nil || len(snapshots) == 0 {
+			return err
+		}
+		view.Current = &snapshots[0]
+		if len(snapshots) == 2 {
+			view.Previous = &snapshots[1]
+		}
+		return nil
+	})
+	return view, err
+}
+
+func (store *Store) RecordLiteLLMObservation(ctx context.Context, target LiteLLMTarget, actor, connection, adminURL, code string, deployments []provider.LiteLLMDeployment) error {
+	return pgx.BeginFunc(ctx, store.Pool, func(tx pgx.Tx) error {
+		var current string
+		var enabled bool
+		if err := tx.QueryRow(ctx, `SELECT current_version,enabled AND NOT quarantined FROM channels WHERE id=$1 FOR UPDATE`, target.ChannelID).Scan(&current, &enabled); err != nil {
+			return err
+		}
+		if !enabled || current != target.VersionID {
+			return ErrConflict
+		}
+		var lastID string
+		if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT id FROM litellm_model_observations WHERE channel_version_id=$1
+            ORDER BY observed_at DESC,id DESC LIMIT 1),'')`, current).Scan(&lastID); err != nil {
+			return err
+		}
+		if lastID != target.ObservationID {
+			return ErrConflict
+		}
+		id := uuid.NewString()
+		if _, err := tx.Exec(ctx, `INSERT INTO litellm_model_observations(id,channel_id,channel_version_id,actor,connection_name,admin_url,error_code,deployments)
+            VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, id, target.ChannelID, current, actor, connection, adminURL, code, deployments); err != nil {
+			return err
+		}
+		action := "channel.litellm.observed"
+		if code != "" {
+			action = "channel.litellm.failed"
+		}
+		return audit(ctx, tx, actor, action, id)
+	})
+}

@@ -10261,3 +10261,56 @@ Add ExecutionAdapter seam and append-only ExecutionEvidence with current_030 mig
 - modified `specs/041-profit-hybrid-platform/tasks.md`
 
 </details>
+
+## 2026-12-18T09:37:52Z · 748b8bc55a51
+
+Add LiteLLM as second AdminConnector with deployment-level snapshot and config-source distinction
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2821 个源文件；本次 29 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `docs/verification/041-p2-lite-llm-readonly.md`
+- added `internal/catalog/litellm_observations.go`
+- modified `internal/catalog/store.go`
+- modified `internal/config/config.go`
+- added `internal/provider/litellm_admin.go`
+- added `internal/provider/litellm_admin_test.go`
+- modified `internal/server/admin_connector.go`
+- added `internal/server/litellm_admin.go`
+- added `internal/server/litellm_admin_integration_test.go`
+- modified `internal/server/platform_observer_integration_test.go`
+- modified `internal/server/server.go`
+- modified `internal/server/upstream_quality.go`
+- added `migrations/current_031_lite_llm_observations.sql`
+- added `specs/041-profit-hybrid-platform/p2-lite-llm-readonly.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- added `web/src/components/GatewayConfig.vue`
+- deleted `web/src/components/NewAPIConfig.vue`
+- modified `web/src/components/UpstreamQuality.vue`
+- added `web/src/gateway-config.ts`
+- modified `web/src/gateway-onboarding.ts`
+- modified `web/src/gateway-probe-history.ts`
+- modified `web/src/route-revisions.ts`
+- modified `web/src/upstream-quality.ts`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/gateway-config.test.mjs`
+- modified `web/tests/gateway-onboarding.test.mjs`
+- modified `web/tests/gateway-probe-history.test.mjs`
+
+</details>
+
+## 2026-12-18T09:44:15Z · fbd2e5571453
+
+Add LiteLLM second connector with real-process read-only verification
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2822 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/verification/041-p2-lite-llm-readonly.md`
+- added `internal/server/litellm_admin_e2e_integration_test.go`
+
+</details>

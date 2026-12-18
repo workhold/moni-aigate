@@ -9,7 +9,7 @@ const model = 'vendor/test-model'
 const passed = { id: 'probe-1', status: 'passed', ok: true, upstream_model: model, cost_status: 'unknown', protocol_success: true, usage_status: 'confirmed_final', consumption: 'confirmed' }
 
 test('gateway creation leaves topology explicit, disallows URL credentials and uses the versioned receipt', () => {
-  assert.deepEqual(gatewayKinds.map(kind => kind.id), ['new_api', 'openai_compatible_gateway'])
+  assert.deepEqual(gatewayKinds.map(kind => kind.id), ['new_api', 'litellm', 'openai_compatible_gateway'])
   const input = gatewayCreateBody(form)
   assert.deepEqual(input, { name: 'QA gateway', base_url: 'https://gateway.example/v1', secret: fixtureKey, region: 'global', allowed_cidrs: [], channel_kind: 'new_api' })
   for (const baseURL of ['ftp://gateway.example/v1', 'https://fixture@gateway.example/v1', 'https://gateway.example/v1?key=fixture', 'https://gateway.example/v1#fragment', 'https:\\gateway.example/v1', 'http://gateway.example/v1']) {

@@ -112,6 +112,10 @@ func New(c config.Config, p *pgxpool.Pool, assets fs.FS, log *telemetry.Logger) 
 		connectionsFile: func() string { return server.Config.NewAPIAdminConnectionsFile },
 		client:          func() *provider.Client { return server.Provider },
 	})
+	server.AdminConnectors.Register(liteLLMConnector{
+		connectionsFile: func() string { return server.Config.LiteLLMAdminConnectionsFile },
+		client:          func() *provider.Client { return server.Provider },
+	})
 	return server
 }
 func (s *Server) Ready(v bool) { s.ready.Store(v) }
@@ -238,6 +242,8 @@ func (s *Server) Engine() *gin.Engine {
 	p.GET("/channels/:id/new-api", s.newAPIView)
 	p.GET("/channels/:id/admin-connector", s.adminConnectorView)
 	p.POST("/channels/:id/new-api/refresh", s.refreshNewAPI)
+	p.GET("/channels/:id/litellm", s.litellmView)
+	p.POST("/channels/:id/litellm/refresh", s.refreshLiteLLM)
 	p.POST("/channels/:id/discover-models", s.discoverModels)
 	p.GET("/channels/:id/model-discoveries", s.modelDiscoveries)
 	p.GET("/channels/:id/model-discoveries/:discoveryID", s.modelDiscovery)
@@ -676,6 +682,7 @@ func observerReadablePath(method, path string) bool {
 		"/api/platform/channels/:id/request-attempts",
 		"/api/platform/channels/:id/version-impact",
 		"/api/platform/channels/:id/new-api",
+		"/api/platform/channels/:id/litellm",
 		"/api/platform/channels/:id/admin-connector",
 		"/api/platform/channels/:id/model-discoveries",
 		"/api/platform/channels/:id/model-discoveries/:discoveryID",

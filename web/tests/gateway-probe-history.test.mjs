@@ -15,9 +15,9 @@ const page = (data, next_cursor = '') => ({ data, next_cursor, request_id: uuid(
 test('history eligibility is independent of health and current write availability', () => {
   const raw = { id: channel.id, name: channel.name, current_version: channel.currentVersion,
     enabled: false, quarantined: true, integration_mode: 'external_relay' }
-  for (const kind of ['new_api', 'sub2api', 'openai_compatible_gateway']) {
+  for (const kind of ['new_api', 'sub2api', 'openai_compatible_gateway', 'litellm']) {
     assert.equal(externalProbeHistoryChannel({ ...raw, channel_kind: kind }), true)
-    assert.deepEqual(probeHistoryChannel({ ...raw, channel_kind: kind }), channel)
+    assert.deepEqual(probeHistoryChannel({ ...raw, channel_kind: kind }), { ...channel, channelKind: kind })
   }
   assert.equal(externalProbeHistoryChannel({ ...raw, channel_kind: 'direct' }), false)
   assert.equal(externalProbeHistoryChannel({ ...raw, channel_kind: 'new_api', integration_mode: 'embedded_adapter' }), false)

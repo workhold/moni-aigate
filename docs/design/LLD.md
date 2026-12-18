@@ -56,6 +56,7 @@ Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP
 | `GET /api/platform/channels/{id}/request-versions`、`GET /api/platform/channels/{id}/request-attempts` | 平台管理员 | 分页查看渠道版本及客户文本尝试，按尝试时间、上游模型和异常状态筛选 |
 | `GET /api/platform/channels/{id}/version-impact` | 平台管理员 | 在同一只读快照比较两个版本的脱敏配置，分页列出所有引用旧版的活动路由绑定，见[读取合同](../../specs/041-profit-hybrid-platform/p2-channel-version-impact.md) |
 | `GET /api/platform/channels/{id}/new-api`、`POST .../new-api/refresh` | 平台管理员 | [New API 管理连接](../../specs/041-profit-hybrid-platform/p2-new-api-readonly.md)读取已存快照，显式刷新时仅向预配管理站点 GET 渠道列表，比较配置及活动绑定 |
+| `GET /api/platform/channels/{id}/litellm`、`POST .../litellm/refresh` | 平台管理员 | [LiteLLM 管理连接](../../specs/041-profit-hybrid-platform/p2-lite-llm-readonly.md)读取已存快照，显式刷新时仅向预配管理站点 GET `/model/info`；按 deployment 比较配置并标出 `config.yaml` 与数据库来源 |
 | `PUT /api/platform/models/{id}/bindings` | 平台管理员 | 原子替换账号池映射，需配置 revision 防覆盖 |
 | `POST /api/platform/price-versions` | 平台管理员 | 创建未来生效售价，不能原地修改生效版本 |
 | `POST /api/platform/credits`、`POST .../{id}/approve` | 财务制单/审批 | 记录已核款充值，审批入账；不同账号 |
@@ -215,7 +216,7 @@ ExecutionAdapter 是 provider.Client 外的一次执行薄接缝，DownstreamAdm
 
 AdminConnector 先只读快照和差异草稿，每资源一个日常写者；typed write 必须证明认证、最小权限、幂等、ETag/CAS、operation 查询和 read-back。结果未知锁定原 operation，只读核查。
 
-只读层已落地为 `internal/adminconnector`：`Registry` 按 `channel_kind` 注册适配器，`Capabilities` 恒不声明写能力，`BuildChangePlan` 只产出差异草稿（add/remove/change 与字段前后值），不生成 desired 版本、不持久化、不执行。New API 是首个适配器，复用其既有分页、脱敏与出站策略；`GET /api/platform/channels/:id/admin-connector` 对 admin 与 `platform_observer` 可读，未注册类型返回 `unsupported_kind`，直连渠道返回 404。external commercial、inner retry、订阅成本分摊、媒体/Realtime 动态路由和多币种均留后续独立 SDD。
+只读层已落地为 `internal/adminconnector`：`Registry` 按 `channel_kind` 注册适配器，`Capabilities` 恒不声明写能力，`BuildChangePlan` 只产出差异草稿（add/remove/change 与字段前后值），不生成 desired 版本、不持久化、不执行。New API 是首个适配器，复用其既有分页、脱敏与出站策略；LiteLLM 是第二个，用来验证契约对不同资源模型的通用性——它的资源是 deployment 而非渠道，字段里带 `config_source` 区分数据库与 `config.yaml`。`GET /api/platform/channels/:id/admin-connector` 对 admin 与 `platform_observer` 可读，按 `channel_kind` 分发到对应适配器的已存快照，未注册类型返回 `unsupported_kind`，直连渠道返回 404。external commercial、inner retry、订阅成本分摊、媒体/Realtime 动态路由和多币种均留后续独立 SDD。
 
 ### 4.12 041-P0 物理合同与状态机
 

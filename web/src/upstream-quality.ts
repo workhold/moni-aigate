@@ -2,7 +2,7 @@ import { errorText, request } from './api.ts'
 import type { ChannelAttemptFilters } from './channel-request-history.ts'
 
 export type QualityWindow = '15m' | '1h' | '24h' | '7d'
-export type QualityKind = 'direct' | 'new_api' | 'sub2api' | 'openai_compatible_gateway'
+export type QualityKind = 'direct' | 'new_api' | 'sub2api' | 'openai_compatible_gateway' | 'litellm'
 export type QualitySortKey = 'attempts' | 'failed' | 'success_rate' | 'p95_ms' | 'pending'
 export interface UpstreamQualityFilters {
   window: QualityWindow
@@ -44,7 +44,7 @@ export interface UpstreamQuality {
 }
 
 const windows: QualityWindow[] = ['15m', '1h', '24h', '7d']
-const kinds: QualityKind[] = ['direct', 'new_api', 'sub2api', 'openai_compatible_gateway']
+const kinds: QualityKind[] = ['direct', 'new_api', 'sub2api', 'openai_compatible_gateway', 'litellm']
 const minutes: Record<QualityWindow, number> = { '15m': 15, '1h': 60, '24h': 1440, '7d': 10080 }
 const statsFields = ['attempts', 'requests', 'completed', 'failed', 'cancelled', 'not_sent', 'unknown', 'pending', 'fallback_requests', 'streams', 'latency_samples', 'p95_ms', 'usage_samples', 'input_tokens', 'output_tokens', 'usage_gaps', 'costs', 'unknown_costs'] as const
 const topFields = ['window', 'observed_at', 'from', 'to', 'summary', 'channels', 'models'] as const

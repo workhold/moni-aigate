@@ -1,5 +1,6 @@
 export const gatewayKinds = [
   { id: 'new_api', title: 'New API' },
+  { id: 'litellm', title: 'LiteLLM' },
   { id: 'openai_compatible_gateway', title: '通用 OpenAI 兼容网关' },
 ] as const
 

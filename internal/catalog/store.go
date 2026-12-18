@@ -155,7 +155,7 @@ func validChannelKind(kind string) bool {
 }
 
 func isExternalGatewayKind(kind string) bool {
-	return kind == "new_api" || kind == "sub2api" || kind == "openai_compatible_gateway"
+	return kind == "new_api" || kind == "sub2api" || kind == "openai_compatible_gateway" || kind == "litellm"
 }
 
 // integrationModeForKind derives the initial integration mode. Downstream

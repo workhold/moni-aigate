@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/moni-ai/moni-aigate/internal/catalog"
 	"github.com/google/uuid"
+	"github.com/moni-ai/moni-aigate/internal/catalog"
 )
 
 func TestPlatformObserverRoleMatrix(t *testing.T) {
@@ -47,6 +47,12 @@ func TestPlatformObserverRoleMatrix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	liteLLMChannel, _, err := fixture.server.Catalog.SaveChannelWithVersion(t.Context(), adminID, "", catalog.ChannelInput{
+		Name: "observer-litellm", BaseURL: "https://litellm.invalid/v1", AllowedCIDRs: []string{"127.0.0.0/8"}, ChannelKind: "litellm", Secret: "{{SECRET_bzmpl0za}}",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, path := range []string{
 		"/api/platform/gateway-monitor/requests?window=15m",
 		"/api/platform/gateway-monitor/upstream?window=15m",
@@ -66,7 +72,9 @@ func TestPlatformObserverRoleMatrix(t *testing.T) {
 		"/api/platform/channels/" + channel + "/request-versions",
 		"/api/platform/channels/" + channel + "/version-impact",
 		"/api/platform/channels/" + newAPIChannel + "/new-api",
+		"/api/platform/channels/" + liteLLMChannel + "/litellm",
 		"/api/platform/channels/" + newAPIChannel + "/admin-connector",
+		"/api/platform/channels/" + liteLLMChannel + "/admin-connector",
 		"/api/platform/channels/" + channel + "/model-discoveries",
 		"/api/platform/channels/" + newAPIChannel + "/onboarding-probe-versions",
 		"/api/platform/channels/" + newAPIChannel + "/onboarding-probes?version_id=" + newAPIVersion,
@@ -102,6 +110,7 @@ func TestPlatformObserverRoleMatrix(t *testing.T) {
 		"/api/platform/channels", "/api/platform/alert-rules", "/api/platform/users",
 		"/api/platform/procurement-accounts", "/api/platform/credits", "/api/platform/tenants",
 		"/api/platform/channels/" + channel + "/new-api/refresh",
+		"/api/platform/channels/" + liteLLMChannel + "/litellm/refresh",
 	} {
 		requireAuthStatus(t, call(observerRaw, observerCSRF, http.MethodPost, path, map[string]any{}), http.StatusForbidden)
 	}

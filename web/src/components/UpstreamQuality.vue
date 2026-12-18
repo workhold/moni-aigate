@@ -13,7 +13,7 @@ import { useRoute, useRouter } from 'vue-router'
 const props = defineProps<{ initialWindow: GatewayImpactWindow }>()
 const router = useRouter(), route = useRoute()
 const windows = { '15m': '15 分钟', '1h': '1 小时', '24h': '24 小时', '7d': '7 天' }
-const kinds = { direct: '直连', new_api: 'New API', sub2api: 'Sub2API', openai_compatible_gateway: '兼容网关' }
+const kinds = { direct: '直连', new_api: 'New API', sub2api: 'Sub2API', openai_compatible_gateway: '兼容网关', litellm: 'LiteLLM' }
 const sorts = { failed: '失败最多', attempts: '尝试最多', success_rate: '成功率最低', p95_ms: '首内容最慢', pending: '待核对最多' }
 const reader = createUpstreamQualityReader()
 const state = shallowRef(reader.snapshot())
