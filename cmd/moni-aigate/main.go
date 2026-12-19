@@ -238,6 +238,12 @@ func run() error {
 	if e = app.InitializePeriodicBudgets(); e != nil {
 		return fmt.Errorf("periodic budget service initialization failed")
 	}
+	recoveryStart, finishRecoveryStart := context.WithTimeout(ctx, 5*time.Second)
+	e = app.RecoverAdminOperations(recoveryStart)
+	finishRecoveryStart()
+	if e != nil {
+		return fmt.Errorf("admin operation recovery failed")
+	}
 	app.Guard = func(check context.Context) error {
 		err := instance.Check(check)
 		if err != nil {

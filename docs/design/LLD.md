@@ -216,6 +216,8 @@ ExecutionAdapter 是 provider.Client 外的一次执行薄接缝，DownstreamAdm
 
 AdminConnector 先只读快照和差异草稿，每资源一个日常写者；typed write 必须证明认证、最小权限、幂等、ETag/CAS、operation 查询和 read-back。结果未知锁定原 operation，只读核查。
 
+操作日志首片已落地为 `admin_operations` 与追加式 `admin_operation_events`。`prepared/dispatching/submitted/unknown` 通过部分唯一索引保证每资源单写者，`unknown` 特意保持非终态以继续占位。任何下游写 I/O 前必须先持久化 operation ID、baseline digest、desired 与 actor；本片不提供 dispatch 端点。启动恢复把所有非终态一律锁为 `unknown` 并用原 ID 核查，因为本地 `prepared` 不能证明请求未发出。`rejected` 必须带 read-back 摘要，状态变更还要求同事务存在匹配事件，越权改写 desired 或绕过事件改 state 都被数据库拒绝。
+
 只读层已落地为 `internal/adminconnector`：`Registry` 按 `channel_kind` 注册适配器，`Capabilities` 恒不声明写能力，`BuildChangePlan` 只产出差异草稿（add/remove/change 与字段前后值），不生成 desired 版本、不持久化、不执行。New API 是首个适配器，复用其既有分页、脱敏与出站策略；LiteLLM 是第二个，用来验证契约对不同资源模型的通用性——它的资源是 deployment 而非渠道，字段里带 `config_source` 区分数据库与 `config.yaml`。`GET /api/platform/channels/:id/admin-connector` 对 admin 与 `platform_observer` 可读，按 `channel_kind` 分发到对应适配器的已存快照，未注册类型返回 `unsupported_kind`，直连渠道返回 404。external commercial、inner retry、订阅成本分摊、媒体/Realtime 动态路由和多币种均留后续独立 SDD。
 
 ### 4.12 041-P0 物理合同与状态机
@@ -713,6 +715,9 @@ Probe在已有事务连接读取一个完整已发布绑定及其冻结池，通
 | `POST /api/platform/channel-operations/preflight` | `{action,targets}`；单SQL快照返回can_apply、changed_count及逐项ready/unchanged/blocked；无锁、审计、回执、网络或资金写入 |
 | `POST /api/platform/channel-operations` | 额外operation_id；整批applied或rejected持久回执；同ID同actor+规范摘要返回原决定，异内容/actor为409 |
 | `GET /api/platform/channel-operations` | 原50条安全游标分页，只返回摘要，不含items/digest |
+| `POST /api/platform/admin-operations` | 下游网关写意图入库为 prepared；需 admin 与 reauth，校验 desired 摘要，同资源已有非终态操作返回 409；本片不发下游请求 |
+| `GET /api/platform/admin-operations`、`GET .../{id}` | 分页列表与单条详情，含追加事件；admin 与 `platform_observer` 可读 |
+| `POST /api/platform/admin-operations/{id}/reconcile` | 仅 unknown 可用；用原 operation 与 read-back 摘要终结为 applied/partial_needs_review/rejected，rejected 必须有摘要 |
 | `GET /api/platform/channel-operations/:operationID` | 原完整历史回执，后来状态不覆盖before/after；无记录404不能证明没有并发未提交事务 |
 
 targets为`{channel_id,expected_version,expected_revision}`，1..100项，规范小写UUID、唯一channel ID、正int64字符串，按ID排序后摘要。请求≤64KiB，严格精确字段及递归重复检查，拒大小写/Unicode别名、未知字段或尾JSON。四个接口均admin；原session/可选MFA、实例Guard/ready保持，POST额外CSRF、近期再认证及恢复门禁，重放也不例外。GET历史无需近期再认证。

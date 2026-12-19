@@ -60,7 +60,7 @@
 - [ ] 完成供应与执行、商品与路由、请求与利润三个工作台。
 - [x] AdminConnector 只读层落地 `Capabilities/ReadSnapshot/BuildChangePlan`，按 `channel_kind` 注册适配器，New API 为首个实现；写能力恒为 false，未注册类型拒绝。[子规格](p2-admin-connector-readonly.md)
 - [x] LiteLLM 作为第二种管理连接器接入统一管理面，按 deployment 读取 `/model/info`、比较配置并标出 `config.yaml` 与数据库来源；验证契约对不同资源模型的通用性。[子规格](p2-lite-llm-readonly.md)
-- [ ] 每资源一个写者，operation 持久化、基线摘要、read-back 和 unknown 原操作核查。
+- [x] 每资源一个写者，operation 持久化、基线摘要、read-back 和 unknown 原操作核查；本片只落状态机与持久化，不调用下游写接口。[子规格](p2-admin-operation-journal.md)
 - [ ] 浏览器只有 aigate 同源流量，秘密不进入 DTO/DOM/journal/日志/导出/截图。
 
 ## P3：真实 direct 与外部扩展（未实施）

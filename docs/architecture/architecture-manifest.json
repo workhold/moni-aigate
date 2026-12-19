@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-18T09:44:15Z",
-  "review_reason": "Add LiteLLM second connector with real-process read-only verification",
-  "snapshot_sha256": "fbd2e5571453cb8a9db36fb2da20f90df3f214f30530cb797597d5d3e8dd6f10",
-  "architecture_sha256": "0f073ef36cf07f088e62361991bd4fb4ddb37fc8a53b7124468c57d43404d8cd",
-  "history_sha256": "d9d265c209123a67a78a59bcac9f44aeced9ec1248540676683c5aa1267c963f",
+  "reviewed_at": "2026-12-19T18:02:37Z",
+  "review_reason": "Add AdminOperation journal with single-writer, unknown recovery and read-back reconcile",
+  "snapshot_sha256": "8c481fc3d95cfe3f948390e6278605d60d2c810d239015ecc681dee1f417b8a0",
+  "architecture_sha256": "00a7983015b7a6b5f8a025859e50d7cb2d5f1f5b5473153de7e316e69558bf3e",
+  "history_sha256": "a2e1817c0328356aa42dce6ce1341e3f548aa4e2476d66503f8c75b35f610586",
   "files": [
     {
       "path": ".dockerignore",
@@ -53,7 +53,7 @@
     },
     {
       "path": "cmd/moni-aigate/main.go",
-      "sha256": "1226664d414c2d3f9690f716e462b400116ffc33858ad20518e0f21e67a5d063"
+      "sha256": "9168099e29672b2ffe3eab5fa9eb63eb7656f98a1dce3559630dc7379bb0a219"
     },
     {
       "path": "cmd/moni-aigate/main_test.go",
@@ -189,11 +189,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "3350022d295b2a125b769d53678dc3ca82a4f04af5c97e9c8d3f7e558ee613c6"
+      "sha256": "33f35530bafd59cd741dcd2f9d4cd8d50e34688f1593b2af2436fd6f5c9c97f3"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "e7629eac6112330c072ad65d7a50b4e4b489e92e782f6b19349785fc433028a3"
+      "sha256": "a5294480c11e7d4f043e936484bc9a29912473817bae9c018fd8fc28346d458d"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -3670,6 +3670,18 @@
     {
       "path": "internal/billing/wallet_sources_summary_test.go",
       "sha256": "7c401aad3afa1132b99d88572718908a934eb000bcd562074988acba79cc6099"
+    },
+    {
+      "path": "internal/catalog/admin_operations.go",
+      "sha256": "5462988fbdc169485db54b4556b5cf80e1b7b0a0f2f8f7c736975c2b1e595c0b"
+    },
+    {
+      "path": "internal/catalog/admin_operations_integration_test.go",
+      "sha256": "c490da8821ce311a32016cf21b4f6813a8bcb04fa1eddd960c3a9eacb43faad5"
+    },
+    {
+      "path": "internal/catalog/admin_operations_test.go",
+      "sha256": "a7b6d927cfdc143847465a45a2bdc0ecf985beb2a5d376cb85e04876d48e94d8"
     },
     {
       "path": "internal/catalog/alias_reader_contract_test.go",
@@ -7424,6 +7436,14 @@
       "sha256": "5ae4f20571c8d38feb12770935cca9d167898064b84ca98c40875cf26d5e900b"
     },
     {
+      "path": "internal/server/admin_operations.go",
+      "sha256": "856bf358e6aaeabaf50804253f869f52d8dc51ab998d1d4be9bd8cb411e7234b"
+    },
+    {
+      "path": "internal/server/admin_operations_integration_test.go",
+      "sha256": "ec358305d401a9cd5903cc2af77fbe6f03202c2dddbb8e645a063d270f98cdcc"
+    },
+    {
       "path": "internal/server/admission_queue.go",
       "sha256": "c6fe5bcdcc4c38c258b9066f3a0c81cb38275d0de1f392fb342619aa3a530fec"
     },
@@ -8101,7 +8121,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "e7cce9305af6bee909e65084702c7bb2a1e5be5f8e3bd8ef3833529088d8e580"
+      "sha256": "447762211517a45891a7e79225492e40dc79517c72454ab54cc69a089a7dd137"
     },
     {
       "path": "internal/server/static.go",
@@ -8538,6 +8558,10 @@
     {
       "path": "migrations/current_031_lite_llm_observations.sql",
       "sha256": "13ce868015c0d84492fcad7d3806ce5a4c948b1060118ce7011cbc171a167bfe"
+    },
+    {
+      "path": "migrations/current_032_admin_operations.sql",
+      "sha256": "986d33eea8095e834d79729383278ca6cf7db1938b485c05c5aff24eee65b613"
     },
     {
       "path": "migrations/current_mvp.sql",
@@ -10288,6 +10312,10 @@
       "sha256": "46e110657d3b2e6babf20b4f1e44368e808fe501c2273a9eeeeea55a7eddf914"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p2-admin-operation-journal.md",
+      "sha256": "ede7d203b8e2dd30e8f965fa6d752fed030173b6512fce766c09ae778f844f0a"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p2-channel-request-history.md",
       "sha256": "6d5aefcbc4cacd33708ba8301c20460930dd927046324681eb89e2586ea05b1d"
     },
@@ -10349,7 +10377,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "36e5330e41d841ba169b7ed907c022b029bb13d7bdc309fbbebaed45992acd1e"
+      "sha256": "7ac902c5900075b996e10a10655624d0c99a3a866db56c0d07ddd733bf98dc5f"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",

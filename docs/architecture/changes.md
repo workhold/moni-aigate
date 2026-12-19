@@ -10314,3 +10314,26 @@ Add LiteLLM second connector with real-process read-only verification
 - added `internal/server/litellm_admin_e2e_integration_test.go`
 
 </details>
+
+## 2026-12-19T18:02:37Z · 8c481fc3d95c
+
+Add AdminOperation journal with single-writer, unknown recovery and read-back reconcile
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2829 个源文件；本次 12 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `cmd/moni-aigate/main.go`
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `internal/catalog/admin_operations.go`
+- added `internal/catalog/admin_operations_integration_test.go`
+- added `internal/catalog/admin_operations_test.go`
+- added `internal/server/admin_operations.go`
+- added `internal/server/admin_operations_integration_test.go`
+- modified `internal/server/server.go`
+- added `migrations/current_032_admin_operations.sql`
+- added `specs/041-profit-hybrid-platform/p2-admin-operation-journal.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+
+</details>
