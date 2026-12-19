@@ -225,6 +225,10 @@ func (s *Server) Engine() *gin.Engine {
 	p.POST("/channel-operations", s.applyChannelOperation)
 	p.GET("/channel-operations", s.channelOperations)
 	p.GET("/channel-operations/:operationID", s.channelOperation)
+	p.POST("/admin-operations", s.prepareAdminOperation)
+	p.GET("/admin-operations", s.adminOperationList)
+	p.GET("/admin-operations/:operationID", s.adminOperationDetail)
+	p.POST("/admin-operations/:operationID/reconcile", s.reconcileAdminOperation)
 	p.GET("/channels", s.channels)
 	p.POST("/channels", s.createChannel)
 	p.PATCH("/channels/:id", s.updateChannel)
@@ -683,6 +687,8 @@ func observerReadablePath(method, path string) bool {
 		"/api/platform/channels/:id/version-impact",
 		"/api/platform/channels/:id/new-api",
 		"/api/platform/channels/:id/litellm",
+		"/api/platform/admin-operations",
+		"/api/platform/admin-operations/:operationID",
 		"/api/platform/channels/:id/admin-connector",
 		"/api/platform/channels/:id/model-discoveries",
 		"/api/platform/channels/:id/model-discoveries/:discoveryID",
