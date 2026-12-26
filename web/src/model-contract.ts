@@ -15,3 +15,23 @@ export function outputPriceAfterProtocolChange(current: string, wasInputOnly: bo
   if (inputOnly) return '0'
   return wasInputOnly ? '' : current
 }
+
+type ModelFieldMap = Record<string, unknown>
+
+export function chatUsageOptions(channels: ModelFieldMap[]) {
+  return [
+    { label: '标准严格校验', value: '' },
+    ...channels.filter(c => c.channel_kind === 'direct' && typeof c.id === 'string' && c.id)
+      .map(c => ({ label: 'ZQ · ' + String(c.name) + ' · ' + String(c.id).slice(0, 8), value: String(c.id) })),
+  ]
+}
+
+export function withChatUsage(body: ModelFieldMap, channel: unknown, channels: ModelFieldMap[]): ModelFieldMap {
+  if (body.protocol !== 'openai_chat' || !channel) return body
+  if (!chatUsageOptions(channels).some(c => c.value === channel)) throw new Error('请选择有效的 ZQ 直连渠道。')
+  const { public_name, ...profile } = body
+  return {
+    public_name, protocol: body.protocol,
+    profile: { ...profile, chat_usage_contract: 'zq_deepseek_flash_v1', chat_usage_channel_id: channel, usage_semantics: 'final' },
+  }
+}

@@ -149,6 +149,9 @@ func (c *Client) Do(ctx context.Context, endpoint Endpoint, request *Request) (*
 		r.model = request.profile.Model
 	}
 	r.tracker.semantics = request.profile.UsageSemantics
+	r.tracker.zqFlash = !request.gatewayOnboarding && request.profile.ChatUsageContract == ChatUsageZQFlashV1 &&
+		endpoint.ChannelKind == "direct" && endpoint.ChannelID != "" && endpoint.ChannelID == request.profile.ChatUsageChannelID &&
+		endpoint.Model == "deepseek-flash"
 	r.tracker.allowRedundantCompletionText = request.gatewayOnboarding
 	r.idle = time.AfterFunc(c.options.IdleTimeout, func() { r.timeout("upstream_idle_timeout") })
 	if request.stream {

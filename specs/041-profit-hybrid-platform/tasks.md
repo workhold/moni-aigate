@@ -1,6 +1,6 @@
 # 041 实施任务与验收台账
 
-状态：R0 已通过 PR #32 合入；P0 聚焦经济基础已实现并完成本地专用环境验收（PR #33）。P1 已实现并通过专项 PG/HTTP/前端与 race 验证，完整 029 与最终 PR 见[P1 验证记录](../../docs/verification/041-p1-k3-dynamic.md)；P2 分片实施，P3 仍未实施，不授予真实供应商、正式支付、external commercial 或生产资格。
+状态：R0 已通过 PR #32 合入；P0 聚焦经济基础已实现并完成本地专用环境验收（PR #33）。P1 已实现并通过专项 PG/HTTP/前端与 race 验证，完整 029 与最终 PR 见[P1 验证记录](../../docs/verification/041-p1-k3-dynamic.md)；P2 分片实施，P3 开始验证直连计量，不授予真实供应商、正式支付、external commercial 或生产资格。
 
 ## R0：总体设计
 
@@ -67,7 +67,9 @@
 - [x] 每资源一个写者，operation 持久化、基线摘要、read-back 和 unknown 原操作核查；本片只落状态机与持久化，不调用下游写接口。[子规格](p2-admin-operation-journal.md)
 - [x] New API 与 LiteLLM 网关配置页使用 aigate 同源读取，管理快照与操作日志按白名单投影。合成标记回归覆盖 DTO、DOM、操作事件、日志、导出与截图前检查。[边界与验收范围](p2-admin-same-origin.md)
 
-## P3：真实 direct 与外部扩展（未实施）
+## P3：真实 direct 与外部扩展（分片验证）
+
+- [x] [ZQ 直连计量合同](p3-zq-direct-usage.md)可在新建模型时显式选择。仅为指定直连渠道解析有界的缓存创建量与空多模态标志，其他渠道维持原校验。
 
 - [ ] 首个 DeepSeek direct 真实 profile 完成请求、工具、取消/断流、usage、成本和账单核对。
 - [ ] New API 固定池 test-only 纵切片；缺少 inner pool/dispatch 证据保持不可证明。

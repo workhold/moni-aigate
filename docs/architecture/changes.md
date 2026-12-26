@@ -11509,3 +11509,31 @@ K3 商品专项验收覆盖会话回放、首派前备选、流式计量和资�
 - modified `web/src/views/RequestsView.vue`
 
 </details>
+
+## 2026-12-26T21:54:06Z · 587acc1fee96
+
+增加限定渠道的 ZQ Chat 用量合同及管理台选择，确认普通渠道、客户字段、计量总量和结算边界不变。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 17 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/catalog/store.go`
+- modified `internal/provider/client.go`
+- modified `internal/provider/types.go`
+- modified `internal/provider/usage.go`
+- added `internal/provider/zq_usage_test.go`
+- modified `internal/server/gateway.go`
+- modified `internal/server/gateway_integration_test.go`
+- modified `internal/server/probe.go`
+- modified `internal/server/queries.go`
+- added `internal/server/zq_usage_integration_test.go`
+- added `specs/041-profit-hybrid-platform/p3-zq-direct-usage.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/model-contract.ts`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/zq-chat-usage.test.mjs`
+
+</details>

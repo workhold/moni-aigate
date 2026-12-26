@@ -7,6 +7,8 @@ import (
 )
 
 type usageTracker struct {
+	zqFlash                      bool
+	createdCache                 int64
 	value                        Usage
 	seen                         bool
 	complete                     bool
@@ -19,6 +21,11 @@ func parseUsage(raw []byte) (Usage, bool) {
 }
 
 func parseChatUsage(raw []byte, allowRedundantCompletionText bool) (Usage, bool) {
+	tracker := usageTracker{allowRedundantCompletionText: allowRedundantCompletionText}
+	return tracker.parseChatUsage(raw)
+}
+
+func (t *usageTracker) parseChatUsage(raw []byte) (Usage, bool) {
 	u := Usage{Status: UsageMissing}
 	if len(raw) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 		return u, false
@@ -44,16 +51,16 @@ func parseChatUsage(raw []byte, allowRedundantCompletionText bool) (Usage, bool)
 	}
 	i, ip, iv := read("prompt_tokens")
 	o, op, ov := read("completion_tokens")
-	t, tp, tv := read("total_tokens")
+	total, tp, tv := read("total_tokens")
 	if !iv || !ov || !tv || i > math.MaxInt64-o {
 		u.Status = UsageConflicting
 		return u, false
 	}
 	u.InputTokens = i
 	u.OutputTokens = o
-	u.TotalTokens = t
+	u.TotalTokens = total
 	u.Status = UsageProvisional
-	if ip && op && tp && t != i+o {
+	if ip && op && tp && total != i+o {
 		u.Status = UsageConflicting
 		return u, false
 	}
@@ -67,6 +74,8 @@ func parseChatUsage(raw []byte, allowRedundantCompletionText bool) (Usage, bool)
 	_, missKeyPresent := m["prompt_cache_miss_tokens"]
 	var cachedDetailPresent bool
 	var cachedDetail int64
+	// -1 distinguishes an absent extension from an explicit zero on repeated final frames.
+	createdCache := int64(-1)
 	for key, dest := range map[string]*int64{"prompt_tokens_details": &u.CachedTokens, "completion_tokens_details": &u.ReasoningTokens} {
 		v, exists := m[key]
 		if !exists || bytes.Equal(bytes.TrimSpace(v), []byte("null")) {
@@ -93,7 +102,17 @@ func parseChatUsage(raw []byte, allowRedundantCompletionText bool) (Usage, bool)
 					cachedDetailPresent = true
 					cachedDetail = n
 				}
-			} else if allowRedundantCompletionText && key == "completion_tokens_details" && k == "text_tokens" {
+			} else if t.zqFlash && key == "prompt_tokens_details" && k == "created_cache_tokens" {
+				n, ok := integer(raw)
+				if !ok || n < 0 {
+					u.Status = UsageConflicting
+					return u, false
+				}
+				createdCache = n
+			} else if t.zqFlash && key == "prompt_tokens_details" && k == "multimodal_tokens" && bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+				// On this text-only contract null denotes no modality breakdown.
+				continue
+			} else if t.allowRedundantCompletionText && key == "completion_tokens_details" && k == "text_tokens" {
 				text, textOK := integer(raw)
 				reasoning, reasoningOK := integer(details["reasoning_tokens"])
 				if !op || !textOK || !reasoningOK || text < 0 || reasoning < 0 || text > o || reasoning != o-text {
@@ -108,6 +127,16 @@ func parseChatUsage(raw []byte, allowRedundantCompletionText bool) (Usage, bool)
 				}
 			}
 		}
+	}
+	if t.zqFlash {
+		// Cache creation is bounded input metadata, never a second charge or
+		// supplier bill quantity. Validate after both fields have been decoded.
+		if (createdCache >= 0 && (!ip || !cachedDetailPresent || createdCache > i-cachedDetail)) ||
+			(t.seen && createdCache != t.createdCache) {
+			u.Status = UsageConflicting
+			return u, false
+		}
+		t.createdCache = createdCache
 	}
 	if hitPresent && cachedDetailPresent && hit != cachedDetail {
 		u.Status = UsageConflicting
@@ -155,7 +184,7 @@ func knownChatUsageKey(k string) bool {
 }
 
 func (t *usageTracker) observe(raw []byte) Usage {
-	u, complete := parseChatUsage(raw, t.allowRedundantCompletionText)
+	u, complete := t.parseChatUsage(raw)
 	if u.Status == UsageMissing {
 		if t.seen {
 			return t.value

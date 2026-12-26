@@ -97,6 +97,16 @@ func (s *Store) CreateModel(ctx context.Context, actor string, in ModelInput) (s
 	}
 	defer tx.Rollback(ctx)
 	id := uuid.NewString()
+	if p.ChatUsageChannelID != "" {
+		var direct bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM channels c JOIN channel_versions v
+   ON v.channel_id=c.id AND v.id=c.current_version WHERE c.id=$1 AND v.channel_kind='direct')`, p.ChatUsageChannelID).Scan(&direct); err != nil {
+			return "", err
+		}
+		if !direct {
+			return "", ErrInvalid
+		}
+	}
 	// Model names and aliases share a namespace. current_002 owns the
 	// trigger-backed database contract; keep application-side lock identity
 	// byte-for-byte identical to phase1_model_name_lock(text).

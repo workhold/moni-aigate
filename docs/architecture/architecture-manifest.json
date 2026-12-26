@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T20:34:21Z",
-  "review_reason": "双端截图复核发现物理模型 ID 缺少标签会错排后续收费字段，补上条件标签并逐行对照请求、决策和结算事实。",
-  "snapshot_sha256": "6f532a9c8ecdd56c01c990a5945893ed9c518308aa51f7114b4a4c2e332c08e4",
-  "architecture_sha256": "b6754d12d010faab199e1c1884893704ccf8b18a8227b652d73eb4811dda0b85",
-  "history_sha256": "125430d5045b0b6c57ed97ac198da58513be856db5f5c992a2fdf52dac39167e",
+  "reviewed_at": "2026-12-26T21:54:06Z",
+  "review_reason": "增加限定渠道的 ZQ Chat 用量合同及管理台选择，确认普通渠道、客户字段、计量总量和结算边界不变。",
+  "snapshot_sha256": "587acc1fee96c0d2171ceeef3cdb18c86fbafff5b4d53c55e0f90f43d722194e",
+  "architecture_sha256": "7c8d0acac911a3a28d62a0ffcb5c760632cf19149525e9bebc25b06327499575",
+  "history_sha256": "672702a2d2c016e4266ce188866c7c14bb9bef39e554d22f8212e08ae65bd75a",
   "files": [
     {
       "path": ".dockerignore",
@@ -165,11 +165,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "eaabbd22e61783f118ad03dc42539ea146609db0a549d52190b19f1467e54133"
+      "sha256": "0c1d72d141e3387bf4b45eaabb44beee92916ebe7783ace7ccc6d4fcd51890df"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "ab490cac9e648ffcbca404e60d44df6bb249b6fc5f7d1cdf6da904c366bd3541"
+      "sha256": "14c96ab655e250e0585d37037b68f4f70449262553e8b33e106b6d44aa5039e4"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -3097,7 +3097,7 @@
     },
     {
       "path": "internal/catalog/store.go",
-      "sha256": "da7058296696d837c564eed5126ca3137f381b05249773d8edc38ff028d445e6"
+      "sha256": "f1928569f6f3ff5647cd198ded22371f32126b26d1623d320c15a2c9d9c65d04"
     },
     {
       "path": "internal/config/alerts_test.go",
@@ -4305,7 +4305,7 @@
     },
     {
       "path": "internal/provider/client.go",
-      "sha256": "c018fcc3ae2bd8c9edb6e06dc5bba805e676d3f32a090fd14e04f7b8ecc64d2d"
+      "sha256": "919d2714d04dc0a5472696c56d9c8c8259ab4e6cb30bb1dc52f9dec48281fd56"
     },
     {
       "path": "internal/provider/correlation_boundary_test.go",
@@ -4453,11 +4453,15 @@
     },
     {
       "path": "internal/provider/types.go",
-      "sha256": "facc8f21ea926528f15c1428810bf9e2acb6cccdb875b5fcecae93dfc778c8b4"
+      "sha256": "caa6b8949bdfca2b1ffe4dbdda7cf3ed6cb868f50c759c9b22cd6e6bf22fe682"
     },
     {
       "path": "internal/provider/usage.go",
-      "sha256": "ff0cbaaecf9880f36859657cbfdcbf84ba868c0c0f3df6088dc60daccb3b96c6"
+      "sha256": "791e25e9dd587e5360065c6554d266d5426b65e6a1ccca91f927cf333cdc7b1d"
+    },
+    {
+      "path": "internal/provider/zq_usage_test.go",
+      "sha256": "b2755c7ff74f788fa472f0d23a59e646fc6a0393c767d0e4970750cff1cb3043"
     },
     {
       "path": "internal/realtime/realtime.go",
@@ -4845,7 +4849,7 @@
     },
     {
       "path": "internal/server/gateway.go",
-      "sha256": "e28273478bc2f2b97a0428b316dbb5489435eea39aef72c4241bd63ed7816aa8"
+      "sha256": "8394a7aa0d32862d410e43977b99c4ef2c8a6be7b3eb343e45c6d1762817084e"
     },
     {
       "path": "internal/server/gateway_cache_integration_test.go",
@@ -4861,7 +4865,7 @@
     },
     {
       "path": "internal/server/gateway_integration_test.go",
-      "sha256": "46d2245f4599fb0914cb5d3253f5642a030a782ced628b66d7aae4a65c137afa"
+      "sha256": "68e7c1f97f142b53b38a8809a302d5ba8e50ea34834dfb6a4a25ef0010a2702f"
     },
     {
       "path": "internal/server/gateway_onboarding.go",
@@ -5121,7 +5125,7 @@
     },
     {
       "path": "internal/server/probe.go",
-      "sha256": "d32b24df1dd8029b9caa5f5a349fbc91695d76bebcdb19ce492420464d457566"
+      "sha256": "a4708561f4340592b99ddd1d8b42de0a39e806e9bad356c6702a1c0fac37d211"
     },
     {
       "path": "internal/server/probe_integration_test.go",
@@ -5181,7 +5185,7 @@
     },
     {
       "path": "internal/server/queries.go",
-      "sha256": "9e7d072d04fe2188ae40530ed06eb4dbd662792e83b398e755282856774f0afe"
+      "sha256": "c8e52cf6cefe5b7519fb1a26c7e4519b45def11476f31effd8f12d04a187b6a8"
     },
     {
       "path": "internal/server/queries_test.go",
@@ -5390,6 +5394,10 @@
     {
       "path": "internal/server/wallet_sources_integration_test.go",
       "sha256": "fc6765bbee847614b881606cbf08abccd543a9c32e2fa82aad8f0f44e4d734dd"
+    },
+    {
+      "path": "internal/server/zq_usage_integration_test.go",
+      "sha256": "6b68515ba093cb7e7fe4ae3d9a06bfd9064949f47e32777bec8aa62ee9b0c3c8"
     },
     {
       "path": "internal/strictjson/parse.go",
@@ -7044,12 +7052,16 @@
       "sha256": "dc6956a8d69147546fafa7c3c87ee8eb4b9f6de626cfefb7fe39679b669b5465"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p3-zq-direct-usage.md",
+      "sha256": "976f72a4d8594c35a9be72690f65f849a93d94bd67a6012a509469fb64bbea61"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/spec.md",
       "sha256": "28813e43a05da9f5b01d51f9f75c31074265f6128ee989642c72ed2297d92b48"
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "68f01f75e30c9af8a4408ed126db501ec839f554dd10d81c45219e15a63dc43e"
+      "sha256": "5c310a9503e29afb1f5c4bf78d2a50d9c25da0b1076ef8f19f36bd997af39b5f"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -7469,7 +7481,7 @@
     },
     {
       "path": "web/src/model-contract.ts",
-      "sha256": "7face84388a4948f2d26f7a175036b9906bd010162364af611e39c8b2b37f15c"
+      "sha256": "cd6ac0ebae912baec1a6674693c4ad1a622fab81be762d42a4807c6c432c945c"
     },
     {
       "path": "web/src/navigation.ts",
@@ -7661,7 +7673,7 @@
     },
     {
       "path": "web/src/views/PlatformView.vue",
-      "sha256": "703336e12058ffc8c0ae78b01bf5da679294148dc524c193a731d887ea2fc9d4"
+      "sha256": "58baf30096869b9e2d0cacce06e40173eea64f34d7df397fe916bedceff902a0"
     },
     {
       "path": "web/src/views/PlaygroundView.vue",
@@ -8002,6 +8014,10 @@
     {
       "path": "web/tests/wallet-sources.test.mjs",
       "sha256": "faf96a475a011aac28651c3215fae7713f71247183e5f863635e268eb21795c9"
+    },
+    {
+      "path": "web/tests/zq-chat-usage.test.mjs",
+      "sha256": "dc0af6517c4f4b6b0a769de861a65e2ace505ce9ffff6be4f5ee9c0110ddaee6"
     },
     {
       "path": "web/tsconfig.json",
