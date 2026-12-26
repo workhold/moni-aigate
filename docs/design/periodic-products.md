@@ -1,6 +1,6 @@
 # 023 分组价格、周期预算与期限商品设计草案
 
-2026-11-02，**A已实现并通过[限定本地验收](../verification/tenant-pricing.md)；B核心、HTTP/UI与独立三态核验器已实现，限定验证见[记录](../verification/periodic-budgets.md)；C商品商业链路仍未开放**。A以[精确合同](../../specs/023-periodic-products/a-contract.md)与[根复核](../../specs/023-periodic-products/review.md)为准，B以[接线合同](../../specs/023-periodic-products/b-integration-contract.md)为准；C-V纯价值/期限算法按[独立合同](../../specs/023-periodic-products/c-value-contract.md)实施。下文保留设计依据，拟议措辞不覆盖上述已实现状态；B完整交叉故障和C购买仍各自保留门禁。
+2026-11-02，**A已实现并通过[限定本地验收](../verification/tenant-pricing.md)；B核心、HTTP/UI与独立三态核验器已实现，限定验证见[记录](../verification/periodic-budgets.md)；C商品商业链路仍未开放**。A以[精确合同](../../specs/023-periodic-products/a-contract.md)与[根复核](../../specs/023-periodic-products/review.md)为准，B以[接线合同](../../specs/023-periodic-products/b-integration-contract.md)为准；C-V纯价值/期限算法按[独立合同](../archive/specs/023-periodic-products/c-value-contract.md)实施。下文保留设计依据，拟议措辞不覆盖上述已实现状态；B完整交叉故障和C购买仍各自保留门禁。
 
 ## 1. 当前代码基础和本次范围
 

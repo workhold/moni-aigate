@@ -6,7 +6,7 @@
 
 根 README 说明项目定位、能力状态、协议、原生启动、Compose/1Panel、API、MFA、安全默认、验证、SDD 和许可状态；开发/部署入口明确当前迁移为001–022。没有内置管理员密码或自动演示资金，没有变更正式支付、预览实例或生产数据库。
 
-022-C0-T0 专用维护 Gate 的实际 PG/race 17 个顶层、53 个终态全部 PASS，54.205秒，vet通过。源码/日志摘要及精确资源清理见[专项证据](maintenance-gate.json)与[说明](maintenance-gate.md)。Gate未取得Snapshot/Permit、维护授权或资金能力。
+022-C0-T0 专用维护 Gate 的实际 PG/race 17 个顶层、53 个终态全部 PASS，54.205秒，vet通过。源码/日志摘要及精确资源清理见[专项证据](../archive/docs/verification/maintenance-gate.json)与[说明](../archive/docs/verification/maintenance-gate.md)。Gate未取得Snapshot/Permit、维护授权或资金能力。
 
 ## 全量回归发现的回调测试问题
 
@@ -26,4 +26,4 @@
 
 README与开发/部署手册89个本地链接及章节锚点有效。文本/文件类型审阅未发现真实凭据、私有环境文件、数据库备份或可执行候选；64张验证截图逐图OCR和视觉复核未发现完整真实Key、密码、恢复码、TOTP材料或证明fragment。`.env`、`.local`、构建产物、node_modules均排除，两个正式expected分别约44.85MB/13.53MB，均低于GitHub单文件上限。许可仍未选定，不添加虚假开源许可或生产认证声明。
 
-本轮架构及根README共19张Mermaid实际解析/渲染，详见[渲染记录](architecture-maintenance-gate.json)。后续仍需T1–T4、完整来源与资金链、原路退款/拒付、订阅、媒体、正式供应商及生产/HA/性能阶段。
+本轮架构及根README共19张Mermaid实际解析/渲染，详见[渲染记录](../archive/docs/verification/architecture-maintenance-gate.json)。后续仍需T1–T4、完整来源与资金链、原路退款/拒付、订阅、媒体、正式供应商及生产/HA/性能阶段。

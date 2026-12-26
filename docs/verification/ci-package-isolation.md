@@ -32,9 +32,9 @@ gh run view 41718896150 --repo workhold/moni-aigate \
 
 ## 源码解释与证据边界
 
-[A2权限材料](../../internal/procurementattemptbirth/materials/permissions-v1.sql) 明确执行 `ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC`，并对受信schema和W创建者分别收口。该全局默认ACL属于同一数据库中的创建者，不随随机schema隔离；同一job的包都使用专库installer `moni_test`。
+[A2权限材料](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/procurementattemptbirth/materials/permissions-v1.sql) 明确执行 `ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC`，并对受信schema和W创建者分别收口。该全局默认ACL属于同一数据库中的创建者，不随随机schema隔离；同一job的包都使用专库installer `moni_test`。
 
-[A2 fixture](../../internal/procurementattemptbirth/attempt_postgres_test.go) 保存原installer的PUBLIC EXECUTE默认值，并在清理时恢复。恢复只影响之后创建的函数；其它包在撤权窗口已经创建的函数不会因此自动补回PUBLIC EXECUTE。[周期预算fixture](../../internal/periodicbudget/tx_fixture_test.go) 在独立schema应用原迁移、通过原 `ProvisionFor` 配置角色，再使用actual APP执行完整资金与预算路径。其历史普通函数调用依赖原有效EXECUTE闭包，随机schema本身不提供创建者默认ACL隔离。
+[A2 fixture](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/procurementattemptbirth/attempt_postgres_test.go) 保存原installer的PUBLIC EXECUTE默认值，并在清理时恢复。恢复只影响之后创建的函数；其它包在撤权窗口已经创建的函数不会因此自动补回PUBLIC EXECUTE。[周期预算fixture](../../internal/periodicbudget/tx_fixture_test.go) 在独立schema应用原迁移、通过原 `ProvisionFor` 配置角色，再使用actual APP执行完整资金与预算路径。其历史普通函数调用依赖原有效EXECUTE闭包，随机schema本身不提供创建者默认ACL隔离。
 
 以上源码机制与远端重叠时间一致，支持“跨包并发修改同一创建者的默认函数权限，干扰另一包fixture安装”这一诊断。具体哪一次函数创建失去原EXECUTE、哪一个调用先触发拒权，当前日志没有逐对象证据；本记录不补造该结论。更改单一业务断言、给APP补宽权限或放松42501检查都不能解决此类共享安装状态。
 
@@ -66,7 +66,7 @@ go test -json -race -p 1 -count=1 -timeout=10m \
 
 本地独立名单复核：实际发现64包，billing/identity/server/attempt各1包、other60包，五类互斥穷尽；billing210、server205、attempt47顶层分别轮转为53/53/52/52、52/51/51/51、12/12/12/11。12次实际`go test -race -count=1 -list <精确锚定表达式>`与原名单逐项一致，462个顶层均只进入一份；attempt四片各含一个Drift A/B/C/D。原件`.local/moni-release-ci-partitions.json`保存清单/表达式摘要。该步骤只列名称、未运行测试体或PG，不能当作远端通过。
 
-A2完整专库race最终47顶层/1648子项PASS、0 FAIL/SKIP，535.086秒，见[精确机器记录](procurement-attempt-birth-hardening.json)。其结束后再串行显式设置`PB_PREFIX_DATABASE_URL`，重跑上轮CI失败的四个周期预算顶层：`TestCommanderLimitsRevisionEndpoint`、`TestPBPrefixPGLegacyControlRemainsUncovered`、`TestPBPrefixPGPrecreatedOriginCannotEnrollControl`、`TestPBPrefixPGFaultRealDeadlockRetryBound`。结果4顶层/5子项全部PASS、0 FAIL/SKIP，5.567秒；installer的global FUNCTION默认PUBLIC EXECUTE已恢复为true。原件`.local/moni-release-pb-ci-regression.json`为9996字节，SHA-256 `d29ff47c24c302d4abb14661f17643206bf55ad0ee168ae4eab71be934aa58c8`。这是本地串行回归，不能充作新14组远端CI通过。
+A2完整专库race最终47顶层/1648子项PASS、0 FAIL/SKIP，535.086秒，见[精确机器记录](../archive/docs/verification/procurement-attempt-birth-hardening.json)。其结束后再串行显式设置`PB_PREFIX_DATABASE_URL`，重跑上轮CI失败的四个周期预算顶层：`TestCommanderLimitsRevisionEndpoint`、`TestPBPrefixPGLegacyControlRemainsUncovered`、`TestPBPrefixPGPrecreatedOriginCannotEnrollControl`、`TestPBPrefixPGFaultRealDeadlockRetryBound`。结果4顶层/5子项全部PASS、0 FAIL/SKIP，5.567秒；installer的global FUNCTION默认PUBLIC EXECUTE已恢复为true。原件`.local/moni-release-pb-ci-regression.json`为9996字节，SHA-256 `d29ff47c24c302d4abb14661f17643206bf55ad0ee168ae4eab71be934aa58c8`。这是本地串行回归，不能充作新14组远端CI通过。
 
 本次日志诊断与文档校准不构成新的Linux、整仓或供应商验收。修订后的精确提交须重新运行14组CI，并以完整JSONL、名单和实际run终态记录结果；本地串行通过、配置语法正确或旧run中的九组通过均不能代替新CI证据。
 

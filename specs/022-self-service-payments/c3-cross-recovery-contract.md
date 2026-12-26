@@ -1,6 +1,6 @@
 # 022-C3：退款、拒付与恢复交叉（验收设计候选）
 
-2026-11-01，仅设计候选，未冻结外部协议/SQL或实现资金入口。它补[C1原路退款](c1-refund-contract.md)、[C2拒付/债务](c2-dispute-contract.md)之间的裁决与恢复出口，不替代[C0完整来源](c0-lot-contract.md)、[维护/proof](c0-maintenance-contract.md)与[独立核验](c0-verifier-contract.md)。本地mock通过不能替代正式PSP认证；C1/C2各自通过也不能代替本片。
+2026-11-01，仅设计候选，未冻结外部协议/SQL或实现资金入口。它补[C1原路退款](c1-refund-contract.md)、[C2拒付/债务](c2-dispute-contract.md)之间的裁决与恢复出口，不替代[C0完整来源](c0-lot-contract.md)、[维护/proof](../../docs/archive/specs/022-self-service-payments/c0-maintenance-contract.md)与[独立核验](../../docs/archive/specs/022-self-service-payments/c0-verifier-contract.md)。本地mock通过不能替代正式PSP认证；C1/C2各自通过也不能代替本片。
 
 ## 1. 事实与授权的最小集合
 

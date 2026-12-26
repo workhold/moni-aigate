@@ -2,7 +2,7 @@
 
 2026-11-01。**仅代码调研和设计候选；未获根冻结，未分配迁移号，未实现商品售卖、权益或订阅。** 本文不授权注册购买、激活、退款或自动续费接口。023-A/B 的实现不代表本片完成；022-B 的本地模拟支付也不代表真实收款。
 
-依据：[总规格](spec.md)、[总合同 C](contract.md#5-c期限商品与订阅方向尚不可冻结实现)、[原复核](review.md)、[计划](plan.md)、[验收](acceptance.md)、[模块设计](../../docs/design/periodic-products.md)、[HLD](../../docs/design/HLD.md)、[LLD](../../docs/design/LLD.md)、[022 来源 lot](../022-self-service-payments/c0-lot-contract.md)、[022 全钱包序列](../022-self-service-payments/c0-sequence-contract.md)、[022 共同资金](../022-self-service-payments/b2-funding-contract.md)、[B 接线](b-integration-contract.md)。上述概述部分仍保留历史状态；当前是否实现以真实代码与专项验收为准，不据旧页首推断。
+依据：[总规格](spec.md)、[总合同 C](contract.md#5-c期限商品与订阅方向尚不可冻结实现)、[原复核](review.md)、[计划](plan.md)、[验收](acceptance.md)、[模块设计](../../docs/design/periodic-products.md)、[HLD](../../docs/design/HLD.md)、[LLD](../../docs/design/LLD.md)、[022 来源 lot](../022-self-service-payments/c0-lot-contract.md)、[022 全钱包序列](../../docs/archive/specs/022-self-service-payments/c0-sequence-contract.md)、[022 共同资金](../022-self-service-payments/b2-funding-contract.md)、[B 接线](b-integration-contract.md)。上述概述部分仍保留历史状态；当前是否实现以真实代码与专项验收为准，不据旧页首推断。
 
 ## 1. 调研结论与完整目标
 

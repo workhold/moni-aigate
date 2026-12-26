@@ -372,7 +372,7 @@ cursor为服务端HMAC认证的base64url opaque token，绑定版本、route、s
 | 输入/cursor不合法 | 400；没有成功operation |
 | 超独立准入 | 429；没有资金/预算事实 |
 
-当前 [billingError](../../internal/server/billing_handlers.go)只显式映射019累计采购错误，B实施必须增加上述确定映射与公开脱敏，不能让未知错误默认400。现有 [route decisions](../../internal/billing/route_decisions.go)也需追加精确受控原因，不能记录任意原始上游错误。
+当前 [billingError](../../internal/server/billing_handlers.go)只显式映射019累计采购错误，B实施必须增加上述确定映射与公开脱敏，不能让未知错误默认400。现有 [route decisions](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/billing/route_decisions.go)也需追加精确受控原因，不能记录任意原始上游错误。
 
 调度预读最多作为排除提示，不能取代事务硬门禁。允许另选候选的条件限于**还没有成功提交新的attempt/任何sending许可**、当前候选在RecordAttempt被采购cap拒绝且整tx已知回滚；仍遵守原最多两个生成尝试、channel去重、原request deadline及冻结售价。本轮核心保留现有保守终止：RecordAttempt准入失败前不计attempt、不标tried；PrepareDispatch失败已有attempt则按原not_sent证据释放并结束客户请求。自动另选需另冻typed错误、候选排除及有界重算接口，不属于本核心切片，不能以continue造成未排除候选的重试循环；不得为自动切换扩大原重试权限。
 

@@ -171,35 +171,39 @@ deterministic Chat fixture 增加两个 function call 的 JSON 与按 index 分�
 
 [039](../../specs/039-acceptance-evidence-reuse/spec.md)在 `phase1-acceptance.execute` 的 go-race 完成后生成 `go-race-evidence.json`，并在调用 current-MVP 前设置 `VERIFY_CURRENT_MVP_GO_EVIDENCE`。`checked_go_race_test` 仅在该变量存在时进入复用分支，否则保留原 inventory 和 `go test` 路径。`scripts/check-go-test-evidence.py` 校验 manifest schema/run_id/创建时效/commit/database/log digest，要求匹配的 `PHASE1_ACCEPTANCE_RUN_ID`，并拒绝除备份恢复组生成证据 `docs/verification/backup-restore-local.json` 之外的工作树变更，随后以 `package:TestName` 检查精确顶层事件：每个必需测试一次 PASS、无重复、无缺失、无必需 SKIP，且日志中不允许任何 package/test FAIL。manifest 与日志必须在同一暂存目录，checker 每次重新计算摘要；只豁免 `run_logged` 的固定头尾，重复 JSON key 和其他非 JSON 内容失败。
 
-### 4.6 v2 并行验收证据（分阶段实施，默认未切换）
+### 4.6 v2 并行验收证据（默认串行）
 
-[040](../../specs/040-acceptance-parallelism/spec.md)预期新增并行证据索引，而不是拼接单一 go-race.jsonl：每个逻辑分片拥有精确 argv、原始 JSONL 摘要、独立 pg_system_identifier 和清理证明。共享 CI 分片器负责包/顶层测试互斥穷尽，v2 合并器负责 77 个唯一测试到 82 个绑定的映射以及 current-MVP 100 个唯一测试的单次 PASS。server 包内 actual-main 及其恢复子进程必须留在本分片 netns/数据库边界；独立 identity/mail 套件仍串行。workers=1 只验证单分片工具链，workers=2 才验证双 cluster 的锁互不影响，每轮使用新的 detached git worktree、run_id 和 artifact，并保留 HEAD/tree/status 校验。任一 shard/merge/cleanup 失败都无可复用证据，操作者只能以新 run_id 完整重跑。具体字段、隔离拓扑和 rollout 以该规格为准。
+[040](../../specs/040-acceptance-parallelism/spec.md)要求每轮使用新的 detached worktree、run_id 和仓库外证据目录。分片、合并或清理失败时不生成可复用证据。重跑必须另起完整一轮。未显式选择并行或传入 v2 manifest 时，029 使用 serial v1。
 
 ### 4.7 PR-A 分片计划接口
 
-`Plan{schema_version,commit,tree,module,shards,digest}` 中每个 shard 包含 class/packages/discovery/parts；part 包含 name/packages/tests/run_filter/args。`buildPlanAt` 在 detached worktree 中执行 `go list -m`、`go list ./...` 和 `go test -race -count=1 -list .`，只使用 stdout。`validatePlan` 检查 14 个矩阵项、part 名称与包一致性、测试唯一性、精确 `-run`、`-count=1`、`-timeout=10m` 和 digest；`emitLegacy` 保留原始 discovery 与排序后 all/actual 文件，避免重复包或重复 discovery。
+`Plan{schema_version,commit,tree,module,shards,digest}` 中每片记录 class、packages、discovery 和 parts。`buildPlanAt` 在干净工作树中执行 `go list -m`、`go list ./...` 和 `go test -race -count=1 -list .`，只读 stdout。`validatePlan` 校验 10 片顺序、执行单元名称与包、测试唯一性、精确 argv 和摘要。`emitLegacy` 保留 CI 的原始发现结果和排序文件。
+
+`billing-0..3`、`server-0..3` 和 `other` 各有一个执行单元，`identity` 有四个顺序执行单元，共 13 个。仅 billing 额外接收 `PROCUREMENT_ATTEMPT_RULES_DATABASE_URL`，指向该片专库。
 
 ### 4.8 PR-B v2 证据索引与合并器
 
-v2 manifest 包含 run_id、created_at、commit/tree、source_clean、scheduler_version、workers、go_runner/postgres 镜像 digest、plan/plan_sha256、skip_baseline 和 shards；每个 shard entry 包含 name、args、log、log_sha256、exit_status、database{url,system_identifier} 和 cleanup{containers_removed,volume_removed,netns_removed}。`part_index` 按 14 个逻辑 shard 建立 17 个 part 映射，按类聚合 discovery 并校验精确 argv。`fresh_source` 在同一 HEAD 的 detached worktree 重跑 PR-A 计划，并以单次 JSON list 发现 other 各包测试；证据计划必须与当前源码完全一致。原始日志依次包含匹配的 run_id、精确 command、started_at、JSON events、completed_at 和最后的 exit_status=0，时间与本次 attempt 绑定。每个发现测试恰有一个终态，每个 package 恰有一个 compile 终态；有发现测试的 package 必须 PASS，无测试文件包的 package-level SKIP 不算测试 SKIP。必需 SKIP 永远拒绝，非必需 SKIP 必须精确匹配版本化 `acceptance-skip-baseline.json`；当前 211 项基线来自两个同提交、0 FAIL 的真实 CI run，且与 100/77 必需清单零交集。identity 的四个 part 可共享 system_identifier，其他任何 class 组合不得复用且与 entry 顺序无关。`phase1-acceptance.py` 的显式 v2 分支校验 77 个唯一矩阵测试并展开 82 个绑定，current-MVP 100 项继续逐组复用；v1/standalone 默认路径不变。
+v2 manifest 绑定 run_id、时间、commit/tree、source_clean、scheduler_version、workers、镜像摘要、计划与摘要、skip_baseline 和各执行单元。`part_index` 校验 13 个单元的包、发现结果和 argv。`fresh_source` 在同一 HEAD 的干净工作树重新生成计划，并以一次 JSON list 发现 other 各包测试。每个单元保留原始日志和摘要。日志必须包含匹配的 run_id、命令、起止时间、JSON 事件和最终 exit_status=0。10 个数据库 system_identifier 必须不同，仅 identity 四段共享同一实例。
+
+每个发现测试和每个包各有唯一终态。有测试的包必须 PASS，无测试文件的包级 SKIP 不计入测试 SKIP。必需项不得跳过，其他测试 SKIP 必须与 `scripts/acceptance-skip-baseline.json` 的 22 项逐项一致。`write_private_files` 不传递真实网关配置，`internal/server` 的 `TestLiteLLMAdminActualReadOnly` 和 `TestPlatformRequestLookupActualNewAPIRelay` 会额外 SKIP。分片日志校验已会拒绝这些基线外事件，v2 合并器也会复核。当前不能依赖 v2 完成整单。
 
 ### 4.9 PR-C 容器生命周期与 canary 接口
 
-`acceptance-parallel-runner.py --workers 1 --shard <name>` 执行单片 canary，重复 shard 或 `--all-shards` 只改变选择范围，不允许 workers=2。协调器先记录 source commit/tree/status、完整 PR-A plan、镜像 digest、Docker 资源和宿主监听基线；随后按 `detached worktree → module prefetch → PostgreSQL ready → 顺序 part → 原始日志校验 → 清理 → report` 执行，任何失败不产生可复用 manifest。单片标记 `workers_1_canary`，2–13 片为 `workers_1_partial`，只有 14 片/17 part 全成功才进入 PR-B 100/77 合并。
+`acceptance-parallel-runner.py --workers 1 --shard <name>` 执行单片诊断。选取 2 至 9 片标记为 `workers_1_partial`。只有全部 10 片、13 个执行单元通过且资源清理完成，才可进入完整证据合并。
 
-PostgreSQL/runner 名称包含完整 run_id，cidfile 和 run/shard 标签确认创建所有权；运行轮询只把空/半写 cidfile 当 pending，退出后仍严格读取完整 64 位 ID。清理按所属完整 ID 执行，未创建本场 cidfile 的同名资源不删除。PostgreSQL `SandboxKey` 保存在私有运行状态，容器删除后以固定 Go 镜像的只读宿主 netns 挂载和 `os.path.lexists` 验证实际消失；daemon、volume、容器或路径错误都不是清理成功。runner report 保存脱敏数据库身份、精确 argv、日志摘要、资源采样、宿主监听前后摘要与清理状态，单片固定 `manifest=null/reusable=false/complete_029=false/workers_2_proven=false`。真实 canary 与独立复核见[PR-C 记录](../verification/acceptance-container-runner.md)。架构 inventory 只把 `.claude/settings.local.json` 视为本地会话元数据，不排除整个 `.claude` 目录；项目级 `.claude/settings.json` 和其他源码/设计覆盖保持不变，避免本地 refresh 与干净 CI 检出互相产生 added/deleted。
+每片依次准备独立 Git 副本与模块缓存、启动 PostgreSQL、执行测试、验证日志并清理。完整 run_id、cidfile 和标签共同确认归属。启动期间允许 cidfile 尚未写完，退出时必须核对完整 ID。清理只操作本轮资源，并核对容器、卷和网络命名空间实际消失。单片报告固定 `manifest=null/reusable=false/complete_029=false/workers_2_proven=false`。旧计划的 canary 见[PR-C 记录](../verification/acceptance-container-runner.md)。
+
+架构 inventory 只把 `.claude/settings.local.json` 视为本地会话元数据，不排除整个 `.claude` 目录；项目级 `.claude/settings.json` 和其他源码/设计覆盖保持不变，避免本地 refresh 与干净 CI 检出互相产生 added/deleted。
 
 ### 4.10 PR-D 双 worker、双库证明与整单接口
 
-`acceptance-parallel-runner.py --workers 2 --all-shards` 使用两个线程提交 14 个逻辑片，结果恢复 PR-A 计划顺序；workers=2 不接受 partial。首对 cluster 通过 barrier 后，在任何 part 前执行同名一次性 owner/grantee/default ACL 和同值 advisory lock 互见检查，B 的 acquire/unlock 必须在同一 psql 会话。探针前后比较 `moni_test` default ACL 原文，owner/grantee/table/lock 全部清理；report 与独立 `dual-cluster-proof.json` 必须一致。每片先 `git clone --bare --no-hardlinks` 得到无 alternates 的独立 Git common，再创建 detached worktree，nested-worktree 测试只能写本片副本。模块缓存只读共享，GOCACHE 仅复用同 attempt 构建材料，测试 `-count=1` 不变。
+`--workers 2 --all-shards` 要求全量执行并按计划顺序收集结果。各片先用 `git clone --bare --no-hardlinks` 隔离 Git common，再创建 detached worktree。首对数据库先验证同名角色、默认 ACL 与 advisory lock 互不影响。B 必须在同一 psql 会话取得并释放锁，探针前后默认 ACL 一致，临时对象全部清理。report 必须匹配 `dual-cluster-proof.json`。
 
-runner report 保存每片/part/合并/整段墙钟、双库证明、PostgreSQL OOM/运行终态和带时间戳的两容器资源样本。v2 保持原 schema，额外拒绝超过两个活动 part、无真实双 part 重叠、identity 重叠和数据库身份复用；候选 manifest 合并成功后才原子改名。协调器在专用 VM host netns 中使用固定 Go 镜像和挂载的 Docker CLI/socket，内层 `DOCKER_CONTEXT=default`，退出必须读取完整 cidfile 并核验精确 ID 清理。netns-proof helper 使用 host netns，不再创建未核验的 none sandbox。
+029 的 `PHASE1_ACCEPTANCE_PARALLEL_WORKERS=2` 与外部 `PHASE1_ACCEPTANCE_GO_EVIDENCE_V2` 互斥。双 worker 要求本轮独立的 `--artifacts`、`--output` 和 run_id，外部双 worker manifest 同样需要同轮 report 和 proof。`validate_parallel_report` 检查 10 片、13 个执行单元、manifest 摘要、资源采样、OOM、清理和宿主监听。v2 还要求有双进程重叠、活动进程不超过两个、identity 四段互不重叠。
 
-029 的 `PHASE1_ACCEPTANCE_PARALLEL_WORKERS=2` 与外部 manifest 入口互斥，要求新仓库外 `--artifacts`/`--output` 和本轮 run_id；workers=2 的外部 manifest 也必须带 report/proof。`validate_parallel_report` 校验 17 part、manifest SHA-256、资源名称/时间、OOM、清理和零新增监听，summary 记录 run_id、并行/合并/串行尾部/整单墙钟。未设置并行变量时 serial v1 不变。
+runner 内部合并允许复用本轮预检的 `source_override=(plan,other_tests)`，仍须逐字段匹配。带有效 report 的路径由 `verify_current_mvp_attested.py` 对 100 个 current-MVP 和 77 个矩阵唯一测试的并集做一次完整 v2 校验，包含重新发现源码。成功后 phase1 核对原子输出的 run_id、commit 和计数，展开 82 个绑定并记录批处理命令和日志。report 或摘要不能代替原始日志。失败、空命令列表和符号链接输入输出均拒绝复用。
 
-历史多轮完整 workers=2 的失败与清理证据见[workers=2 候选记录](../verification/acceptance-workers-2.md)；workers=1 控制同样在 other 失败，直接时钟采样证明 VM realtime 多次回拨，能够影响重试、批准顺序、价格生效和告警评估，详见[VM 时钟分析](../verification/acceptance-workers-2-clock-analysis.md)。经授权已禁用重复 NTP 源；严格候选 `d9b55f0025bcfe806e5e420128858975cfaa3be6` 后续连续两轮完整 029 均为 41/41、0 FAIL、0 必需 SKIP、100/100 current-MVP 复用，整单 2668.525/2636.994 秒，无 OOM、超时或残留。默认仍保持 serial v1，默认化需独立复核真实证据与推广决策。
-
-去重后的内部合并允许 `source_override=(plan,other_tests)` 复用预检时的内存计划，并在合并进程显式设置/恢复本次 run ID，不放宽 `verify` 的计划/清单/日志/身份/清理要求；外部 standalone v2 仍重新发现。phase1 在有效 runner report 下设置 `VERIFY_CURRENT_MVP_GO_EVIDENCE_V2_ATTESTED=1`、`VERIFY_CURRENT_MVP_RUNNER_REPORT` 和原子输出路径，不再单独执行矩阵合并。`verify-current-mvp.sh` 启动时调用 `verify_current_mvp_attested.py`，对 100 个 current-MVP 与 77 个矩阵唯一测试的并集执行一次完整严格 v2 `verify` 和一次 fresh source；report/manifest digest、双库证明只是附加绑定。批处理成功前禁止 reused，失败后不得由 shell printf/return 掩盖；成功后同一 shell 内各组按实际 spec 数复用，phase1 校验原子输出的 run_id/commit/完整计数后展开矩阵，并向 `go-race` suite 追加批处理 command/log，空命令列表不得显示 PASS；CLI 输入/输出符号链接在解引用前拒绝。standalone 与 serial v1 路径不变。详见[去重优化与整单墙钟](../verification/acceptance-workers-2-performance.md)。
+[旧版双 worker 两轮成功](../verification/acceptance-workers-2-performance.md)使用 14 片、17 个执行单元，提交 `d9b55f0`，整单 2668.525 和 2636.994 秒。另见[历史失败](../verification/acceptance-workers-2.md)和[VM 时钟分析](../verification/acceptance-workers-2-clock-analysis.md)。这些结果仅适用于当时的计划。
 
 ### 4.11 041 商品、利润与执行证据逻辑接口（设计候选）
 

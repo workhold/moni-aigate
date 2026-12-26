@@ -2,7 +2,7 @@
 
 `acceptance-parallel-runner.py` 复用 PR-A 的完整分片计划和精确 argv，在每片独立 detached worktree 中执行 Go race 测试。每个逻辑片使用一个新的 PostgreSQL 16 cluster、named volume 和 network namespace；identity 的四个测试进程在同一所属片内顺序执行，其他片不共享数据库。
 
-**workers=2 当前是默认关闭的候选，不是已验收能力。** 多轮完整运行均出现业务断言失败，没有全绿 manifest 或连续两轮完整 029。实际失败和墙钟见[候选与未通过验收记录](../docs/verification/acceptance-workers-2.md)。未显式选择并行变量时，029 继续使用 serial v1。
+**默认 029 使用 serial v1。** [历史 14 片候选](../docs/verification/acceptance-workers-2.md)在修复隔离环境的时钟问题后连续两轮通过。归档后的 10 片计划尚未完成并行整单复验。隔离 runner 不注入两项真实网关测试所需的凭据，跳过这些测试会被 v2 校验拒绝。详见[当前验收边界](../docs/verification/phase1-acceptance-runner.md)。
 
 ## 隔离与证据边界
 

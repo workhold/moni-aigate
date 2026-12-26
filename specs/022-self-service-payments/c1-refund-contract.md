@@ -1,6 +1,6 @@
 # 022-C1：原路退款的资金与执行合同候选
 
-2026-11-01，设计候选，尚未冻结生产 SQL、外部协议或实现入口。依赖 [C0 来源合同](c0-lot-contract.md)、[钱包序列](c0-sequence-contract.md)的全路径实际验收；当前纯分配算法通过不满足这个前置。本稿只针对本地 sandbox 原 capture，不把模拟退款称为真实返现。
+2026-11-01，设计候选，尚未冻结生产 SQL、外部协议或实现入口。依赖 [C0 来源合同](c0-lot-contract.md)、[钱包序列](../../docs/archive/specs/022-self-service-payments/c0-sequence-contract.md)的全路径实际验收；当前纯分配算法通过不满足这个前置。本稿只针对本地 sandbox 原 capture，不把模拟退款称为真实返现。
 
 ## 1. 真实代码接缝和范围
 

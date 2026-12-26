@@ -1,5 +1,7 @@
 # MVP 交付状态
 
+> 以下记录对应当时的提交。现行分片与验收范围见[029 手册](phase1-acceptance-runner.md)，已冻结的研究见[归档索引](../archive/README.md)。
+
 ## 2026-11-16 第一阶段本地 MVP 正式验收
 
 029 冻结清单已在提交 `2634329bb3befd52749a2c8afb08b3260b6180d1` 上整单达到 **41/41 PASS、0 FAIL、0 必需 SKIP**。专用 PostgreSQL、current-only 迁移、真实 main、Compose、支付沙箱、031 deterministic mock，以及桌面和 390px 隔离浏览器证据均已通过；完整 Go race 为 71 包通过且无失败。逐项记录、机器汇总和原始证据分别见[phase1 清单](phase1/)、[summary.json](phase1/summary.json)与[本次原始证据](phase1/evidence/2634329bb3befd52749a2c8afb08b3260b6180d1/)。
@@ -10,9 +12,9 @@
 
 当前扩展状态以此表及[统一架构](../architecture/README.md)为准；下文各轮测试、预览PID与二进制摘要保留当期范围，不表示所有轮次已部署到当前预览。
 
-2026-11-04按用户最新要求，[ADR-005](../decisions/ADR-005-pre-mvp-single-path.md)将MVP主线调整为单一现行架构与能力交付。下表的隔离来源/历史认证候选保留未完成身份，不再扩展旧历史组合兼容，也不再作为其他经营功能的前置条件。当前工作顺序以[交付计划首节](../design/delivery-plan.md#当前执行顺序2026-11-04-用户调整)为准；不会用暂缓替代现行资金与租户正确性验收。
+2026-11-04按用户最新要求，[ADR-005](../decisions/ADR-005-pre-mvp-single-path.md)将MVP主线调整为单一现行架构与能力交付。下表的隔离来源/历史认证候选保留未完成身份，不再扩展旧历史组合兼容，也不再作为其他经营功能的前置条件。当前工作顺序以[交付计划首节](../archive/docs/design/delivery-plan.md#当前执行顺序2026-11-04-用户调整)为准；不会用暂缓替代现行资金与租户正确性验收。
 
-采购历史候选最新续片见[来源值、严格消息与跨链连续性](procurement-source-values-continuity.md)：40类原件本地值、采购payload与行内业务联合、显式链连续性已有纯核回归；完整来源资格、历史观察与生产资金接线仍未完成，不据此关闭下列经营验收门禁。
+采购历史候选最新续片见[来源值、严格消息与跨链连续性](../archive/docs/verification/procurement-source-values-continuity.md)：40类原件本地值、采购payload与行内业务联合、显式链连续性已有纯核回归；完整来源资格、历史观察与生产资金接线仍未完成，不据此关闭下列经营验收门禁。
 
 | 工作面 | 当前已验范围 | 仍待完成 |
 | --- | --- | --- |
@@ -21,17 +23,17 @@
 | 来源与退款 | [027现行来源](wallet-sources.md)：正式023、四写入口、非现金开账CLI、来源/分配HTTP与控制台、只读核对已实现；真实专项范围见记录。旧C0历史proof候选冻结 | 真实原路现金退款、拒付/债务、外部事实灾备；旧金融历史不自动迁移 |
 | 扩展和生产 | 026经营报表/CSV、024-A告警、028-U当前文本向量链、图片/TTS、video task、单 turn Realtime、Docker Compose 单机 smoke；029 第一阶段 41 项已于 2026-11-16 整单通过 | 正式渠道、1Panel、HA 和后续性能；当前媒体只使用 deterministic mock provider |
 
-[来源候选回归](funding-lot-candidate.md)、[纯退款协议](payment-refund-protocol-v2.md)、[计量](metering-vectors.md)、[Compose渲染](compose-render-025.json)和[邮件进程](mail-lifecycle-025.md)分别说明各自边界；纯层和QA工具不产生生产资金能力。
+[来源候选回归](../archive/docs/verification/funding-lot-candidate.md)、[纯退款协议](payment-refund-protocol-v2.md)、[计量](metering-vectors.md)、[Compose渲染](compose-render-025.json)和[邮件进程](mail-lifecycle-025.md)分别说明各自边界；纯层和QA工具不产生生产资金能力。
 
-最新来源纯图、维护真实PG补验和商业命令并发修复分别见[三核心](source-graph-cores.md)、[C0补验](maintenance-financial-postgres.md)与[并发集成记录](commerce-concurrency.md)。本轮观察器及整仓执行以[O1记录](epoch-observer.md)和[机器结果](epoch-observer.json)为准；并发集成及以下历次PASS保留其当期身份，不转移到未完成的新接线或生产环境。
+最新来源纯图、维护真实PG补验和商业命令并发修复分别见[三核心](../archive/docs/verification/source-graph-cores.md)、[C0补验](../archive/docs/verification/maintenance-financial-postgres.md)与[并发集成记录](commerce-concurrency.md)。本轮观察器及整仓执行以[O1记录](../archive/docs/verification/epoch-observer.md)和[机器结果](../archive/docs/verification/epoch-observer.json)为准；并发集成及以下历次PASS保留其当期身份，不转移到未完成的新接线或生产环境。
 
-2026-11-01本轮[离线descriptor](funding-lot-descriptor.md)与[同RR账本reader](funding-ledger-reader.md)汇合后，根实际`make verify-mvp`全部通过：286项前端/strict、明确专库下全Go race、vet与嵌入build，见[整仓证据](c0-integration.json)。无生产入口、完整C0 proof或原路退款开放；本轮未升级长期预览、未执行正式供应商/支付商或性能验收。
+2026-11-01本轮[离线descriptor](../archive/docs/verification/funding-lot-descriptor.md)与[同RR账本reader](../archive/docs/verification/funding-ledger-reader.md)汇合后，根实际`make verify-mvp`全部通过：286项前端/strict、明确专库下全Go race、vet与嵌入build，见[整仓证据](../archive/docs/verification/c0-integration.json)。无生产入口、完整C0 proof或原路退款开放；本轮未升级长期预览、未执行正式供应商/支付商或性能验收。
 
-2026-11-02新增完整静态叶子包`internal/fundinglotcatalog`：`VerifySnapshotTx`、`VerifyInstallationTx`、`VerifyRuntimeTx`只在caller-owned RR内核验，发行同事务opaque Catalog/Installation证据。ordinary正式root包含五个named/public与owner属性变体，sandbox正式root完整覆盖application/Mock/Receiver三schema与八角色；原函数正文、结构/ACL/依赖、十组跨域负权、runtime全局owner及数据库CREATE/授权提升边界已实施。两套root经独立来源审阅后固定SHA嵌入，见[collector](funding-lot-catalog-collector.md)、[peer验证](funding-lot-catalog-peers.md)与[正式root合同](../../specs/022-self-service-payments/c0-schema-check-contract.md#104-首次正式root冻结与已验环境)。最终leaf串行真实PG race已通过，217.140秒、47个顶层/179个终态（176 PASS；3个独立capture/timing/export显式opt-in跳过且另有专项证据），保留原五秒发行预算。精确清理后本轮schema/role/DB/backend归零，public owner/ACL/零关系与数据库NULL ACL保持原样，见[最终leaf验证](funding-lot-catalog.md)及[机器记录](funding-lot-catalog.json)。本轮整仓`make check`/`make verify-mvp`已由集成人执行通过；前段整仓通过记录覆盖当期导出器/reader源码。
+2026-11-02新增完整静态叶子包`internal/fundinglotcatalog`：`VerifySnapshotTx`、`VerifyInstallationTx`、`VerifyRuntimeTx`只在caller-owned RR内核验，发行同事务opaque Catalog/Installation证据。ordinary正式root包含五个named/public与owner属性变体，sandbox正式root完整覆盖application/Mock/Receiver三schema与八角色；原函数正文、结构/ACL/依赖、十组跨域负权、runtime全局owner及数据库CREATE/授权提升边界已实施。两套root经独立来源审阅后固定SHA嵌入，见[collector](../archive/docs/verification/funding-lot-catalog-collector.md)、[peer验证](../archive/docs/verification/funding-lot-catalog-peers.md)与[正式root合同](../archive/specs/022-self-service-payments/c0-schema-check-contract.md#104-首次正式root冻结与已验环境)。最终leaf串行真实PG race已通过，217.140秒、47个顶层/179个终态（176 PASS；3个独立capture/timing/export显式opt-in跳过且另有专项证据），保留原五秒发行预算。精确清理后本轮schema/role/DB/backend归零，public owner/ACL/零关系与数据库NULL ACL保持原样，见[最终leaf验证](../archive/docs/verification/funding-lot-catalog.md)及[机器记录](../archive/docs/verification/funding-lot-catalog.json)。本轮整仓`make check`/`make verify-mvp`已由集成人执行通过；前段整仓通过记录覆盖当期导出器/reader源码。
 
 该静态expected仅实证**PG16.15/Homebrew initdb catalog-profile、UTF8与C/C环境**，PL/pgSQL language OID 14038属于该集群初始化结果；其他PG16集群、locale/发行版与1Panel仍需独立profile验收，未知profile失败关闭。checker尚未接普通main，不发行维护Permit、资金epoch或独立全源RuntimeProof；完整022-C、后续退款/订阅/扩展/HA及最后性能阶段继续保留未完成状态。
 
-022-C0-T0新增[维护Gate](../architecture/maintenance-gate.md)库级实现：专用物理连接、身份/endpoint非权威预检、固定双session锁、unknown立即物理关闭与独立有界清理。实现与真实PG测试由独立读审交叉核对，运行范围见[专项证据](maintenance-gate.md)。本片不提供Snapshot/Permit/epoch或main/资金接线，完整C阶段仍未完成；后续T1–T4合同缺口保留。
+022-C0-T0新增[维护Gate](../archive/docs/architecture/maintenance-gate.md)库级实现：专用物理连接、身份/endpoint非权威预检、固定双session锁、unknown立即物理关闭与独立有界清理。实现与真实PG测试由独立读审交叉核对，运行范围见[专项证据](../archive/docs/verification/maintenance-gate.md)。本片不提供Snapshot/Permit/epoch或main/资金接线，完整C阶段仍未完成；后续T1–T4合同缺口保留。
 
 2026-11-02 GitHub首次交付候选的最终make check 6.767秒及make verify-mvp 339.394秒均退出0，覆盖286项前端、strict构建、明确专库全Go默认race/vet/build；T0独立真实PG/race54.205秒、53 PASS。B0旧双槽测试的lease/HTTP oracle已按合同只修测试，另补实际多连接gate竞争；首轮失败与修订后结果完整保留，见[交付验证](github-initial-delivery.md)及[机器记录](github-initial-delivery.json)。代码、README、HLD/LLD、架构与来源记录共同交付，不代表后续阶段或生产门禁完成。
 
@@ -124,26 +126,26 @@ Python SDK可复现工具见[零费用SDK验证](native-sdk.md)，只读取本�
 
 022-B3应用支付闭环已接入普通main、独立受限worker、订单/通知HTTP和支付页面，双manifest/双nonce/022运行证明默认不安装；完整payments真实PG race与config/HTTP专项通过，两轮真实主进程/最终浏览器整链已通过限定本地验收，真实Guard失权和在途SIGTERM独立补验已通过，见[当前分层记录](payment-application.md)。长期58123仍为020已验包，此项不等于已升级预览、正式收款或整体后续计划完成；来源lot/退款、订阅、其余扩展、HA与最后性能仍继续。
 
-2026-11-02本轮静态checker收口后的整仓`make check`7.546秒、`make verify-mvp`340.981秒均退出0：286项前端、strict TS/Vite、明确专库全Go race/vet及嵌入build通过。C0专用opt-in的真实PG完整leaf race单独217.140秒通过，整仓命令不重开capture/export/诊断或真实进程运行器；精确范围、两次旧失败、源码hash与清理见[最终证据](funding-lot-catalog.md)及[机器记录](funding-lot-catalog.json)。源码未因此接入main、未升级58123、未作生产或正式供应商验收。
+2026-11-02本轮静态checker收口后的整仓`make check`7.546秒、`make verify-mvp`340.981秒均退出0：286项前端、strict TS/Vite、明确专库全Go race/vet及嵌入build通过。C0专用opt-in的真实PG完整leaf race单独217.140秒通过，整仓命令不重开capture/export/诊断或真实进程运行器；精确范围、两次旧失败、源码hash与清理见[最终证据](../archive/docs/verification/funding-lot-catalog.md)及[机器记录](../archive/docs/verification/funding-lot-catalog.json)。源码未因此接入main、未升级58123、未作生产或正式供应商验收。
 
 
-2026-11-02新增 [V0-WS钱包序列纯检查](wallet-sequence-rows.md)：七组supplied原行的全序、genesis/head、journal/event声明、全局唯一与legacy互斥。它不是完整lot/FIFO重放，没有数据库/维护/资金装配；原路退款、epoch和生产验收继续后续。README同步保持当前使用、部署和能力边界。
+2026-11-02新增 [V0-WS钱包序列纯检查](../archive/docs/verification/wallet-sequence-rows.md)：七组supplied原行的全序、genesis/head、journal/event声明、全局唯一与legacy互斥。它不是完整lot/FIFO重放，没有数据库/维护/资金装配；原路退款、epoch和生产验收继续后续。README同步保持当前使用、部署和能力边界。
 
-V0-WS最终集成：`make check` 7.623秒、明确专库 `make verify-mvp` 977.773秒通过（286项前端、43个Go测试包race、vet/build）。本片纯包race与73385次短fuzz独立通过；默认整仓未启用C0 opt-in。原实现与验证边界见[记录](wallet-sequence-rows.md)，不等于完整来源lot或生产验收完成。
-
-
-2026-11-02新增[V0-WL原行lot纯重放](wallet-lots-rows.md)：25组原始行独立核旧开账、FIFO预占、正序结算、逆原收费分次退款、事件/分配/cache与原始父关系。它不接数据库reader、维护授权或在线资金；同session源+lot、pre/basis/init/post/epoch仍按后续计划推进。最终本片验证以该记录为准，不沿用旧WS通过结果，也不升级58123或生产状态。
-
-V0-WL最终集成：纯包race 9.027秒、32508次短fuzz、`make check` 9.702秒，以及明确专库`make verify-mvp` 1018.811秒全部通过（286项前端、43个Go包race、vet/build）。最终Go源码与测试摘要全程一致，默认整仓未启用C0 opt-in；详见[本片记录](wallet-lots-rows.md)。
-
-84表来源与钱包读取最终集成：相关四包明确MONI专库race 39.531秒、115顶层/960终态通过（69独立opt-in跳过）；另行真实维护Plan/Init race 93.656秒、零跳过。make check 11.714秒与明确TEST专库make verify-mvp 1034.525秒通过（286前端、43 Go包race/vet/build）。原68范围不升级，postphase、basis/epoch和资金writer仍后续；详见[本片记录](source-wallet-reader.md)。
+V0-WS最终集成：`make check` 7.623秒、明确专库 `make verify-mvp` 977.773秒通过（286项前端、43个Go测试包race、vet/build）。本片纯包race与73385次短fuzz独立通过；默认整仓未启用C0 opt-in。原实现与验证边界见[记录](../archive/docs/verification/wallet-sequence-rows.md)，不等于完整来源lot或生产验收完成。
 
 
-2026-11-03新增[109表basis与strict v2叶子](basis-proof-v2.md)：固定原二进制基线摘要、metadata前置与严格owned canonical；无维护phase/epoch/资金或运行授权装配。最终相关四包race39.657秒、113顶层/1528终态通过，保留69历史opt-in SKIP；其中新basis真实专库18子向量/19终态零跳过。proof fuzz41578次、basis envelope fuzz186770次通过。make check 6.888秒及明确TEST专库make verify-mvp 1003.198秒通过（286前端、45 Go包race/vet/build），unit/全仓源码身份一致。protected pre+basis/init/post/epoch与全资金接线仍后续。
+2026-11-02新增[V0-WL原行lot纯重放](../archive/docs/verification/wallet-lots-rows.md)：25组原始行独立核旧开账、FIFO预占、正序结算、逆原收费分次退款、事件/分配/cache与原始父关系。它不接数据库reader、维护授权或在线资金；同session源+lot、pre/basis/init/post/epoch仍按后续计划推进。最终本片验证以该记录为准，不沿用旧WS通过结果，也不升级58123或生产状态。
+
+V0-WL最终集成：纯包race 9.027秒、32508次短fuzz、`make check` 9.702秒，以及明确专库`make verify-mvp` 1018.811秒全部通过（286项前端、43个Go包race、vet/build）。最终Go源码与测试摘要全程一致，默认整仓未启用C0 opt-in；详见[本片记录](../archive/docs/verification/wallet-lots-rows.md)。
+
+84表来源与钱包读取最终集成：相关四包明确MONI专库race 39.531秒、115顶层/960终态通过（69独立opt-in跳过）；另行真实维护Plan/Init race 93.656秒、零跳过。make check 11.714秒与明确TEST专库make verify-mvp 1034.525秒通过（286前端、43 Go包race/vet/build）。原68范围不升级，postphase、basis/epoch和资金writer仍后续；详见[本片记录](../archive/docs/verification/source-wallet-reader.md)。
 
 
-2026-11-03新增[最小旧数据投影与纯初始化规划](init-planner.md)：原68表完成一致Facts深复制九组业务原件，独立big.Int/ledger/来源核对后生成准确legacy/opening/seq0与正额lot写集，无数据库stamp、epoch/proof或写权。三tenant47行手算golden/G49及确定UUID、资源/取消/深复制已验；明确MONI专库四包race33.983秒、223顶层/1432终态零跳过，实际普通/沙箱Read→Project→Build成功且原资金不变。make check 8.057秒与明确TEST专库make verify-mvp 1007.389秒通过（286前端、46 Go包race/vet/build），源码SHA一致；23张图已渲染视检。protected phase/writer、strict v2/84post提交、非空epoch observer/runtime和全资金路径仍后续。
+2026-11-03新增[109表basis与strict v2叶子](../archive/docs/verification/basis-proof-v2.md)：固定原二进制基线摘要、metadata前置与严格owned canonical；无维护phase/epoch/资金或运行授权装配。最终相关四包race39.657秒、113顶层/1528终态通过，保留69历史opt-in SKIP；其中新basis真实专库18子向量/19终态零跳过。proof fuzz41578次、basis envelope fuzz186770次通过。make check 6.888秒及明确TEST专库make verify-mvp 1003.198秒通过（286前端、45 Go包race/vet/build），unit/全仓源码身份一致。protected pre+basis/init/post/epoch与全资金接线仍后续。
 
-2026-11-04新增[采购出生候选限定验收](procurement-attempt-birth.md)：独立38函数/68trigger材料、完整command/request/managed/unmanaged/reserved及精确ACL，12顶层/25子项race PASS、零SKIP/FAIL。账户配置与预占交错、PB后配导入、15写入故障、共享预算争用和安装前后catalog已实跑；不关闭完整A4攻击/失权矩阵、A5 executor、全域profile/R2或真实供应商/生产门禁，常规启动仍为001–022。
 
-同日扩展规则、请求兼容、有效授权与catalog反例后，当前A2包最终47顶层/1648子项race PASS、0 FAIL/SKIP，535.086秒，详见[机器记录](procurement-attempt-birth-hardening.json)。包括1334必要失权、5项保守授权有效撤销后COMMIT成功控制及110项同事务漂移拒绝/回滚复核；固定SQL、正式迁移和线上接线不变。完整A4其它路径、A5、全域profile/R2及供应商/生产边界仍开放。CI同库包串行与14组独立runner合同见[隔离记录](ci-package-isolation.md)，新远端结果须独立确认。
+2026-11-03新增[最小旧数据投影与纯初始化规划](../archive/docs/verification/init-planner.md)：原68表完成一致Facts深复制九组业务原件，独立big.Int/ledger/来源核对后生成准确legacy/opening/seq0与正额lot写集，无数据库stamp、epoch/proof或写权。三tenant47行手算golden/G49及确定UUID、资源/取消/深复制已验；明确MONI专库四包race33.983秒、223顶层/1432终态零跳过，实际普通/沙箱Read→Project→Build成功且原资金不变。make check 8.057秒与明确TEST专库make verify-mvp 1007.389秒通过（286前端、46 Go包race/vet/build），源码SHA一致；23张图已渲染视检。protected phase/writer、strict v2/84post提交、非空epoch observer/runtime和全资金路径仍后续。
+
+2026-11-04新增[采购出生候选限定验收](../archive/docs/verification/procurement-attempt-birth.md)：独立38函数/68trigger材料、完整command/request/managed/unmanaged/reserved及精确ACL，12顶层/25子项race PASS、零SKIP/FAIL。账户配置与预占交错、PB后配导入、15写入故障、共享预算争用和安装前后catalog已实跑；不关闭完整A4攻击/失权矩阵、A5 executor、全域profile/R2或真实供应商/生产门禁，常规启动仍为001–022。
+
+同日扩展规则、请求兼容、有效授权与catalog反例后，当前A2包最终47顶层/1648子项race PASS、0 FAIL/SKIP，535.086秒，详见[机器记录](../archive/docs/verification/procurement-attempt-birth-hardening.json)。包括1334必要失权、5项保守授权有效撤销后COMMIT成功控制及110项同事务漂移拒绝/回滚复核；固定SQL、正式迁移和线上接线不变。完整A4其它路径、A5、全域profile/R2及供应商/生产边界仍开放。CI同库包串行与14组独立runner合同见[隔离记录](ci-package-isolation.md)，新远端结果须独立确认。

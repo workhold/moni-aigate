@@ -12,4 +12,4 @@ TEST_DATABASE_URL=专用测试库 go test -race ./migrations -count=1
 
 helper仅用原tx的SELECT，不Begin/Commit/Rollback、写数据、取advisory或业务行锁。无效context在DB访问前拒绝，全部新入口失败固定安全错误，不返回history name或driver详情。既有VerifyReadOnlyTx未修改。执行期间数据库错误仍可能使调用方事务失败，恢复/回滚由调用方负责。
 
-它不证明函数/trigger/列/ACL、LOGIN授权、全源或同事务资金图；这些仍是[C0完整维护候选](../../specs/022-self-service-payments/c0-maintenance-contract.md)的独立关口。未启动main或操作长期预览，未修改运行角色、资金或应用迁移；随机schema由finally清理。
+它不证明函数/trigger/列/ACL、LOGIN授权、全源或同事务资金图；这些仍是[C0完整维护候选](../archive/specs/022-self-service-payments/c0-maintenance-contract.md)的独立关口。未启动main或操作长期预览，未修改运行角色、资金或应用迁移；随机schema由finally清理。

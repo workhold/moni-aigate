@@ -29,7 +29,7 @@
 - P1-OP-01：预算阈值触发站内告警、事件读取、共同确认和审计；
 - P1-PR-02：价格组页面及 harness 的编译价格实际计费。
 
-所有截图均在秘密清除后保存；证据不含密码、Cookie、API Key、券码或 MFA 秘密。原始证据：[browser-evidence.json](browser-preview/browser-evidence.json)，各 ID 目录包含桌面/移动截图与观察 JSON，CSV 位于 `downloads/`。
+所有截图均在秘密清除后保存；证据不含密码、Cookie、API Key、券码或 MFA 秘密。原始证据：[browser-evidence.json](phase1/browser-preview/browser-evidence.json)，各 ID 目录包含桌面/移动截图与观察 JSON，CSV 位于 `downloads/`。
 
 ## 相关回归
 

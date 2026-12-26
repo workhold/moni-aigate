@@ -2,7 +2,7 @@
 
 2026-11-03。实现基线为 `a9a5b5971931277b4d81a44a68d8de5cf20f267b`。[该次CI](https://github.com/workhold/moni-aigate/actions/runs/41503251163) 的 billing-2 分片失败于 `TestPostgresTenantPricingAssignmentFirstReserveSeesCommittedDomain`：实际已观察到 Reserve 等待 assignment 的数据库锁边，但 `pg_stat_activity.query` 是 principal batch 尾句的 models SELECT，旧断言据此误判没有等待 tenant SHARE。其余分片与最终结论以该 run 的精确源码结果为准，不把失败改记为通过。
 
-该实现此前的[本地受保护开账专项与整仓验证](protected-init-phase.md)真实通过：8相关包680.197秒、431顶层/3317父子PASS、零SKIP；专库 `make verify-mvp` 978.116秒、46个Go包、web286/286、vet/build通过。它们属于原实现身份，不能冒称后续测试补丁已重新跑过全部本地套件。
+该实现此前的[本地受保护开账专项与整仓验证](../archive/docs/verification/protected-init-phase.md)真实通过：8相关包680.197秒、431顶层/3317父子PASS、零SKIP；专库 `make verify-mvp` 978.116秒、46个Go包、web286/286、vet/build通过。它们属于原实现身份，不能冒称后续测试补丁已重新跑过全部本地套件。
 
 ## 原因与冻结修正
 

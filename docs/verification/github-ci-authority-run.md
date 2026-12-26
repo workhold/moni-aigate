@@ -26,6 +26,6 @@
 
 十组 PostgreSQL readiness 步骤均 success。对该 SHA 的 workflow 原文复核可见，readiness 只有 SQL CASE核对 loopback:55439、moni_test实际库/角色、Asia/Shanghai、max_connections=200及fsync/synchronous_commit/full_page_writes=on后才退出成功；因此这是临时专用 PG 环境证据。CI 使用 disposable trust fixture，不能据此声称生产密码认证通过。
 
-本轮没有设置专用 `C0_CATALOG_DATABASE_URL`、`C0_MAINTENANCE_DATABASE_URL`、`C0_CANDIDATE_DATABASE_URL`，未进行对应 C0真实专项、真实 main/capacity、正式供应商、正式支付或生产部署验收。T2专库专项仍见[维护授权验证](maintenance-authority.md)，后续 T3须另以其精确代码版本及独立证据验收。
+本轮没有设置专用 `C0_CATALOG_DATABASE_URL`、`C0_MAINTENANCE_DATABASE_URL`、`C0_CANDIDATE_DATABASE_URL`，未进行对应 C0真实专项、真实 main/capacity、正式供应商、正式支付或生产部署验收。T2专库专项仍见[维护授权验证](../archive/docs/verification/maintenance-authority.md)，后续 T3须另以其精确代码版本及独立证据验收。
 
 本次仅补已提交版本的验证记录，不修改实现、权限、迁移、部署或 CI 合同；统一架构由集成人复核并同步本记录的来源与能力状态。

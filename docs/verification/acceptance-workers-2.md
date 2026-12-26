@@ -1,5 +1,7 @@
 # 040 PR-D workers=2 候选与未通过验收记录
 
+> 以下记录对应当时的提交。现行分片与验收范围见[029 手册](phase1-acceptance-runner.md)，已冻结的研究见[归档索引](../archive/README.md)。
+
 对应[040 设计](../../specs/040-acceptance-parallelism/spec.md)和[实施计划](../../specs/040-acceptance-parallelism/plan.md)。**当前交付默认关闭的 workers=2 候选。严格候选 `d9b55f0025bcfe806e5e420128858975cfaa3be6` 已连续两轮完整 029 达到 41/41、0 FAIL、0 必需 SKIP、100/100 current-MVP 复用，整单 2668.525/2636.994 秒，均低于 serial 基线；默认 serial v1 不变，默认化仍需独立复核真实证据与推广决策。**
 
 2026-11-20 后续控制分析：workers=1 完整 14 片控制也在 other 失败，宿主 Go1.26/1.27 的完整 other 均通过；Go/PG 版本和 workers=2 并发都不是统一根因。直接采样证明 VM realtime 多次回拨约 1 秒，能解释重试未到期、审批顺序颠倒、报价和告警边界，详见[失败分析与 VM 时钟根因](acceptance-workers-2-clock-analysis.md)。经明确授权已禁用重复 NTP 源并保留 lima-guestagent；严格候选后续在新隔离 VM 连续两轮完整 029 通过，新环境 558 个数据库样本 0 回拨。默认仍未改变。

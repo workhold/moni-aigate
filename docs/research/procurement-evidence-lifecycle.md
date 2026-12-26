@@ -1,12 +1,12 @@
 # 采购 evidence 生命周期与独立核验边界
 
-2026-11-02，只读源码审计。本文记录当前实现可以证明的关系和没有持久化的见证，不是已实施的 evidence scanner 合同，也不把候选 digest 匹配称为完整来源证明。真实实现入口是 [recordFinalization](../../internal/billing/evidence.go:373)、[finalizeProcurement](../../internal/billing/procurement.go:215)、[恢复](../../internal/billing/procurement.go:278)、[Usage](../../internal/billing/types.go:115) 及 [validateUsage](../../internal/billing/store.go:96)；表来自 [002](../../migrations/002_billing.sql:80) 与 [014](../../migrations/014_procurement_accounts.sql:118)。行号为本次审计时源码位置。
+2026-11-02，只读源码审计。本文记录当前实现可以证明的关系和没有持久化的见证，不是已实施的 evidence scanner 合同，也不把候选 digest 匹配称为完整来源证明。真实实现入口是 [recordFinalization](../../internal/billing/evidence.go#L373)、[finalizeProcurement](../../internal/billing/procurement.go#L215)、[恢复](../../internal/billing/procurement.go#L278)、[Usage](../../internal/billing/types.go#L115) 及 [validateUsage](../../internal/billing/store.go#L96)；表来自 [002](../../migrations/002_billing.sql#L80) 与 [014](../../migrations/014_procurement_accounts.sql#L118)。行号为本次审计时源码位置。
 
 ## 1. 两种 digest 不是同一种身份
 
 ### 采购语义身份
 
-[procurement.go:220](../../internal/billing/procurement.go:220) 对下面**按 Go struct 字段声明顺序**产生的 JSON 字节做 SHA-256，输出小写64位十六进制：
+[procurement.go:220](../../internal/billing/procurement.go#L220) 对下面**按 Go struct 字段声明顺序**产生的 JSON 字节做 SHA-256，输出小写64位十六进制：
 
 ```json
 {"Usage":{"status":"confirmed_final","input_tokens":10,"output_tokens":2,"total_tokens":12,"cached_tokens":0,"reasoning_tokens":0},"Reason":"done"}
@@ -18,18 +18,18 @@ Usage.status 允许 confirmed_final/provisional/estimated/missing/conflicting；
 
 ### Finalization 原调用身份
 
-[evidence.go:378](../../internal/billing/evidence.go:378) 先复制完整 FinalizationInput，把 ObservedAt 置为 `time.Time{}`，然后按原 struct 字段顺序 hash。它包含 `ID,TenantID,RequestID,AttemptID,Source,SourceEventID,Usage,ProtocolOutcome,TransportEndReason,DeliveryStage,FinishReason,ContentWritten,ObservedAt`，末时间的JSON为 `"0001-01-01T00:00:00Z"`。该 digest 在 [交付状态归一及sticky升级](../../internal/billing/evidence.go:407) **之前**计算；finalization表保存的是升级后的DeliveryStage/ContentWritten。故从落库的最终行直接重新marshal，不能保证得到原input_digest。
+[evidence.go:378](../../internal/billing/evidence.go#L378) 先复制完整 FinalizationInput，把 ObservedAt 置为 `time.Time{}`，然后按原 struct 字段顺序 hash。它包含 `ID,TenantID,RequestID,AttemptID,Source,SourceEventID,Usage,ProtocolOutcome,TransportEndReason,DeliveryStage,FinishReason,ContentWritten,ObservedAt`，末时间的JSON为 `"0001-01-01T00:00:00Z"`。该 digest 在 [交付状态归一及sticky升级](../../internal/billing/evidence.go#L407) **之前**计算；finalization表保存的是升级后的DeliveryStage/ContentWritten。故从落库的最终行直接重新marshal，不能保证得到原input_digest。
 
 可以枚举原始DeliveryStage四值与ContentWritten两值的有限候选，寻找preimage；输出content/true可由原八种组合加历史sticky状态产生，输出committed/false可来自none/unknown/committed的false输入，输出none/false或unknown/false只保留自身输入。候选匹配只能证明存在一个可能原输入，不能证明当时哪个前驱使sticky升级合法。schema没有前驱ID/稳定序号或原始delivery/content快照；不能按created_at、UUID、xmin大小补造顺序。精确全历史证明需要后续追加原调用/前驱见证，不改旧SQL、不把缺证说成损坏。
 
 ## 2. 真实流程与允许的一对多
 
-1. RecordFinalization验证Usage/枚举和source身份；同一租户的 `(source,source_event_id)` 是meter唯一键，不是 `(attempt,source,source_event_id)`。[evidence.go:432](../../internal/billing/evidence.go:432) 冲突时取回**旧**event ID，比较usage/request/attempt；任一不同即进入冲突。
-2. 即使本次新插入meter事件，若同attempt已有不同的confirmed_final Usage，也进入冲突。[evidence.go:445](../../internal/billing/evidence.go:445) 的检查不根据transport理由判断。
+1. RecordFinalization验证Usage/枚举和source身份；同一租户的 `(source,source_event_id)` 是meter唯一键，不是 `(attempt,source,source_event_id)`。[evidence.go:432](../../internal/billing/evidence.go#L432) 冲突时取回**旧**event ID，比较usage/request/attempt；任一不同即进入冲突。
+2. 即使本次新插入meter事件，若同attempt已有不同的confirmed_final Usage，也进入冲突。[evidence.go:445](../../internal/billing/evidence.go#L445) 的检查不根据transport理由判断。
 3. 冲突追加 `metering_event_conflicts(event_id, incoming normalized_usage)`，然后对incoming attempt调用finalizeProcurement，提交冲突/采购事实并返回语义错误；**不创建本次finalization**。冲突重放可以再次插入相同event+usage的conflict行，表没有语义唯一键。conflict Usage可以等于其event Usage（不同confirmed事件冲突或request/attempt身份冲突），不能一律要求不相等。
-4. 正常路径允许多个finalization引用同一meter事件；原ID/digest重放早返回旧finalization，不更新latest，不再次finalizeProcurement。[evidence.go:475](../../internal/billing/evidence.go:475) 只对新finalization执行采购收尾。
+4. 正常路径允许多个finalization引用同一meter事件；原ID/digest重放早返回旧finalization，不更新latest，不再次finalizeProcurement。[evidence.go:475](../../internal/billing/evidence.go#L475) 只对新finalization执行采购收尾。
 5. finalizeProcurement无reservation时立即返回，不创建采购identity。managed时先尝试插入 `(attempt,H(Usage,Reason),event)`；同语义重放即返回，不改采购状态。**同digest的新event可以没有identity指向它**，因为identity仍引用最初event；同event可以对应多个digest（不同理由或冲突Usage），并可涉及不同attempt。
-6. identity新增并不保证写预算event：已经disputed的冲突、settled/released/disputed后的正常新语义、已unknown的非final语义都可以只有新identity，无新budget event。不同evidence会使待审proposal的expected_evidence_count过时，但相同语义的新event不会；见 [review测试](../../internal/billing/procurement_review_integration_test.go:11)。
+6. identity新增并不保证写预算event：已经disputed的冲突、settled/released/disputed后的正常新语义、已unknown的非final语义都可以只有新identity，无新budget event。不同evidence会使待审proposal的expected_evidence_count过时，但相同语义的新event不会；见 [review测试](../../internal/billing/procurement_review_integration_test.go#L11)。
 
 特别地，`identity.attempt_id != metering_events.attempt_id` **并不必然损坏**：同tenant的source身份被incoming另一request/attempt使用时会保留旧event，conflict行只记录incoming Usage，没有incoming attempt/request/reason。这种合法冲突存在归属缺证，不能强行用meter旧attempt绑定incoming identity。
 
