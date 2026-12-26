@@ -31,6 +31,12 @@
 
 该次结果不覆盖后续[路由保护](../../specs/041-profit-hybrid-platform/p1-offer-route-guard.md)改动。K3 专项仍需验证流式各块、会话继承和回放、首派前备选、计量冲突与未知消费不重放。
 
+## 路由保护后的补验
+
+[补验规格](../../specs/041-profit-hybrid-platform/p1-k3-verification.md)的第一轮专库回放发现，已知空成本向量在序列化后丢失，导致按落库快照复算返回 `invalid_route_policy`。保留空向量后，经济准入和路由单测通过，PostgreSQL 16 的 `internal/server` 与 `internal/billing` 共 11 个顶层 K3 测试通过（`go test -race -p 1 -count=1`）。包含同会话与无会话对照、首派前撤回证据、备选单派、流内重复与冲突、不同终态证据冲突、断流和实际恢复认领。
+
+浏览器从联调页发起一对非流式和流式请求，两个视口分别核验两条请求的详情。流式固定夹具用 5 输入、8 输出检验计量事件，用 108 微元检验固定足额结算。合并以本次 PR 的同一提交、双端证据和完整 029 报告为准。以上历史报告不替代本轮验收。
+
 ## 资格结论
 
 即使所有本地测试通过，P1 仅表示 direct test-only 的 K3-Dynamic 商品与披露读取。`margin_admission_status=pass` 不是 realized margin；contract 成本只产生暂估贡献毛利；披露页可见性不是商业上架；数据库 fixture 与 mock 部署不是管理 API 或资格证据。没有真实供应商、生产、external inner fencing、自动换汇或 external commercial 开放声明。

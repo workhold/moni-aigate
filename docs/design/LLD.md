@@ -231,6 +231,20 @@ AdminConnector 先只读快照和差异草稿，每资源一个日常写者；ty
 
 `fixed_full_reservation` 的收费原因是 `charged_fixed_full_reservation`，要求 confirmed final 和 `raw=charged=R,waived=0`；原无交付、截止和恢复释放仍为零。报表新增 `provider_cost/provisional_gross_margin/bill_confirmed_gross_margin/gross_margin_currency/margin_valuation/cost_as_of/cost_revision/fx_policy_versions` 和 offer/task 维度；旧 `gross_margin` 仅为兼容别名，旧 `known_provider_cost` 仅汇总 CNY，完整金额必须读原币向量。
 
+### 4.13 K3-Dynamic 决策回放和流式结算
+
+按[专项合同](../../specs/041-profit-hybrid-platform/p1-k3-verification.md)，开启粘性时按租户和 `X-Moni-Session` 读取 `route_sessions`。首次选择记录 `establish`，命中且仍合格时记录 `inherit`。首选证据已撤回时，决策保留 `quality_evidence_withdrawn` 筛除原因。同档备选若被选中，本次请求只有一次尝试，`sequence=1`、`degradation=none`。
+
+`route_decisions.request_shape.prior_cost` 中，首次派发前已知无前序成本时写入 `{"vector":{},"complete":true}`。`CostBasis.Vector` 使用 `omitzero`，只省略 nil，保留空映射和各币种金额。按租户和 `request_id` 读取原决策后，`ReplayRoute` 使用已存政策、请求形状、候选与抽签值复算。商品请求缺失向量时拒绝回放，显式 `null` 在解码时拒绝。旧记录不回填，准入公式和收费规则不变。
+
+| 事件 | 对客结果与资金处理 |
+| --- | --- |
+| 正常结束，重复收到同值最终用量 | 所有内容、结束原因和用量块均回显 `k3-dynamic`。开启 `include_usage` 时只发一个最终用量块，随后发送一次 `[DONE]`。只按预占全额结算一次。 |
+| 已有内容，同一流内最终用量冲突 | 用量标记 `conflicting`，返回 `billing_pending`，不发送 `[DONE]`。保留预占，采购成本未知。 |
+| 同一尝试在结算前收到两个不同事件的异量终态 | 保留原始计量事件与终态指针，另存冲突候选及摘要。在线结算与恢复均按 `metering_conflict` 待核对。 |
+| 写出内容后断流且无最终用量 | 返回 `stream_failed`，用量为 `missing`、成本未知。请求期限已过但资金期限未到时，恢复任务认领后仍待核对，不重发、不扣款。 |
+| 首事件报错且未向客户写出内容 | 按 `released_no_delivery` 释放预占，收费为零。上游消费未知时禁止重发。 |
+
 ## 5. 资金模型与计价
 
 ### 5.1 内部平衡流水

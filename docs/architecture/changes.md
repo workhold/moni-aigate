@@ -11470,3 +11470,26 @@ bound quality alert thresholds by alert kind at the HTTP boundary
 - modified `web/src/views/AlertsView.vue`
 
 </details>
+
+## 2026-12-26T20:24:54Z · afdc030f45a6
+
+K3 商品专项验收覆盖会话回放、首派前备选、流式计量和资金恢复，保留已知空前序成本向量。既有缺失证据不回填，权限、准入和收费合同不变。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2001 个源文件；本次 12 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `docs/verification/041-p1-k3-dynamic.md`
+- modified `internal/billing/k3_dynamic_integration_test.go`
+- modified `internal/economics/admission.go`
+- modified `internal/economics/admission_test.go`
+- added `internal/server/k3_business_integration_test.go`
+- modified `internal/server/k3_dynamic_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/phase1_browser_qa_test.py`
+- added `specs/041-profit-hybrid-platform/p1-k3-verification.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+
+</details>

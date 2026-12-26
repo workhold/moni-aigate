@@ -1,8 +1,10 @@
 package economics
 
 import (
+	"encoding/json"
 	"errors"
 	"math"
+	"reflect"
 	"testing"
 )
 
@@ -193,5 +195,34 @@ func TestAdmissionRejectsFixedExecutionMutation(t *testing.T) {
 	_, err := NewEconomicsSnapshot(input)
 	if !errors.Is(err, ErrInvalidSnapshot) {
 		t.Fatalf("second-attempt policy accepted during snapshot construction: %v", err)
+	}
+}
+
+func TestCostBasisRetainsKnownEmptyVector(t *testing.T) {
+	for _, cost := range []CostBasis{{}, known(nil), known(MoneyVector{}), known(MoneyVector{CurrencyCNY: 14, CurrencyUSD: 7})} {
+		encoded, err := json.Marshal(cost)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var decoded CostBasis
+		if err = json.Unmarshal(encoded, &decoded); err != nil || !reflect.DeepEqual(cost, decoded) {
+			t.Fatalf("cost basis round trip: %#v -> %s -> %#v, err=%v", cost, encoded, decoded, err)
+		}
+	}
+	var cost CostBasis
+	if err := json.Unmarshal([]byte(`{"vector":null,"complete":true}`), &cost); err == nil {
+		t.Fatal("null vector accepted")
+	}
+}
+
+func TestMissingCostVectorsRemainUnknown(t *testing.T) {
+	empty := known(MoneyVector{})
+	for _, r := range []AdmissionRequest{
+		{Snapshot: validSnapshot(), PriorCost: known(nil), CandidateCost: empty},
+		{Snapshot: validSnapshot(), PriorCost: empty, CandidateCost: known(nil)},
+	} {
+		if _, err := EvaluateAdmission(r, testNow); !errors.Is(err, ErrUnknownCost) {
+			t.Fatalf("missing vector treated as known: %v", err)
+		}
 	}
 }

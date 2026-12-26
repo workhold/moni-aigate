@@ -370,6 +370,33 @@ def settlement_for_request(request_id: str) -> str:
     return settlement
 
 
+def validate_k3_stream(wire: str) -> dict:
+    frames = wire.replace("\r\n", "\n").strip().split("\n\n")
+    if len(frames) < 4 or frames[-1] != "data: [DONE]" or frames.count("data: [DONE]") != 1:
+        raise RuntimeError("K3 stream did not end with a single DONE")
+    chunks = []
+    for frame in frames[:-1]:
+        if not frame.startswith("data: "):
+            raise RuntimeError("invalid K3 stream frame")
+        chunk = json.loads(frame[6:])
+        if chunk.get("model") != K3_MODEL_NAME or "error" in chunk:
+            raise RuntimeError("K3 stream lost its public product identity")
+        chunks.append(chunk)
+    usage = chunks[-1].get("usage")
+    if not isinstance(usage, dict) or chunks[-1].get("choices") != [] or any(
+            c.get("usage") is not None for c in chunks[:-1]):
+        raise RuntimeError("K3 stream requires exactly one final usage chunk")
+    choices = [c["choices"][0] for c in chunks[:-1] if len(c.get("choices", [])) == 1]
+    if (len(choices) != len(chunks) - 1 or choices[-1].get("finish_reason") != "stop" or
+            any(c.get("finish_reason") for c in choices[:-1]) or
+            not any(c.get("delta", {}).get("content") for c in choices)):
+        raise RuntimeError("K3 content or stop event missing or misplaced")
+    counts = [usage.get(key) for key in ("prompt_tokens", "completion_tokens", "total_tokens")]
+    if any(type(v) is not int or v <= 0 for v in counts) or counts[0] + counts[1] != counts[2]:
+        raise RuntimeError("K3 final usage is inconsistent")
+    return {"chunks": len(chunks), "input_tokens": counts[0], "output_tokens": counts[1]}
+
+
 def validate_k3_route_history(observation: dict, offer_revision: int, *, observer: bool = False) -> None:
     rows = observation["rows"]
     # None means the action was absent. Observers must not get a write control,
@@ -637,21 +664,58 @@ class Browser:
         reason = phase1_fixture_psql_value(f"SELECT reason FROM settlements WHERE id='{settlement_id}'")
         if reason != "charged_fixed_full_reservation":
             raise RuntimeError(f"k3 dynamic settlement mode mismatch: {reason}")
+        stream = self.evaluate("""(async () => {
+            const key = document.querySelector('input[placeholder="粘贴当前租户的 API 密钥"]').value;
+            const response = await fetch('/v1/chat/completions', {
+                method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+key},
+                body:JSON.stringify({model:'k3-dynamic', messages:[{role:'user',content:'k3 dynamic stream'}],
+                    max_tokens:8, stream:true, stream_options:{include_usage:true}})
+            });
+            return {status:response.status, request:response.headers.get('X-Request-ID'),
+                    type:response.headers.get('Content-Type'), wire:await response.text()};
+        })()""")
+        if stream["status"] != 200 or not (stream["type"] or "").startswith("text/event-stream"):
+            raise RuntimeError("K3 streaming request failed")
+        streamed = validate_k3_stream(stream["wire"])
+        stream_id = stream["request"]
+        stream_settlement = settlement_for_request(stream_id)
+        if stream_id == echo["request"] or not re.fullmatch(r"[0-9a-f-]{36}", stream_settlement):
+            raise RuntimeError("K3 stream requires its own request and unique settlement")
+        if (streamed["input_tokens"], streamed["output_tokens"]) != (5, 8):
+            raise RuntimeError("K3 stream does not match the fixed mock quantities")
+        matched = phase1_fixture_psql_value(f"""
+            SELECT count(*) FROM settlements s JOIN reservations r ON r.request_id = s.request_id
+            JOIN request_records q ON q.id = s.request_id
+            JOIN finalization_records f ON f.id = q.latest_finalization_id
+            WHERE s.id = '{stream_settlement}' AND s.reason = 'charged_fixed_full_reservation'
+              AND q.id = '{stream_id}' AND f.retail_usage_state = 'confirmed_final'
+              AND meter_event_quantity(f.event_id,'text_input_token') = 5
+              AND meter_event_quantity(f.event_id,'text_output_token') = 8
+              AND s.charged_amount = r.amount AND r.amount = 108 AND r.status = 'settled'
+              AND (SELECT count(*) FROM upstream_attempts WHERE request_id = s.request_id) = 1
+        """)
+        if matched != "1":
+            raise RuntimeError("K3 stream must charge its full reservation for one upstream attempt")
+        streamed.update(request_id=stream_id, settlement_id=stream_settlement)
+        def check_detail(request_id: str, settlement: str, screenshot: pathlib.Path) -> str:
+            self.navigate("/requests?request_id=" + urllib.parse.quote(request_id), "调用记录")
+            self.wait(f"document.querySelector('.el-dialog')?.innerText.includes('{settlement}')", 30)
+            detail = self.text_value(".el-dialog")
+            if (request_id not in detail or "已结算" not in detail or K3_MODEL_NAME not in detail or
+                    "standard" not in detail or not re.search(r"服务档位[\s\S]{0,80}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", detail)):
+                raise RuntimeError("K3 request detail lost its identity, physical model, tier or settlement")
+            self.check_page_width("K3 request detail")
+            self.screenshot(screenshot)
+            return str(screenshot.relative_to(self.output))
+
+        folder = self.output / "P1-UI-01"
+        folder.mkdir(parents=True, exist_ok=True)
         checks = {}
         for viewport, width, height in VIEWPORTS:
             self.viewport(width, height)
-            self.navigate("/requests?request_id=" + urllib.parse.quote(echo["request"]), "调用记录")
-            self.wait("document.body.innerText.includes('请求明细') && document.body.innerText.includes('已结算')", 30)
-            observation = self.evaluate("(()=>({text:document.body.innerText,scrollWidth:document.documentElement.scrollWidth,bodyScrollWidth:document.body.scrollWidth,viewport:innerWidth}))()")
-            if "k3-dynamic" not in observation["text"] or "服务档位" not in observation["text"] or "standard" not in observation["text"] or not re.search(r"服务档位[\s\S]{0,80}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", observation["text"]):
-                raise RuntimeError(f"k3 dynamic request detail omits the disclosed physical model or tier: {observation['text'][:400]}")
-            if observation["scrollWidth"] > observation["viewport"] or observation["bodyScrollWidth"] > observation["viewport"]:
-                raise RuntimeError(f"k3 dynamic request detail has horizontal overflow: {observation}")
-            folder = self.output / "P1-UI-01"
-            folder.mkdir(parents=True, exist_ok=True)
-            screenshot = folder / f"k3-request-detail-{viewport}.png"
-            self.screenshot(screenshot)
-            checks[viewport] = {"name": f"k3-dynamic 响应回显商品 ID、请求详情显示实际服务物理模型与服务档位（{viewport}）", "request_id": echo["request"], "settlement_id": settlement_id, "screenshot": str(screenshot.relative_to(self.output))}
+            plain_detail = check_detail(echo["request"], settlement_id, folder / f"k3-request-detail-{viewport}.png")
+            stream_detail = check_detail(stream_id, stream_settlement, folder / f"k3-stream-detail-{viewport}.png")
+            checks[viewport] = {"stream": {**streamed, "screenshot": stream_detail}, "name": f"k3-dynamic 非流式与流式逐块回显商品 ID、请求详情显示实际服务物理模型与服务档位（{viewport}）", "request_id": echo["request"], "settlement_id": settlement_id, "screenshot": plain_detail}
         self.navigate("/keys", "API 密钥")
         self.click_row_action(name, "撤销")
         self.click_text("确认撤销", ".el-message-box button")
