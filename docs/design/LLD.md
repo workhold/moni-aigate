@@ -425,7 +425,7 @@ stateDiagram-v2
 
 [ZQ 直连](../../specs/041-profit-hybrid-platform/p3-zq-direct-usage.md)以不可变 profile 中的 `chat_usage_contract` 与 `chat_usage_channel_id` 指定渠道。模型创建时校验渠道类型，运行时按实际绑定再次核对。客户查询去除这两个字段。仅本合同接受文本请求的 `multimodal_tokens: null` 和有明确缓存读取量、未超过剩余输入的 `created_cache_tokens`。后者既不另计用量也不作为采购写入量。流式 choices 上累计进度须输入固定、输出与推理单调、显式缓存分区一致。进度不能结算，finish 后还需要独立的最终用量和 `[DONE]`。
 
-[原单位核对命令](../../scripts/supplier-credit-audit/README.md)只读两个私有 JSON 文件。精确匹配相同供应商、模型和下游 ID 摘要，一对多、缺行、无效数据整批拒绝。缓存读写分开计价，推理属于输出。逐笔对比线性值、带依据的舍入及最低额假设和实际 credits。未证实的零值、半单位边界、未确认用量、单侧扣费及逐行差异均保留待核对。取消沿用既有终态策略，禁止重试或自动补扣。
+[原单位核对命令](../../scripts/supplier-credit-audit/README.md)只读两个私有 JSON 文件。精确匹配相同供应商、模型和下游 ID 摘要，一对多、缺行、无效数据整批拒绝。缓存读写分开计价，推理属于输出。逐笔对比线性值、带依据的舍入及最低额假设和实际 credits。未证实的零值、半单位边界、未确认用量、单侧扣费及逐行差异均保留待核对。取消沿用既有终态策略，禁止重试或自动补扣。写帧失败且上游尚在 pending 时，先标记 incomplete 并保留已交付内容与进度，否则账务会拒绝非终态。已观测客户端断开与平台写失败分开记因。
 
 人工核对如会新增客户收费，必须申请/复核分离：保存绑定原请求schema的完整retail QuantitiesWire及其canonical/digest，由不同财务账号批准后进入T2，仍遵守截止时间和收费上界。HTTP/UI拒绝input_tokens/output_tokens等旧平铺字段；批准只确认客户侧并保持supplier missing，不能借resolve确认供应商成本。释放未消费冻结不增加客户净入账，可由审批员带理由执行；已经结算的退款仍走T3双人审批，不能用resolve绕过退款流程。
 
