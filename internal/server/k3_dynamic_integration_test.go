@@ -21,6 +21,11 @@ import (
 // rule-line disclosure, and known CNY costs.
 func publishGatewayK3Offer(t *testing.T, f *gatewayFixture) int64 {
 	t.Helper()
+	return publishGatewayK3OfferWithStickiness(t, f, nil)
+}
+
+func publishGatewayK3OfferWithStickiness(t *testing.T, f *gatewayFixture, stickiness *routing.StickinessPolicy) int64 {
+	t.Helper()
 	ctx := context.Background()
 	var operator, channel, version string
 	if err := f.pool.QueryRow(ctx, `SELECT u.id FROM users u WHERE u.platform_role='finance_operator'`).Scan(&operator); err != nil {
@@ -124,6 +129,7 @@ func publishGatewayK3Offer(t *testing.T, f *gatewayFixture) int64 {
 	meterquote.PublishCost(t, ctx, f.pool, meterquote.CostPrice{ChannelID: channel, UpstreamModel: "glm-4.7-air", ModelID: model, Actor: operator, Basis: "contract", Currency: "CNY", InputRate: &high, OutputRate: &high})
 	offer := catalog.ServiceOfferInput{Kind: "branded_dynamic", PriceVersionID: price, DisclosureVersionID: disclosureID, TaskPolicyVersionID: ids["task"], QualityPolicyVersionID: ids["quality"], EconomicsVersionID: ids["economics"], TransparencyPolicyVersionID: ids["transparency"], ExecutionPolicyVersionID: ids["execution"], ApprovalEvidenceID: "approval:k3-gateway"}
 	policy := routing.DefaultDynamicPolicy()
+	policy.Stickiness = stickiness
 	policy.CostPolicy.Mode = "cost_first"
 	policy.CostPolicy.UnknownCostPolicy = "deny"
 	revision, _, err := f.server.Catalog.PublishServiceOffer(ctx, operator, model, 1, []catalog.BindingInput{
@@ -136,7 +142,7 @@ func publishGatewayK3Offer(t *testing.T, f *gatewayFixture) int64 {
 	return revision
 }
 
-func k3GatewayPost(t *testing.T, f *gatewayFixture, extra map[string]any) *http.Response {
+func k3GatewayPost(t *testing.T, f *gatewayFixture, session string, extra map[string]any) *http.Response {
 	t.Helper()
 	body := map[string]any{"model": "k3-dynamic", "messages": []map[string]string{{"role": "user", "content": "hello"}}, "max_tokens": 20, "stream": false}
 	for key, value := range extra {
@@ -152,6 +158,9 @@ func k3GatewayPost(t *testing.T, f *gatewayFixture, extra map[string]any) *http.
 	}
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Authorization", "Bearer "+f.token)
+	if session != "" {
+		r.Header.Set("X-Moni-Session", session)
+	}
 	response, err := f.http.Client().Do(r)
 	if err != nil {
 		t.Fatal(err)
@@ -184,7 +193,7 @@ func k3GatewayUpstream(t *testing.T) http.HandlerFunc {
 func TestK3DynamicGatewayEchoAndStrictReasoning(t *testing.T) {
 	f := newGatewayFixture(t, []http.HandlerFunc{k3GatewayUpstream(t)}, nil)
 	publishGatewayK3Offer(t, f)
-	response := k3GatewayPost(t, f, nil)
+	response := k3GatewayPost(t, f, "", nil)
 	if response.StatusCode != 200 {
 		body, _ := io.ReadAll(response.Body)
 		t.Fatalf("k3 request status=%d body=%s", response.StatusCode, body)
@@ -217,7 +226,7 @@ func TestK3DynamicGatewayEchoAndStrictReasoning(t *testing.T) {
 	// chat whitelist answers unsupported_parameter at parse time; the
 	// offer-authoritative reasoning_not_supported gate at Reserve is covered by
 	// the billing-level K3 tests.
-	rejected := k3GatewayPost(t, f, map[string]any{"reasoning_effort": "high"})
+	rejected := k3GatewayPost(t, f, "", map[string]any{"reasoning_effort": "high"})
 	if rejected.StatusCode != 400 {
 		body, _ := io.ReadAll(rejected.Body)
 		t.Fatalf("reasoning request status=%d body=%s", rejected.StatusCode, body)
@@ -251,7 +260,7 @@ func TestK3DynamicDetachedRouteUnavailable(t *testing.T) {
 	if _, err := f.pool.Exec(t.Context(), `UPDATE models SET active_revision=$1 WHERE public_name='k3-dynamic'`, previous); err != nil {
 		t.Fatal(err)
 	}
-	response := k3GatewayPost(t, f, nil)
+	response := k3GatewayPost(t, f, "", nil)
 	var result struct {
 		Error struct {
 			Code string `json:"code"`

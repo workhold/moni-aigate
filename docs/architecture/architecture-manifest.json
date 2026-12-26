@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T18:33:26Z",
-  "review_reason": "修复告警预填入口先读发生列表而漏读规则的问题，双端下钻验证须等待规则页实际加载并复用停用规则。",
-  "snapshot_sha256": "a65f74b14942d48f93b05c43c84881b17e7a0c693ea4a5671987a69f25244e6a",
-  "architecture_sha256": "b83215621be565a1a72ba083955f5e69023cdacf23205cfe9831633543be1aee",
-  "history_sha256": "eed843f51661d27fc8edb4e1e555928fa303d4d2713c5de4f1243ab97e3403a2",
+  "reviewed_at": "2026-12-26T20:34:21Z",
+  "review_reason": "双端截图复核发现物理模型 ID 缺少标签会错排后续收费字段，补上条件标签并逐行对照请求、决策和结算事实。",
+  "snapshot_sha256": "6f532a9c8ecdd56c01c990a5945893ed9c518308aa51f7114b4a4c2e332c08e4",
+  "architecture_sha256": "b6754d12d010faab199e1c1884893704ccf8b18a8227b652d73eb4811dda0b85",
+  "history_sha256": "125430d5045b0b6c57ed97ac198da58513be856db5f5c992a2fdf52dac39167e",
   "files": [
     {
       "path": ".dockerignore",
@@ -165,11 +165,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "aa9c038904923b860cbbb022ebf21676059d933a240c4667367956fd30034deb"
+      "sha256": "eaabbd22e61783f118ad03dc42539ea146609db0a549d52190b19f1467e54133"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "7e7f2e304a94b3ed9da8f9e390607349cfd95ada5beb8918bf472252923985bc"
+      "sha256": "ab490cac9e648ffcbca404e60d44df6bb249b6fc5f7d1cdf6da904c366bd3541"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -309,7 +309,7 @@
     },
     {
       "path": "docs/verification/041-p1-k3-dynamic.md",
-      "sha256": "57862dc7f5c98dfaaaf791734af0dc3827a014fdeff07eb32b1400f04f5fa76e"
+      "sha256": "1c025194357f2ac66a7dd19d929099fbb4703f8ba45718d7338a8cc584952f66"
     },
     {
       "path": "docs/verification/041-p2-gateway-onboarding.md",
@@ -2597,7 +2597,7 @@
     },
     {
       "path": "internal/billing/k3_dynamic_integration_test.go",
-      "sha256": "1956195207ae6752cc2705f6691aa354a93f841cf457fe35e045e29890e7bfb2"
+      "sha256": "810d22a6b8033b96428a5b9d5c026cd3d27d914d4f8d4b5de57411435ae8f5c9"
     },
     {
       "path": "internal/billing/key_access_policy_integration_test.go",
@@ -3137,11 +3137,11 @@
     },
     {
       "path": "internal/economics/admission.go",
-      "sha256": "a527d0b2f2da3b4dc021b7d8711d77daebe85dcec3dc11797684b05087422933"
+      "sha256": "bbe4d5b48dca6f77e1a2d6a1c022eaf0d983139d81c17e14f41a3230e80f8976"
     },
     {
       "path": "internal/economics/admission_test.go",
-      "sha256": "ae83d611bc166e6d7882618beeb4a55a4183242965055bc62f647f189330a151"
+      "sha256": "f5832ded7aaf6b4397f79375654c73d448f7c2dc82b92fb3bbc2c2ee94cb3bbc"
     },
     {
       "path": "internal/economics/fx.go",
@@ -4904,8 +4904,12 @@
       "sha256": "3ded9efb4601769226eadbb66555d835d90e8dd634dd9cbf2d23d931ff482a1b"
     },
     {
+      "path": "internal/server/k3_business_integration_test.go",
+      "sha256": "574196f65e5d05e2ff4ce5eaff10117ff64955113d671fa356e7f352d9c35dfb"
+    },
+    {
       "path": "internal/server/k3_dynamic_integration_test.go",
-      "sha256": "35da35b407cba1c14d0df61b1db4381ef56d58d041741b2846c7d894d869507c"
+      "sha256": "1a12eb1972f1b5f358e734421d0cd3495e48ebd454e3f6fb54bf8face13de945"
     },
     {
       "path": "internal/server/key_access_policy_integration_test.go",
@@ -6145,11 +6149,11 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "6b18f5d011f7ea2bfe53673c96c2c0c113eb25e45ce262adc60c70a5eeeb6af8"
+      "sha256": "b446e93e4825c462325e1c20db4a22dae127c53aaf74db9d3a81eefa805e78f6"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
-      "sha256": "61b5f29f1415e9f91206cd3a195db92f2f5ab78a1560ae830dc88ac1e0b5ba7a"
+      "sha256": "94d79c8e26e312d039a2b52982de060887098940a2e6a8fda7ad523b088a7ba3"
     },
     {
       "path": "scripts/phase1_mock_acceptance_test.py",
@@ -6964,6 +6968,10 @@
       "sha256": "0ed759524e0d69a7b25308332792df0aac6fe77f857c5f6962b467f7b2612c0e"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p1-k3-verification.md",
+      "sha256": "477569012fbd2a6b6851b2507f138624878dc0e761fb52e6f113355b5bee4ec7"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p1-offer-route-guard.md",
       "sha256": "b288b3812f2a7b94a94a43bfef66b11c37cb83e4867d99d6b69495d982a93f41"
     },
@@ -7041,7 +7049,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "fbb2539fd3a1b0f8d3d4abc7d1b29bc24e3dd0e444b85141b1dc25f10de6b201"
+      "sha256": "68f01f75e30c9af8a4408ed126db501ec839f554dd10d81c45219e15a63dc43e"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -7681,7 +7689,7 @@
     },
     {
       "path": "web/src/views/RequestsView.vue",
-      "sha256": "633f65fa5d5fff44ed6976e5a765c0ff0d6e21665fe8f0417274d251fabba2b4"
+      "sha256": "662a3ac95a6090fb7734a48543ec92995340569b5d2c7ebf8e527518540674ac"
     },
     {
       "path": "web/src/views/SecurityView.vue",

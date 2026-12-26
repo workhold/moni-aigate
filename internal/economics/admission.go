@@ -16,7 +16,7 @@ var (
 
 // CostBasis distinguishes a known empty vector from unknown cost evidence.
 type CostBasis struct {
-	Vector   MoneyVector `json:"vector,omitempty"`
+	Vector   MoneyVector `json:"vector,omitzero"`
 	Complete bool        `json:"complete"`
 }
 

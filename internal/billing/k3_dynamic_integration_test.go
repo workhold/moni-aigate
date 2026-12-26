@@ -282,6 +282,96 @@ func TestK3DynamicFixedFullChainOnPrimaryCandidate(t *testing.T) {
 	}
 }
 
+func TestK3DynamicConflictingFinalizationsKeepOriginalEvidenceAndHold(t *testing.T) {
+	f := integration(t)
+	offer := publishK3DynamicOffer(t, f)
+	vectorReserveApplication(t, f)
+	in := f.input()
+	in.RouteRevision = offer.revision
+	reservation, err := f.store.Reserve(f.ctx, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt, err := f.store.RecordAttempt(f.ctx, k3AttemptInput(t, f, reservation, offer, k3UpstreamA))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = f.store.PrepareDispatch(f.ctx, DispatchInput{TenantID: f.tenant, AttemptID: attempt.ID}); err != nil {
+		t.Fatal(err)
+	}
+	first := FinalizationInput{
+		ID: uuid.NewString(), TenantID: f.tenant, RequestID: reservation.RequestID, AttemptID: attempt.ID,
+		Source: "gateway", SourceEventID: uuid.NewString(), Usage: confirmed(), ProtocolOutcome: "completed",
+		TransportEndReason: "done", DeliveryStage: "content", ContentWritten: true, FinishReason: "stop",
+	}
+	original, err := f.store.RecordFinalization(f.ctx, first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var priced bool
+	if err = f.pool.QueryRow(f.ctx, `SELECT cost_status='contract' AND cost_amount>0 AND latest_cost_finalization_id=$2
+		FROM upstream_attempts WHERE id=$1`, attempt.ID, first.ID).Scan(&priced); err != nil || !priced {
+		t.Fatalf("first finalization did not establish contract cost: priced=%v err=%v", priced, err)
+	}
+
+	// A distinct event on the same attempt disagrees before settlement. This
+	// must exercise conflicting quantities, not an idempotency-key collision.
+	second := first
+	second.ID, second.SourceEventID = uuid.NewString(), uuid.NewString()
+	second.Usage.OutputTokens++
+	second.Usage.TotalTokens++
+	_, err = f.store.RecordFinalization(f.ctx, second)
+	assertCode(t, err, "metering_conflict")
+
+	candidate, err := json.Marshal(second.Usage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.Sum256(candidate)
+	var events, originals, conflicts int
+	err = f.pool.QueryRow(f.ctx, `SELECT count(*),
+		count(*) FILTER (WHERE e.id=$4 AND e.source_event_id=$5 AND c.id IS NULL
+			AND meter_event_quantity(e.id,'text_input_token')=$6 AND meter_event_quantity(e.id,'text_output_token')=$7),
+		count(*) FILTER (WHERE e.source_event_id=$8 AND c.candidate_canonical=$9 AND c.candidate_digest=$10
+			AND meter_event_quantity(e.id,'text_input_token')=$11 AND meter_event_quantity(e.id,'text_output_token')=$12)
+		FROM metering_events e LEFT JOIN metering_event_conflicts c ON c.tenant_id=e.tenant_id AND c.event_id=e.id
+		WHERE e.tenant_id=$1 AND e.request_id=$2 AND e.attempt_id=$3 AND e.source='gateway'`,
+		f.tenant, first.RequestID, attempt.ID, original.EventID, first.SourceEventID, first.Usage.InputTokens, first.Usage.OutputTokens,
+		second.SourceEventID, candidate, digest[:], second.Usage.InputTokens, second.Usage.OutputTokens).Scan(&events, &originals, &conflicts)
+	if err != nil || events != 2 || originals != 1 || conflicts != 1 {
+		t.Fatalf("metering evidence: events=%d originals=%d conflicts=%d err=%v", events, originals, conflicts, err)
+	}
+	// Check the conflict transaction itself, before any settlement can create a case.
+	var pending, unknownCost, originalKept bool
+	err = f.pool.QueryRow(f.ctx, `SELECT
+		r.billing_status='pending_reconciliation' AND v.status='pending_reconciliation' AND c.state='open' AND c.reason='metering_conflict',
+		a.cost_status='unknown' AND a.cost_amount IS NULL AND a.latest_cost_finalization_id IS NULL AND a.latest_cost_correction_id IS NULL,
+		r.latest_finalization_id=$4 AND x.event_id=$5 AND (SELECT count(*) FROM finalization_records WHERE request_id=r.id)=1
+		FROM request_records r JOIN reservations v ON v.request_id=r.id JOIN reconciliation_cases c ON c.request_id=r.id
+		JOIN upstream_attempts a ON a.request_id=r.id JOIN finalization_records x ON x.id=r.latest_finalization_id AND x.attempt_id=a.id
+		WHERE r.tenant_id=$1 AND r.id=$2 AND a.id=$3`, f.tenant, first.RequestID, attempt.ID, first.ID, original.EventID).
+		Scan(&pending, &unknownCost, &originalKept)
+	if err != nil || !pending || !unknownCost || !originalKept {
+		t.Fatalf("conflict state: pending=%v unknownCost=%v originalKept=%v err=%v", pending, unknownCost, originalKept, err)
+	}
+	for _, mode := range []string{"live", "recovery"} {
+		result, err := f.store.Settle(f.ctx, SettleInput{TenantID: f.tenant, RequestID: first.RequestID, Mode: mode})
+		if err != nil || result.Status != "pending_reconciliation" || result.Reason != "metering_conflict" ||
+			result.ChargedAmount != 0 || result.ID != "" || result.JournalID != "" {
+			t.Fatalf("%s settlement of disputed K3 usage: %+v err=%v", mode, result, err)
+		}
+	}
+	var settlements int
+	var held, spent Money
+	err = f.pool.QueryRow(f.ctx, `SELECT held,spent,(SELECT count(*) FROM settlements WHERE tenant_id=$1 AND request_id=$2)
+		FROM api_keys WHERE tenant_id=$1 AND id=$3`, f.tenant, first.RequestID, f.key).Scan(&held, &spent, &settlements)
+	if err != nil || held <= 0 || held != reservation.Amount || spent != 0 || settlements != 0 {
+		t.Fatalf("conflict funds: held=%d spent=%d settlements=%d err=%v", held, spent, settlements, err)
+	}
+	f.wallet(t, 1000-reservation.Amount, reservation.Amount)
+	f.check(t)
+}
+
 func TestK3DynamicUnknownCostRejected(t *testing.T) {
 	f := integration(t)
 	offer := publishK3DynamicOffer(t, f)

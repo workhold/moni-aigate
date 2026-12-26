@@ -651,6 +651,8 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 [商品路由保护](../../specs/041-profit-hybrid-platform/p1-offer-route-guard.md)覆盖普通路由发布、编辑与历史切换。[模型归属查询](../../internal/catalog/route_edit.go)依据整个逻辑模型的历史，在模型行锁与版本核对后拒绝越过商品流程的变更。管理员与值班角色均可查历史，受管模型禁用普通编辑入口。公开目录只披露活动路由匹配的商品。存量错位的模型停止新预占，保留冻结请求与既有结算。[迁移 034](../../migrations/current_034_offer_route_ownership.sql)仅增加两个查询索引。
 
+[K3 请求与资金专项](../../specs/041-profit-hybrid-platform/p1-k3-verification.md)涵盖会话继承、首派前切换候选和流式计量。[成本依据](../../internal/economics/admission.go)在首次派发前保留已知为空的成本向量。[决策回放](../../internal/routing/replay.go)只读原快照，缺少必要成本证据的历史决策仍拒绝回放。[HTTP 与恢复测试](../../internal/server/k3_business_integration_test.go)核对实际派发次数、逐块商品名和断流后的预占。[计费测试](../../internal/billing/k3_dynamic_integration_test.go)另查结算前两份终态用量不一致时的证据与资金状态。请求详情在有物理模型 ID 时成对渲染标签与值，避免生成结果和账务信息错位。
+
 ### 029/031 验收合同冻结与计数
 
 [029](../../specs/029-phase1-acceptance/spec.md) 与 [031](../../specs/031-deterministic-mock-upstream/spec.md) 已于 2026-11-15 评审冻结，技术内容不变，见[冻结评审记录](../design/freeze-review-029-031-2026-11-15.md)。当前清单为 41 个唯一验收 ID，后续终验必须在同一提交上覆盖专用 PostgreSQL、deterministic mock 和隔离浏览器（桌面+390px），逐项写 `docs/verification/phase1/<ID>.md` 与 `summary.json`。2026-11-16 已在提交 `2634329bb3befd52749a2c8afb08b3260b6180d1` 上完成 41/41 整单通过，第一阶段本地 MVP 正式验收完成并具备内测条件；真实供应商、正式支付商、生产 SLA、HA 和 032 仍不在本次认证范围。
