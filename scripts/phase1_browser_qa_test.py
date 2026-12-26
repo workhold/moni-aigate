@@ -105,6 +105,97 @@ class BrowserProtocolTest(unittest.TestCase):
         pong = peer.recv(2)
         self.assertEqual(10, pong[0] & 0x0F)
 
+    def test_network_capture_includes_websocket_attempts(self):
+        cdp, peer = self.cdp_pair()
+        cdp.network_requests = []
+        for event in [
+            {"method": "Network.requestWillBeSent", "params": {"request": {"method": "GET", "url": "https://test.invalid"}}},
+            {"method": "Network.webSocketCreated", "params": {"url": "wss://test.invalid"}},
+            {"id": 1, "result": {}},
+        ]:
+            raw = json.dumps(event, separators=(",", ":")).encode()
+            peer.sendall(bytes([129, len(raw)]) + raw)
+        cdp.call("Network.disable")
+        self.assertEqual([("GET", "https://test.invalid"), ("WS", "wss://test.invalid")], cdp.network_requests)
+
+    def test_gateway_reads_require_both_endpoints_and_only_same_origin_gets(self):
+        origin = "http://127.0.0.1:18081"
+        path = "/api/platform/channels/qa/"
+        reads = [("GET", origin + path + name) for name in ("litellm", "admin-connector")]
+        validate = MODULE.gateway_config_network
+        self.assertEqual({"same_origin_gets": 2, "config_reads": 1, "connector_reads": 1, "websockets": 0},
+                         validate(origin, reads, "qa", "litellm"))
+        for attempt in [
+            ("GET", "http://127.0.0.1:18082/private"),
+            ("GET", "https://127.0.0.1:18081/private"),
+            ("GET", "http://127.0.0.1@other.invalid/private"),
+            ("GET", "file:///private"),
+            ("WS", "ws://127.0.0.1:18082/private"),
+            ("POST", origin + path + "litellm/refresh"),
+            ("GET", origin + "/?value=AIGATELEGACYBOUNDARY"),
+        ]:
+            with self.assertRaises(RuntimeError) as caught:
+                validate(origin, reads + [attempt], "qa", "litellm")
+            self.assertNotIn(attempt[1], str(caught.exception))
+            self.assertNotIn("AIGATELEGACYBOUNDARY", str(caught.exception))
+        for entries in ([], reads[:1], reads[1:]):
+            with self.assertRaises(RuntimeError):
+                validate(origin, entries, "qa", "litellm")
+
+    @unittest.skipUnless(pathlib.Path(MODULE.CHROME).is_file(), "isolated Chrome not installed")
+    def test_gateway_dom_guard_checks_hidden_attributes_and_live_form_values(self):
+        guard = MODULE.check_gateway_dom
+        with tempfile.TemporaryDirectory() as directory:
+            browser = MODULE.Browser("http://127.0.0.1:18081", pathlib.Path(directory))
+            try:
+                browser.evaluate("document.body.innerHTML='<div>ordinary</div>'")
+                guard(browser)
+                for fragment in ["<iframe></iframe>", "<div hidden title=AIGATELEGACYBOUNDARY></div>",
+                                 "<div>AIGATELEGACYBOUNDARY</div>", "<input>", "<textarea></textarea>"]:
+                    browser.evaluate(f"document.body.innerHTML={json.dumps(fragment)}")
+                    browser.evaluate("document.body.firstElementChild.value='AIGATELEGACYBOUNDARY'")
+                    with self.assertRaises(RuntimeError) as caught:
+                        guard(browser)
+                    self.assertNotIn("AIGATELEGACYBOUNDARY", str(caught.exception))
+            finally:
+                browser.close()
+
+    def test_gateway_export_scan_covers_nested_csv_json_and_both_container_logs(self):
+        scan = MODULE.check_gateway_artifacts
+        marker = b"AIGATELEGACYBOUNDARY"
+        with tempfile.TemporaryDirectory() as directory:
+            output = pathlib.Path(directory)
+            csv = output / "downloads" / "gateway" / "report.csv"
+            csv.parent.mkdir(parents=True)
+            summary = output / "browser-evidence.json"
+            for path in (csv, summary):
+                path.write_bytes(b"clean")
+            with mock.patch.object(MODULE.subprocess, "run") as run:
+                run.return_value = mock.Mock(returncode=0, stdout=b"clean", stderr=b"clean")
+                self.assertEqual({"status": "PASS", "json_files": 1, "csv_files": 1, "container_logs": 2},
+                                 scan(output, "app", "worker"))
+                for path in (csv, summary):
+                    path.write_bytes(marker)
+                    with self.assertRaises(RuntimeError) as caught:
+                        scan(output, "app", "worker")
+                    self.assertNotIn(marker.decode(), str(caught.exception))
+                    path.write_bytes(b"clean")
+                for target in ("app", "worker"):
+                    for stream in ("stdout", "stderr"):
+                        def container_logs(command, **kwargs):
+                            result = mock.Mock(returncode=0, stdout=b"clean", stderr=b"clean")
+                            if command == ["docker", "logs", target]:
+                                setattr(result, stream, marker)
+                            return result
+                        run.side_effect = container_logs
+                        with self.assertRaises(RuntimeError) as caught:
+                            scan(output, "app", "worker")
+                        self.assertNotIn(marker.decode(), str(caught.exception))
+                run.side_effect = None
+                run.return_value = mock.Mock(returncode=1, stdout=b"", stderr=b"unavailable")
+                with self.assertRaises(RuntimeError):
+                    scan(output, "app", "worker")
+
     def test_preview_evidence_is_not_pass(self):
         class FakeBrowser:
             def screenshot(self, path):

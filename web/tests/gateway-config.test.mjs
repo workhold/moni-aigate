@@ -7,7 +7,7 @@ const version = 'ba000000-1234-1234-1234-000000000002'
 const observation = 'ba000000-1234-1234-1234-000000000003'
 const adminURL = 'https://litellm.example'
 const deployment = (id, overrides = {}) => ({
-  id, model_name: 'public', litellm_model: `openai/${id}`, custom_llm_provider: 'openai', api_base: 'https://upstream.invalid/v1',
+  id, model_name: 'public', litellm_model: `openai/${id}`, custom_llm_provider: 'openai', api_base: 'https://upstream.invalid',
   db_model: true, input_cost_per_token: '0.000001', output_cost_per_token: '0.000002', ...overrides,
 })
 const snapshot = (deployments, observedAt) => ({ connection: 'reader', admin_url: adminURL, observed_at: observedAt, deployments })
@@ -67,4 +67,17 @@ test('gateway config kind guard only admits connectors with a management surface
   assert.equal(gatewayConfigKind('litellm'), true)
   assert.equal(gatewayConfigKind('sub2api'), false)
   assert.equal(gatewayConfigKind('direct'), false)
+})
+
+test('LiteLLM rejects unprojected deployment addresses in either snapshot', () => {
+  for (const key of ['current', 'previous']) {
+    const parse = api_base => parseLiteLLMConfig({ ...config, [key]: { ...config[key], deployments: [deployment('a', { api_base })] } }, channel)
+    for (const address of ['https://upstream.invalid/v1', 'https://upstream.invalid?key=private', 'https://upstream.invalid#private',
+      'https://user@upstream.invalid', 'file:///private', 'https://upstream.invalid?', 'https://upstream.invalid#', 'https://upstream.invalid/a/..']) {
+      assert.throws(() => parse(address))
+    }
+    for (const origin of ['', 'https://upstream.invalid', 'http://[::1]:1234']) {
+      assert.equal(parse(origin)[key].deployments[0].api_base, origin)
+    }
+  }
 })

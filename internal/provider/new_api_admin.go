@@ -6,13 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
-	"unicode"
 
 	"github.com/moni-ai/moni-aigate/internal/strictjson"
 )
@@ -29,11 +27,6 @@ type NewAPIChannel struct {
 
 var ErrNewAPIAccess = errors.New("New API channel read denied")
 var ErrNewAPIIncomplete = errors.New("incomplete New API channel list")
-var newAPISecret = regexp.MustCompile(`(?i)(nap_|sk-|mg_|bearer\s)[a-z0-9_-]{8,}`)
-
-func safeNewAPIText(value string, limit int) bool {
-	return strings.TrimSpace(value) != "" && len(value) <= limit && !strings.ContainsFunc(value, unicode.IsControl) && !newAPISecret.MatchString(value)
-}
 
 func newAPIInteger(value any) (int64, bool) {
 	number, ok := value.(json.Number)
@@ -44,13 +37,13 @@ func newAPIInteger(value any) (int64, bool) {
 	return integer, err == nil
 }
 
-func parseNewAPIChannel(raw map[string]any) (NewAPIChannel, error) {
+func parseNewAPIChannel(raw map[string]any, token string) (NewAPIChannel, error) {
 	var channel NewAPIChannel
 	id, validID := newAPIInteger(raw["id"])
 	status, validStatus := newAPIInteger(raw["status"])
 	name, _ := raw["name"].(string)
 	models, validModels := raw["models"].(string)
-	if !validID || id < 1 || !validStatus || status < 1 || status > 3 || !safeNewAPIText(name, 256) || !validModels {
+	if !validID || id < 1 || !validStatus || status < 1 || status > 3 || !SafeAdminText(name, 256, token) || !validModels {
 		return channel, ErrNewAPIIncomplete
 	}
 	channel.ID = strconv.FormatInt(id, 10)
@@ -60,7 +53,7 @@ func parseNewAPIChannel(raw map[string]any) (NewAPIChannel, error) {
 	if models != "" {
 		for _, model := range strings.Split(models, ",") {
 			model = strings.TrimSpace(model)
-			if !safeNewAPIText(model, 256) || len(channel.Models) >= discoveryMaxModels {
+			if !SafeAdminText(model, 256, token) || len(channel.Models) >= discoveryMaxModels {
 				return channel, ErrNewAPIIncomplete
 			}
 			channel.Models = append(channel.Models, model)
@@ -82,7 +75,7 @@ func parseNewAPIChannel(raw map[string]any) (NewAPIChannel, error) {
 		}
 		for model, entry := range entries {
 			mapped, _ := entry.(string)
-			if !safeNewAPIText(model, 256) || !safeNewAPIText(mapped, 256) {
+			if !SafeAdminText(model, 256, token) || !SafeAdminText(mapped, 256, token) {
 				return channel, ErrNewAPIIncomplete
 			}
 			channel.Mapping[model] = mapped
@@ -163,7 +156,7 @@ func (client *Client) ReadNewAPIChannels(ctx context.Context, endpoint Endpoint)
 		total = count
 		for _, item := range items {
 			raw, _ := item.(map[string]any)
-			channel, err := parseNewAPIChannel(raw)
+			channel, err := parseNewAPIChannel(raw, endpoint.APIKey)
 			if err != nil || seen[channel.ID] {
 				return nil, ErrNewAPIIncomplete
 			}

@@ -180,3 +180,105 @@ func assertLiteLLMConnectorContract(t *testing.T, fixture *discoveryFixture, cha
 		t.Fatalf("direct channel exposed a management connector: %d", status)
 	}
 }
+
+func TestLiteLLMAdminProjectsOldAndNewSnapshots(t *testing.T) {
+	fixture := newDiscoveryFixture(t, "openai", func(http.ResponseWriter, *http.Request) { t.Error("unexpected discovery") })
+	ctx := t.Context()
+	const token = "ObScUrE-FiXtUrE-Token"
+	const canary = "hidden-suffix-fixture"
+	var calls atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		model := "public"
+		if calls.Add(1) > 1 {
+			model = "public-" + token
+		}
+		fmt.Fprintf(w, `{"data":[{"model_name":%q,"litellm_params":{"model":"upstream","api_base":"https://current.invalid/v1/%s?key=%s#%s"},"model_info":{"id":"a","db_model":true}}]}`, model, canary, canary, canary)
+	}))
+	t.Cleanup(upstream.Close)
+	channel, version, err := fixture.server.Catalog.SaveChannelWithVersion(ctx, fixture.actor, "", catalog.ChannelInput{
+		Name: "litellm-history", BaseURL: upstream.URL + "/v1", AllowedCIDRs: []string{"127.0.0.0/8"}, ChannelKind: "litellm", Secret: "relay-fixture",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture.channel = channel
+	file := filepath.Join(t.TempDir(), "connections.json")
+	configuration := fmt.Sprintf(`[{"name":"reader","service_url":"%s/v1","admin_url":"%s","token":"%s"}]`, upstream.URL, upstream.URL, token)
+	if err = os.WriteFile(file, []byte(configuration), 0600); err != nil {
+		t.Fatal(err)
+	}
+	fixture.server.Config.LiteLLMAdminConnectionsFile = file
+	// Append a pre-projection snapshot that cannot be rewritten in place.
+	legacy := fmt.Sprintf(`[{"id":"a","model_name":"public","litellm_model":"upstream","api_base":"https://previous.invalid/path?sig=%s","db_model":true},{"id":"b","model_name":"public","litellm_model":"other","api_base":"http://u:%s@private.invalid","db_model":true},{"id":"c","model_name":"public","litellm_model":"other","api_base":"https://%s.invalid/v1","db_model":true}]`, canary, canary, token)
+	const previousID = "94c34b90-0752-4296-bdf5-4bec81bbd538"
+	_, err = fixture.pool.Exec(ctx, `INSERT INTO litellm_model_observations(id,channel_id,channel_version_id,actor,connection_name,admin_url,error_code,deployments)
+		VALUES($1,$2,$3,$4,'reader',$5,'',$6)`, previousID, channel, version, fixture.actor, upstream.URL, legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := fixture.path("/litellm")
+	observer, _ := authUser(t, fixture.server, fixture.pool, "platform_observer")
+	observerSession, observerCSRF := authSession(t, fixture.server, fixture.pool, observer, "", true, true)
+	refresh := func(expected string, responseCode string) {
+		t.Helper()
+		body := fmt.Sprintf(`{"expected_version":%q,"expected_observation":%q,"connection":"reader"}`, version, expected)
+		if status, _ := fixture.call(t, "POST", path+"/refresh", body, observerSession, observerCSRF); status != 403 {
+			t.Fatal("observer refreshed a management connection")
+		}
+		status, raw := fixture.call(t, "POST", path+"/refresh", body, fixture.session, fixture.csrf)
+		if status != 200 || !strings.Contains(string(raw), `"error_code":"`+responseCode+`"`) || strings.Contains(string(raw), token) || strings.Contains(string(raw), canary) {
+			t.Error("unexpected refresh response")
+		}
+	}
+	refresh(previousID, "")
+	view, err := fixture.server.Catalog.LiteLLMView(ctx, channel)
+	if err != nil || view.Current == nil || view.Previous == nil || len(view.Current.Deployments) != 1 || len(view.Previous.Deployments) != 3 {
+		t.Fatal("missing snapshots")
+	}
+	if view.Current.Deployments[0].APIBase != "https://current.invalid" || view.Previous.Deployments[0].APIBase != "https://previous.invalid" || view.Previous.Deployments[1].APIBase != "" {
+		t.Error("catalog exposed unprojected API base")
+	}
+	refresh(view.ObservationID, "incomplete")
+	for _, session := range []string{fixture.session, observerSession} {
+		for _, suffix := range []string{"/litellm", "/admin-connector"} {
+			status, raw := fixture.call(t, "GET", fixture.path(suffix), "", session, "")
+			if status != 200 || strings.Contains(strings.ToLower(string(raw)), strings.ToLower(token)) || strings.Contains(string(raw), canary) || strings.Contains(string(raw), "private.invalid") || !strings.Contains(string(raw), `"error_code":"incomplete"`) {
+				t.Error("unexpected management response or unsafe historical data")
+			}
+			for _, origin := range []string{"https://current.invalid", "https://previous.invalid"} {
+				count := 1
+				if suffix == "/admin-connector" {
+					count = 2
+				} // resource and change plan
+				if strings.Count(string(raw), `"`+origin+`"`) != count {
+					t.Error("origin missing from snapshot or change plan")
+				}
+			}
+		}
+	}
+	if calls.Load() != 2 {
+		t.Error("read or denied refresh contacted upstream")
+	}
+	var safe bool
+	err = fixture.pool.QueryRow(ctx, `SELECT count(*)=2 AND count(*) FILTER (WHERE error_code='incomplete' AND deployments IS NULL)=1
+		AND bool_and(strpos(o::text,$2)=0 AND strpos(o::text,$3)=0)
+		AND (SELECT count(*)=2 AND bool_and(strpos(a::text,$2)=0 AND strpos(a::text,$3)=0) FROM audit_events a WHERE action LIKE 'channel.litellm.%')
+		FROM litellm_model_observations o WHERE channel_id=$1 AND id<>$4`, channel, token, canary, previousID).Scan(&safe)
+	if err != nil || !safe {
+		t.Error("snapshot or audit storage mismatch", err)
+	}
+
+	_, err = fixture.pool.Exec(ctx, `INSERT INTO litellm_model_observations(id,channel_id,channel_version_id,actor,connection_name,admin_url,error_code,deployments)
+		VALUES('44a82609-e02e-4944-81d5-747a8dec2fda',$1,$2,$3,'reader',$4,'',$5)`, channel, version, fixture.actor, upstream.URL,
+		fmt.Sprintf(`[{"id":"a","model_name":"old-%s","litellm_model":"upstream","api_base":"","db_model":true}]`, token))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, suffix := range []string{"/litellm", "/admin-connector"} {
+		status, raw := fixture.call(t, "GET", fixture.path(suffix), "", observerSession, "")
+		if status != 200 || strings.Contains(string(raw), token) || !strings.Contains(string(raw), `"current":null`) || !strings.Contains(string(raw), `"previous":null`) {
+			t.Error("unsafe stored metadata must not become a snapshot or change plan")
+		}
+	}
+}

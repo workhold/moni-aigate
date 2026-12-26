@@ -73,6 +73,9 @@ func (store *Store) NewAPIView(ctx context.Context, channel string) (NewAPIView,
 			return err
 		}
 		view.Bindings = []NewAPIBinding{}
+		if !provider.SafeAdminText(view.LastConnection, 80) {
+			view.LastConnection = ""
+		}
 		if view.ObservationID == "" {
 			return nil
 		}
@@ -87,6 +90,11 @@ func (store *Store) NewAPIView(ctx context.Context, channel string) (NewAPIView,
 		snapshots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[NewAPISnapshot])
 		if err != nil || len(snapshots) == 0 {
 			return err
+		}
+		// Both observations share one connection and admin URL. Old files
+		// could echo another connection's scoped token in these fields.
+		if !provider.SafeAdminText(snapshots[0].Connection, 80) || !provider.SafeAdminText(snapshots[0].AdminURL, 512) {
+			return nil
 		}
 		view.Current = &snapshots[0]
 		if len(snapshots) == 2 {

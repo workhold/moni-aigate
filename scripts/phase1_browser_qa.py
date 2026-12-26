@@ -39,6 +39,7 @@ RECONCILIATION_ACTIONS = EXACT_RECONCILIATION + ' .reconciliation-actions'
 GATEWAY_PROBE_HISTORY = '[data-testid="gateway-probe-history-dialog"]'
 CHANNEL_REQUEST_HISTORY = '[data-testid="channel-request-history-dialog"]'
 CHANNEL_REQUEST_HISTORY_ROW = '[data-testid="channel-request-history-row"]'
+GATEWAY_BOUNDARY_MARKER = "AIGATELEGACYBOUNDARY"
 CHANNEL_IMPACT = '[data-testid="channel-impact-dialog"]'
 
 # 041-P1: the direct-only, test-only K3-Dynamic product is seeded as a database
@@ -129,7 +130,9 @@ def phase1_fixture_psql_value(sql: str) -> str:
     if schema and not re.fullmatch(r"phase1qa_[0-9]+_[0-9]+", schema):
         raise RuntimeError("invalid isolated browser schema")
     prefix = f'SET search_path TO "{schema}";\n' if schema else ""
-    result = subprocess.run(["psql", dsn, "-XqAt", "-v", "ON_ERROR_STOP=1", "-c", prefix + sql], text=True, check=True, capture_output=True)
+    # Keep fixture data out of process arguments and error messages.
+    result = subprocess.run(["psql", dsn, "-XqAt", "-v", "ON_ERROR_STOP=1"],
+                            input=prefix + sql, text=True, check=True, capture_output=True)
     return result.stdout.strip()
 
 
@@ -326,6 +329,8 @@ class CDP:
                 if self.network_requests is not None and message.get("method") == "Network.requestWillBeSent":
                     request = message["params"]["request"]
                     self.network_requests.append((request["method"], request["url"]))
+                elif self.network_requests is not None and message.get("method") == "Network.webSocketCreated":
+                    self.network_requests.append(("WS", message["params"]["url"]))
                 continue
             if "error" in message:
                 raise RuntimeError(f"CDP {method} failed with code {message['error'].get('code')}")
@@ -1502,6 +1507,152 @@ def check_page(browser: Browser, path: str, expected: str) -> dict:
     return {"name": f"{path}: {expected}，无页面横向溢出或错误告警", **observation}
 
 
+def seed_gateway_config(browser: Browser, kind: str, existing: dict | None) -> dict:
+    # Only the dedicated preview schema may receive synthetic legacy observations.
+    if not re.fullmatch(r"phase1qa_[0-9]+_[0-9]+", phase1_fixture_psql_value("SELECT current_schema()")):
+        raise RuntimeError("isolated gateway preview schema required")
+    actor = str(uuid.UUID(browser.api("/api/me")["data"]["user"]["id"]))
+    if existing:
+        name = existing["name"]
+        channel, version = str(uuid.UUID(existing["channel"])), str(uuid.UUID(existing["current"]))
+    else:
+        name = "qa-config-" + kind + "-" + uuid.uuid4().hex[:8]
+        created = browser.api("/api/platform/channels", "POST", {
+            "name": name, "channel_kind": kind, "base_url": "https://gateway.invalid/v1", "secret": uuid.uuid4().hex,
+        })["data"]
+        channel, version = str(uuid.UUID(created["id"])), str(uuid.UUID(created["channel_version_id"]))
+    marker = GATEWAY_BOUNDARY_MARKER
+    if kind == "new_api":
+        table, column = "new_api_observations", "channels"
+        rows = [{"id": "7", "name": "qa-supplier", "models": ["glm-4.7-air"], "mapping": {},
+                 "status": 1, "weight": "1", "priority": "1", "key": marker}]
+    else:
+        table, column = "litellm_model_observations", "deployments"
+        rows = [{"id": model, "model_name": model, "litellm_model": "openai/chat",
+                 "custom_llm_provider": "openai", "api_base": address, "db_model": True}
+                for model, address in [
+                    ("qa-legacy", f"https://supplier.invalid/{marker}?v={marker}#{marker}"),
+                    ("qa-private", f"https://{marker}@private.invalid/v1"),
+                    ("qa-valid", "https://valid.invalid"),
+                ]]
+    phase1_fixture_psql_value(f"""INSERT INTO {table}
+        (id,channel_id,channel_version_id,actor,connection_name,admin_url,error_code,{column})
+        VALUES ('{uuid.uuid4()}','{channel}','{version}','{actor}','qa-read','https://admin.invalid','','{json.dumps(rows)}'::jsonb);""")
+    return {"channel": channel, "name": name, "kind": kind}
+
+
+def gateway_config_network(origin: str, requests: list[tuple[str, str]], channel: str, endpoint: str) -> dict:
+    base = urllib.parse.urlsplit(origin)
+    root = f"/api/platform/channels/{channel}/"
+    config_reads = connector_reads = 0
+    for method, address in requests:
+        try:
+            url = urllib.parse.urlsplit(address)
+        except ValueError:
+            raise RuntimeError("invalid gateway network destination") from None
+        if (method != "GET" or url.scheme not in ("http", "https") or
+                (url.scheme, url.netloc) != (base.scheme, base.netloc) or
+                GATEWAY_BOUNDARY_MARKER in urllib.parse.unquote(address)):
+            raise RuntimeError("unexpected gateway network activity")
+        config_reads += url.path == root + endpoint
+        connector_reads += url.path == root + "admin-connector"
+    if not config_reads or not connector_reads:
+        raise RuntimeError("gateway configuration or connector read was not observed")
+    # Never put captured URLs, request data or identifying query strings in evidence.
+    return {"same_origin_gets": len(requests), "config_reads": config_reads,
+            "connector_reads": connector_reads, "websockets": 0}
+
+
+def check_gateway_dom(browser: Browser) -> None:
+    # Check live form properties too. Setting input.value need not change outerHTML.
+    # Only the boolean leaves the page.
+    safe = browser.evaluate(f"""(() => {{
+        const marker = {json.dumps(GATEWAY_BOUNDARY_MARKER)};
+        return !document.querySelector('iframe,frame,object,embed') &&
+          !document.documentElement.outerHTML.includes(marker) &&
+          ![...document.querySelectorAll('input,textarea,select')].some(field => field.value.includes(marker));
+    }})()""")
+    if safe is not True:
+        raise RuntimeError("gateway DOM boundary check failed")
+
+
+def check_gateway_config(browser: Browser, fixture: dict) -> dict:
+    kind = fixture["kind"]
+    endpoint = "new-api" if kind == "new_api" else "litellm"
+    network = []
+    browser.cdp.network_requests = network
+    try:
+        browser.cdp.call("Network.enable")
+        browser.navigate("/platform/channels", "上游渠道")
+        browser.click_row_action(fixture["name"], "网关配置")
+        browser.wait(f"""(() => {{
+          const root = document.querySelector('[data-testid=gateway-config]');
+          const caps = root?.querySelector('[data-testid=admin-connector-capabilities]');
+          const overlay = root?.closest('.el-overlay');
+          return caps?.innerText.includes({json.dumps(kind)}) && caps.innerText.includes('只读连接器') &&
+            !overlay?.getAnimations({{subtree:true}}).some(a => a.playState === 'running') &&
+            !root.querySelector('.el-loading-mask,.el-alert--error') &&
+            root.querySelector('.saved')?.innerText.includes('qa-read');
+        }})()""")
+        check_gateway_dom(browser)
+        if kind == "new_api":
+            browser.wait("document.querySelector('[data-testid=new-api-channel]')?.innerText.includes('qa-supplier')")
+        else:
+            browser.wait("""(() => {
+              const rows = [...document.querySelectorAll('[data-testid=litellm-deployment]')];
+              const address = model => rows.find(row => row.querySelector('strong')?.textContent === model)
+                ?.querySelector('.mono')?.textContent.trim();
+              return address('qa-legacy') === 'https://supplier.invalid' &&
+                address('qa-private') === '接口地址未设置' && address('qa-valid') === 'https://valid.invalid';
+            })()""")
+        browser.check_page_width("gateway configuration")
+    finally:
+        browser.cdp.call("Network.disable")
+        browser.cdp.network_requests = None
+    counts = gateway_config_network(browser.base_url, network, fixture["channel"], endpoint)
+    check_gateway_dom(browser)
+    return {"name": f"{kind} 已存快照与只读连接器均为同源读取，截图前 DOM 和表单检查通过",
+            "kind": kind, "dom_checked": True, "form_values_checked": True, "embedded_frames": 0, **counts}
+
+
+def record_gateway_boundaries(browser: Browser, evidence: Evidence, *, final: bool = False, new_api: dict | None = None):
+    for kind, existing in (("new_api", new_api), ("litellm", None)):
+        try:
+            fixture = seed_gateway_config(browser, kind, existing)
+        except Exception:
+            raise RuntimeError(f"{kind} gateway fixture setup failed") from None
+        for viewport, width, height in VIEWPORTS:
+            browser.viewport(width, height)
+            observation = check_gateway_config(browser, fixture)
+            evidence.record(browser, "P1-UI-02", viewport, width, [observation], final)
+            browser.click_text("关闭", "[data-testid=gateway-config] .el-dialog__footer button")
+            browser.wait("!document.querySelector('[data-testid=gateway-config]')")
+
+
+def check_gateway_artifacts(output: pathlib.Path, app: str, worker: str) -> dict:
+    marker = GATEWAY_BOUNDARY_MARKER.encode("ascii")
+    counts = {"json_files": 0, "csv_files": 0, "container_logs": 0}
+    for path in output.rglob("*"):
+        suffix = path.suffix.lower()
+        if suffix not in (".json", ".csv") or not path.is_file():
+            continue
+        if marker in path.read_bytes():
+            raise RuntimeError("gateway boundary check failed in exported evidence")
+        counts[suffix[1:] + "_files"] += 1
+    if not counts["json_files"] or not counts["csv_files"]:
+        raise RuntimeError("gateway export evidence missing")
+    for container in (app, worker):
+        # Docker forwards container stderr separately. Never forward either
+        # stream to the console or copy it into the evidence directory.
+        result = subprocess.run(["docker", "logs", container], capture_output=True, timeout=30)
+        if result.returncode:
+            raise RuntimeError("gateway log evidence unavailable")
+        if marker in result.stdout or marker in result.stderr:
+            raise RuntimeError("gateway boundary check failed in container logs")
+        counts["container_logs"] += 1
+    return {"status": "PASS", **counts}
+
+
 def check_gateway_request_impact(browser: Browser) -> dict:
     observation = check_page(browser, "/platform/gateway-monitor", "本地完整写出率")
     root = "document.querySelector('[data-testid=gateway-impact]')"
@@ -2176,6 +2327,8 @@ def run(args: argparse.Namespace) -> int:
             alert_result = browser.acknowledge_budget_alert(alert_label)
             gateway_history_fixture = seed_gateway_probe_history(browser, mock_runtime[1] / "config.json") if mock_runtime else None
             impact_fixture = seed_gateway_probe_history(browser, mock_runtime[1] / "config.json", with_impact=True) if mock_runtime else None
+            if impact_fixture:
+                record_gateway_boundaries(browser, evidence, final=args.final, new_api=impact_fixture)
             direct_history = channel_request_history_fixture(browser, playground["request_id"])
             if direct_history["kind"] != "direct":
                 raise RuntimeError("029 channel history success fixture did not use a direct binding")
@@ -2190,6 +2343,11 @@ def run(args: argparse.Namespace) -> int:
                     evidence.record(browser, "P1-UI-02", viewport, width, [impact], args.final)
                     browser.click_text("关闭", f"{CHANNEL_IMPACT} .el-dialog__footer button")
                     browser.wait(f"!document.querySelector({json.dumps(CHANNEL_IMPACT)})")
+                if impact_fixture and viewport == "desktop":
+                    # Repeat the export after seeding the legacy observations.
+                    download = browser.download_report_csv(output / "downloads" / "gateway")
+                    check_gateway_dom(browser)
+                    evidence.record(browser, "P1-RP-01", viewport, width, [download], args.final)
                 evidence.record(browser, "P1-OP-01", viewport, width, [alert_result, check_page(browser, "/platform/alerts", "共同确认"), check_page(browser, "/platform/audit", "操作审计")], args.final)
                 evidence.record(browser, "P1-RP-01", viewport, width, [check_gateway_request_impact(browser)], args.final)
                 failed_history = channel_request_history_fixture(browser, lookup_failures[viewport])
@@ -2252,6 +2410,8 @@ def run(args: argparse.Namespace) -> int:
     finally:
         browser.close()
         stop_ui_mock(mock_runtime)
+    if args.final:
+        evidence.value["gateway_boundary_scan"] = check_gateway_artifacts(output, args.app_container, args.worker_container)
     evidence.complete(args.final)
     print(json.dumps({"status": "PASS" if args.final else "PREVIEW", "evidence": str(output / "browser-evidence.json"), "items": len(evidence.value["items"])}, ensure_ascii=False))
     return 0

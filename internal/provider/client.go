@@ -144,7 +144,7 @@ func (c *Client) Do(ctx context.Context, endpoint Endpoint, request *Request) (*
 		cancel()
 		return nil, failure("upstream_content_type", 502, ClassProtocol, ConsumptionUnknown)
 	}
-	r := &Response{body: upstream.Body, cancel: cancel, ctx: ctx, profile: request.Profile(), model: request.Model, stream: request.stream, retrieval: request.retrieval.clone(), Usage: Usage{Status: UsageMissing}, ProtocolOutcome: "pending", TransportEndReason: "pending", DownstreamRequestID: downstreamRequestID(upstream.Header), options: c.options}
+	r := &Response{body: upstream.Body, cancel: cancel, ctx: ctx, profile: request.Profile(), model: request.Model, stream: request.stream, retrieval: request.retrieval.clone(), Usage: Usage{Status: UsageMissing}, ProtocolOutcome: "pending", TransportEndReason: "pending", DownstreamRequestID: downstreamRequestID(upstream.Header, endpoint.APIKey), options: c.options}
 	if request.profile.InputOnly() || request.Protocol() == ProtocolGemini {
 		r.model = request.profile.Model
 	}
@@ -163,9 +163,17 @@ var downstreamRequestIDPattern = regexp.MustCompile(`^[A-Za-z0-9_:.-]{1,128}$`)
 
 // downstreamRequestID reads only the two correlation headers New API and
 // compatible gateways use. Every other header stays private to the provider.
-func downstreamRequestID(header http.Header) string {
+func downstreamRequestID(header http.Header, credential string) string {
 	for _, name := range []string{"X-Request-Id", "X-Oneapi-Request-Id"} {
-		if value := strings.TrimSpace(header.Get(name)); downstreamRequestIDPattern.MatchString(value) {
+		values := header.Values(name)
+		if len(values) != 1 {
+			continue
+		}
+		// Correlation is optional. Never turn an echoed service credential
+		// into a durable execution identifier.
+		value := strings.TrimSpace(values[0])
+		if downstreamRequestIDPattern.MatchString(value) && !credentialPattern.MatchString(value) &&
+			(credential == "" || !strings.Contains(value, credential)) {
 			return value
 		}
 	}

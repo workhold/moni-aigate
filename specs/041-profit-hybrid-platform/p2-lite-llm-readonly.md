@@ -20,7 +20,7 @@ LiteLLM 与 New API 的概念差异必须在契约里显式表达，不能用扁
 - 新增 `channel_kind='litellm'`，`integration_mode='external_relay'`。迁移追加 CHECK，不改既有行。
 - `Kind()` 返回 `litellm`，注册到 `AdminConnectors`。
 - `ReadSnapshot` 调用 `GET /model/info`，与 LiteLLM 自带管理界面同源。使用 Bearer 管理令牌。
-- 快照只保留白名单字段。`litellm_params` 里除 `model`、`api_base`、`custom_llm_provider` 外一律丢弃；LiteLLM 已脱敏的响应仍可能有 `api_base`，按原样保留给运营判断，但 `api_key` 等秘密永不进入 DTO。
+- 快照只保留白名单字段。`litellm_params` 里除 `model`、`api_base`、`custom_llm_provider` 外一律丢弃；`api_base` 只保留规范化 HTTP(S) 站点，省略路径、参数与片段。历史地址在读取时同样处理，详见[同源边界](p2-admin-same-origin.md)。
 - 连接配置沿用服务端文件，字段为 `name`、`service_url`、`admin_url`、`token`。令牌格式不做 `sk-` 前缀假设，只做长度、字符集与控制字符检查。
 - 快照持久化到 `litellm_model_observations`，语义与 `new_api_observations` 一致：按尝试追加、失败也记录、最新两次成功快照用于差异对比、不可变。
 - 刷新端点 `POST /api/platform/channels/:id/litellm/refresh`，要求 `admin`，校验 `expected_version` 与 `expected_observation`，与 New API 刷新同构。

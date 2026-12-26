@@ -46,7 +46,7 @@ unknown + 原 operation read-back/证据/审批 → applied | partial_needs_revi
 | `id` | 操作 ID，规范 UUID，创建后不可变 |
 | `kind` / `resource_id` / `resource_type` | 下游资源身份 |
 | `baseline_digest` | 发起时的观察摘要，64 位 hex |
-| `desired` | 规范化 JSON，创建后不可变 |
+| `desired` | 按资源类型校验的布尔或整数配置，规范化后不可变。旧记录无法安全展示时返回 `null` |
 | `actor` | 发起人 |
 | `state` | 上述状态机 |
 | `created_at` / `updated_at` | 时间 |
@@ -60,7 +60,7 @@ unknown + 原 operation read-back/证据/审批 → applied | partial_needs_revi
 - `POST /api/platform/admin-operations` — 创建 `prepared`，需 admin 与 reauth，校验 baseline digest。
 - `GET /api/platform/admin-operations/:id` — 读取单条，admin 与 observer 可读。
 - `GET /api/platform/admin-operations?state=&kind=` — 分页列表。
-- `POST /api/platform/admin-operations/:id/reconcile` — 用原 operation 查询并记录 read-back，admin 与 reauth。
+- `POST /api/platform/admin-operations/:id/reconcile` 按原操作 ID 登记管理员提供的核查摘要和固定结论，要求 admin 与 reauth。服务端尚未向下游自动核实。字段和历史投影见[同源边界](p2-admin-same-origin.md)。
 
 本片不提供 dispatch 端点。`prepared` 停在本地，等待后续 SDD 证明具体网关的 ETag/CAS 语义后再接入。
 

@@ -1,14 +1,11 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strconv"
-	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/moni-ai/moni-aigate/internal/catalog"
@@ -39,7 +36,9 @@ func (server *Server) prepareAdminOperation(ctx *gin.Context) {
 		Desired        json.RawMessage `json:"desired"`
 		Digest         string          `json:"digest"`
 	}
-	if !decodeAdminOperationIntent(ctx.Request.Body, &input) {
+	// Reject duplicate keys and trailing values at every level. The typed
+	// envelope rejects misplaced fields; the catalog owns desired by kind.
+	if !decodeCanonicalJSON(ctx.Request.Body, &input, 128<<10, "kind", "resource_type", "resource_id", "baseline_digest", "desired", "digest", "weight", "priority", "blocked") {
 		server.fail(ctx, http.StatusBadRequest, "invalid_request", "请确认下游资源与期望配置")
 		return
 	}
@@ -60,42 +59,6 @@ func (server *Server) prepareAdminOperation(ctx *gin.Context) {
 		return
 	}
 	server.ok(ctx, operation)
-}
-
-// decodeAdminOperationIntent validates the envelope strictly and keeps the
-// gateway-specific desired payload as raw JSON. The generic canonical decoder
-// applies the top-level allowlist to nested objects too, which would reject
-// every legitimate desired body. CanonicalAdminOperation remains the single
-// authority over desired's shape and produces the digest the caller echoes.
-func decodeAdminOperationIntent(body io.Reader, out *struct {
-	Kind           string          `json:"kind"`
-	ResourceType   string          `json:"resource_type"`
-	ResourceID     string          `json:"resource_id"`
-	BaselineDigest string          `json:"baseline_digest"`
-	Desired        json.RawMessage `json:"desired"`
-	Digest         string          `json:"digest"`
-}) bool {
-	const maxBytes = 128 << 10
-	raw, err := io.ReadAll(io.LimitReader(body, maxBytes+1))
-	if err != nil || len(raw) > maxBytes || !utf8.Valid(raw) {
-		return false
-	}
-	var fields map[string]json.RawMessage
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	if decoder.Decode(&fields) != nil || len(fields) != 6 {
-		return false
-	}
-	for _, name := range []string{"kind", "resource_type", "resource_id", "baseline_digest", "desired", "digest"} {
-		if _, exists := fields[name]; !exists {
-			return false
-		}
-	}
-	if json.Unmarshal(fields["desired"], &out.Desired) != nil || len(out.Desired) == 0 {
-		return false
-	}
-	decoder = json.NewDecoder(bytes.NewReader(raw))
-	decoder.DisallowUnknownFields()
-	return decoder.Decode(out) == nil
 }
 
 func (server *Server) adminOperationDetail(ctx *gin.Context) {

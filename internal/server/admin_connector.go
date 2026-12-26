@@ -3,7 +3,9 @@ package server
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -12,7 +14,45 @@ import (
 	"github.com/moni-ai/moni-aigate/internal/adminconnector"
 	"github.com/moni-ai/moni-aigate/internal/catalog"
 	"github.com/moni-ai/moni-aigate/internal/provider"
+	"github.com/moni-ai/moni-aigate/internal/strictjson"
 )
+
+// The credentials in a management file may belong to different channels.
+// Check all of them before exposing any connection metadata.
+type adminConnectionFile struct {
+	entries []any
+	tokens  []string
+	valid   bool
+}
+
+func readAdminConnectionFile(path string) adminConnectionFile {
+	if path == "" {
+		return adminConnectionFile{valid: true}
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return adminConnectionFile{}
+	}
+	defer file.Close()
+	const maxSize = 256 << 10
+	body, err := io.ReadAll(io.LimitReader(file, maxSize+1))
+	if err != nil {
+		return adminConnectionFile{}
+	}
+	value, err := strictjson.Parse(body, maxSize)
+	entries, ok := value.([]any)
+	if err != nil || !ok || len(entries) > 256 {
+		return adminConnectionFile{}
+	}
+	config := adminConnectionFile{entries: entries, valid: true}
+	for _, entry := range entries {
+		fields, _ := entry.(map[string]any)
+		if token, _ := fields["token"].(string); token != "" {
+			config.tokens = append(config.tokens, token)
+		}
+	}
+	return config
+}
 
 // newAPIConnector adapts the existing New API management read to the generic
 // read-only contract. It reuses the production pagination, redaction and
@@ -30,6 +70,7 @@ func (connector newAPIConnector) Capabilities(ctx context.Context, target adminc
 		ReadSnapshot:    true,
 		BuildChangePlan: true,
 		Write:           false,
+		Connections:     []string{},
 	}
 	if !target.Enabled {
 		capabilities.BlockedReason = "channel_disabled"
@@ -125,6 +166,7 @@ func (connector liteLLMConnector) Capabilities(ctx context.Context, target admin
 		ReadSnapshot:    true,
 		BuildChangePlan: true,
 		Write:           false,
+		Connections:     []string{},
 	}
 	if !target.Enabled {
 		capabilities.BlockedReason = "channel_disabled"
@@ -243,7 +285,7 @@ func (server *Server) adminConnectorView(ctx *gin.Context) {
 			}
 		}
 	case "litellm":
-		liteLLM, err := server.Catalog.LiteLLMView(ctx.Request.Context(), ctx.Param("id"))
+		liteLLM, err := server.Catalog.LiteLLMView(ctx.Request.Context(), ctx.Param("id"), readAdminConnectionFile(server.Config.LiteLLMAdminConnectionsFile).tokens...)
 		if server.channelRequestHistoryError(ctx, err) {
 			return
 		}

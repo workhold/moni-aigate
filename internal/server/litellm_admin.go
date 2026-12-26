@@ -3,10 +3,8 @@ package server
 import (
 	"context"
 	"errors"
-	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 	"unicode"
@@ -14,7 +12,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/moni-ai/moni-aigate/internal/catalog"
 	"github.com/moni-ai/moni-aigate/internal/provider"
-	"github.com/moni-ai/moni-aigate/internal/strictjson"
 	"golang.org/x/time/rate"
 )
 
@@ -44,27 +41,16 @@ func (server *Server) litellmConnections(target catalog.LiteLLMTarget) ([]litell
 }
 
 func loadLiteLLMConnections(path, serviceURL string, cidrs []string) ([]litellmConnection, bool) {
+	return readAdminConnectionFile(path).liteLLMConnections(serviceURL, cidrs)
+}
+
+func (config adminConnectionFile) liteLLMConnections(serviceURL string, cidrs []string) ([]litellmConnection, bool) {
 	connections := []litellmConnection{}
-	if path == "" {
-		return connections, true
-	}
-	file, err := os.Open(path)
-	if err != nil {
-		return connections, false
-	}
-	defer file.Close()
-	const maxSize = 256 << 10
-	body, err := io.ReadAll(io.LimitReader(file, maxSize+1))
-	if err != nil {
-		return connections, false
-	}
-	value, err := strictjson.Parse(body, maxSize)
-	entries, ok := value.([]any)
-	if err != nil || !ok || len(entries) > 256 {
+	if !config.valid {
 		return connections, false
 	}
 	seen := map[string]bool{}
-	for _, entry := range entries {
+	for _, entry := range config.entries {
 		fields, _ := entry.(map[string]any)
 		service, _ := fields["service_url"].(string)
 		if service == "" || len(fields) != 4 {
@@ -78,9 +64,9 @@ func loadLiteLLMConnections(path, serviceURL string, cidrs []string) ([]litellmC
 		token, _ := fields["token"].(string)
 		address = strings.TrimSuffix(address, "/")
 		parsed, err := url.Parse(address)
-		if err != nil || parsed.Path != "" || parsed.ForceQuery || strings.ContainsAny(address, "?#") || len(address) > 512 ||
-			strings.TrimSpace(name) == "" || len(name) > 80 || seen[name] || strings.ContainsFunc(name, unicode.IsControl) ||
-			!validLiteLLMToken(token) || strings.Contains(name, token) || strings.Contains(address, token) {
+		if err != nil || parsed.Path != "" || parsed.ForceQuery || strings.ContainsAny(address, "?#") ||
+			seen[name] || !provider.SafeAdminText(name, 80, config.tokens...) || !provider.SafeAdminText(address, 512, config.tokens...) ||
+			!validLiteLLMToken(token) {
 			return []litellmConnection{}, false
 		}
 		endpoint := provider.Endpoint{URL: address, APIKey: token, Network: catalog.NetworkPolicy(address, cidrs)}
@@ -103,11 +89,12 @@ func (server *Server) litellmView(ctx *gin.Context) {
 	}
 	readCtx, cancel := context.WithTimeout(ctx.Request.Context(), 5*time.Second)
 	defer cancel()
-	view, err := server.Catalog.LiteLLMView(readCtx, ctx.Param("id"))
+	config := readAdminConnectionFile(server.Config.LiteLLMAdminConnectionsFile)
+	view, err := server.Catalog.LiteLLMView(readCtx, ctx.Param("id"), config.tokens...)
 	if server.channelRequestHistoryError(ctx, err) {
 		return
 	}
-	connections, valid := server.litellmConnections(view.LiteLLMTarget)
+	connections, valid := config.liteLLMConnections(view.ServiceURL, view.CIDRs)
 	server.ok(ctx, struct {
 		catalog.LiteLLMView
 		Connections []litellmConnection `json:"connections"`
