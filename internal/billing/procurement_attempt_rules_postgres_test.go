@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -20,11 +21,55 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/moni-ai/moni-aigate/internal/procurementattemptrules"
-	"github.com/moni-ai/moni-aigate/internal/procurementidentity"
 	"github.com/moni-ai/moni-aigate/internal/routing"
 	"github.com/moni-ai/moni-aigate/migrations"
 )
+
+// Keep the 022 differential fixtures and reference validator out of serving binaries.
+//
+//go:embed testdata/identity-v1.sql
+var originalIdentitySQL string
+
+const originalIdentitySHA256 = "05f4476b25158624ed08d1e6497ac41580bb3c50550ff7164f7ea08c8be3eacc"
+
+//go:embed testdata/attempt-rules-v1.sql
+var originalAttemptRulesSQL string
+
+const originalAttemptRulesSHA256 = "2ef4058cfe04ded0df1db4f571c3f46fed74e426430f517c1f5f09e37c134fdb"
+
+func validateRouteDecisions(channel, version string, decisions []routing.Decision) ([]byte, error) {
+	if len(decisions) > 1000 {
+		return nil, fail("invalid_attempt", "too many route decisions")
+	}
+	if len(decisions) == 0 {
+		return []byte("[]"), nil
+	}
+	selected := 0
+	seen := map[string]bool{}
+	for _, d := range decisions {
+		if !validID(d.ChannelID) || !validID(d.VersionID) || seen[d.ChannelID] || d.Weight == 0 {
+			return nil, fail("invalid_attempt", "invalid route decision")
+		}
+		seen[d.ChannelID] = true
+		if !oneOf(d.Reason, "selected", "weighted_not_selected", "lower_priority", "disabled", "already_tried", "capacity_full", "quarantined", "circuit_open", "half_open_busy", "channel_quarantined", "credential_revoked", "binding_isolated", "region_forbidden", "cost_unknown", "cost_limit_exceeded", "higher_cost", "procurement_paused", "procurement_budget_exceeded", "procurement_bound_invalid", "procurement_budget_unavailable") {
+			return nil, fail("invalid_attempt", "invalid route reason")
+		}
+		if d.Reason == "selected" {
+			selected++
+			if d.ChannelID != channel || d.VersionID != version {
+				return nil, fail("invalid_attempt", "selected route mismatch")
+			}
+		}
+	}
+	if selected != 1 {
+		return nil, fail("invalid_attempt", "route needs one selected candidate")
+	}
+	raw, err := json.Marshal(decisions)
+	if err != nil || len(raw) > 262144 {
+		return nil, fail("invalid_attempt", "route decisions too large")
+	}
+	return raw, nil
+}
 
 // Frozen 022 differential value; deliberately independent of current routecost.
 type originalAttemptInput struct {
@@ -163,16 +208,16 @@ func newAttemptRuleFixture(t *testing.T) *attemptRuleFixture {
 	}
 	attemptRuleMust(t, "commit quote parents and legal legacy ties", tx.Commit(ctx))
 	attemptRuleMust(t, "complete unchanged original22 migrations", migrations.ApplyThrough(ctx, f.owner, "022_payment_runtime_attestation.sql"))
-	identity := procurementidentity.SQLTemplate()
+	identity := originalIdentitySQL
 	sum := sha256.Sum256([]byte(identity))
-	if hex.EncodeToString(sum[:]) != procurementidentity.MaterialSHA256 {
+	if hex.EncodeToString(sum[:]) != originalIdentitySHA256 {
 		t.Fatal("identity dependency digest mismatch")
 	}
 	_, err = f.owner.Exec(ctx, strings.ReplaceAll(identity, "{{MONI_SCHEMA}}", q(schema)))
 	attemptRuleMust(t, "install unchanged identity dependency", err)
-	material := procurementattemptrules.SQLTemplate()
+	material := originalAttemptRulesSQL
 	sum = sha256.Sum256([]byte(material))
-	if hex.EncodeToString(sum[:]) != procurementattemptrules.MaterialSHA256 {
+	if hex.EncodeToString(sum[:]) != originalAttemptRulesSHA256 {
 		t.Fatal("attempt rule digest mismatch")
 	}
 	_, err = f.owner.Exec(ctx, strings.ReplaceAll(material, "{{MONI_SCHEMA}}", q(schema)))

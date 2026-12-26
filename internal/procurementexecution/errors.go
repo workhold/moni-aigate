@@ -1,11 +1,47 @@
+// Package procurementexecution defines the public procurement error contract.
 package procurementexecution
 
 import (
 	"errors"
+	"fmt"
+	"io"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
+
+type Root string
+
+const (
+	CreateAccount    Root = "pp_create_account"
+	ConfigureAccount Root = "pp_configure_account"
+	RecordAttempt    Root = "pp_record_attempt"
+)
+
+// UnknownOutcome exposes a fixed public code while preserving the cause for errors.Is/As.
+type UnknownOutcome struct {
+	cause error
+}
+
+func (e *UnknownOutcome) Error() string { return "procurement_outcome_unknown" }
+func (e *UnknownOutcome) Unwrap() error {
+	if e == nil {
+		return nil
+	}
+	return e.cause
+}
+func (e *UnknownOutcome) PublicCode() string { return "procurement_outcome_unknown" }
+func (UnknownOutcome) String() string        { return "procurement_outcome_unknown" }
+func (UnknownOutcome) GoString() string      { return "procurement_outcome_unknown" }
+func (UnknownOutcome) Format(s fmt.State, _ rune) {
+	_, _ = io.WriteString(s, "procurement_outcome_unknown")
+}
+func (UnknownOutcome) MarshalJSON() ([]byte, error) {
+	return []byte(`"procurement_outcome_unknown"`), nil
+}
+func (UnknownOutcome) MarshalText() ([]byte, error) {
+	return []byte("procurement_outcome_unknown"), nil
+}
 
 type Domain string
 
@@ -17,7 +53,7 @@ const (
 )
 
 // Failure exposes fixed public metadata while retaining the exact original
-// cause. Business-package As/Is wrappers are a later, separate adapter slice.
+// cause.
 type Failure struct {
 	domain      Domain
 	state, code string

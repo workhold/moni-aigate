@@ -1,6 +1,6 @@
 # C0 维护 Gate 与快照细化架构
 
-当前增量：第八once位的私有受保护开账phase已装配原68表、tenant birth、109表basis、纯规划、固定writer与strict v2/实际84post/唯一提交。原七类公开ScanKind和scope不变；现新增独立停服只读epoch观察；正式迁移、CLI、非空runtime及在线资金接线仍后续。详见[当前事务架构](README.md#受保护钱包初始化事务)。旧五类真实PG补验见[原记录](../verification/maintenance-financial-postgres.md)，68表与84表分别见[业务来源记录](../verification/complete-source-reader.md)和[来源钱包记录](../verification/source-wallet-reader.md)；本页早期片段保留历史范围，不将局部结果升级成开账/epoch证明。
+当前增量：第八once位的私有受保护开账phase已装配原68表、tenant birth、109表basis、纯规划、固定writer与strict v2/实际84post/唯一提交。原七类公开ScanKind和scope不变；现新增独立停服只读epoch观察；正式迁移、CLI、非空runtime及在线资金接线仍后续。详见[当前事务架构](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/docs/architecture/README.md#受保护钱包初始化事务)。旧五类真实PG补验见[原记录](../verification/maintenance-financial-postgres.md)，68表与84表分别见[业务来源记录](../verification/complete-source-reader.md)和[来源钱包记录](../verification/source-wallet-reader.md)；本页早期片段保留历史范围，不将局部结果升级成开账/epoch证明。
 
 本页描述 022-C0-T0/T1/T2 与 T3 库级维护基础设施。统一入口见[系统架构](README.md)，锁合同以[T0 §10](../../specs/022-self-service-payments/c0-permit-contract.md#10-根冻结t0专用连接双session-gate与清理)为准，Snapshot 以[T1 根冻结](../../specs/022-self-service-payments/c0-snapshot-lifecycle-contract.md#10-根冻结范围与尚未开放的能力)为准，T2以[真实授权](../../specs/022-self-service-payments/c0-authority-contract.md)、T3以[受控读取租约合同](../../specs/022-self-service-payments/c0-read-lease-contract.md)、[人工/券来源关联窄合同](../../specs/022-self-service-payments/c0-source-link-contract.md)、[sandbox capture直接关联合同](../../specs/022-self-service-payments/c0-sandbox-capture-link-contract.md)、[采购预算投影合同](../../specs/022-self-service-payments/c0-procurement-budget-contract.md)及[采购attempt关系合同](../../specs/022-self-service-payments/c0-procurement-attempt-contract.md)为准。当前ReadLease提供旧五类局部扫描、第六类68表/七算法业务来源读取及第七类84表/八算法来源与钱包读取；ScanFunding保留兼容三表和21表入口。它们是库级维护能力，没有普通main、HTTP、生产维护CLI或普通在线资金写入装配；本页顶部所述私有phase是新增的候选维护写入闭环。旧范围真实PG/race与新增组合各自记录，不将历史局部验证升级为lot/basis/epoch证明。
 
@@ -291,7 +291,7 @@ Coverage只表示本84表与八算法域的执行完整；没有epoch如实misma
 
 ## basis 与 proof v2 的独立边界
 
-[固定109表basis叶子](../../specs/022-self-service-payments/c0-basis-reader-contract.md)和[严格v2纯codec](../../specs/022-self-service-payments/c0-proof-v2-codec-contract.md)现分别提供只读原二进制摘要与owned canonical格式对象。basis自行读取环境、UTF8、原结构和15type/16send受审profile，之后才能读取业务；使用PK record字节序分页、完整COUNT/EOF、记录信封与共享资源限制。proof只检查21字段、manifest自摘要及sandbox嵌入旧v1的完整严格格式/原SHA/DB和角色schema绑定。完整链路图与资源边界见[统一架构](README.md#固定-109-表-basis-与严格-v2-格式叶子)。
+[固定109表basis叶子](../../specs/022-self-service-payments/c0-basis-reader-contract.md)和[严格v2纯codec](../../specs/022-self-service-payments/c0-proof-v2-codec-contract.md)现分别提供只读原二进制摘要与owned canonical格式对象。basis自行读取环境、UTF8、原结构和15type/16send受审profile，之后才能读取业务；使用PK record字节序分页、完整COUNT/EOF、记录信封与共享资源限制。proof只检查21字段、manifest自摘要及sandbox嵌入旧v1的完整严格格式/原SHA/DB和角色schema绑定。完整链路图与资源边界见[统一架构](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/docs/architecture/README.md#固定-109-表-basis-与严格-v2-格式叶子)。
 
 两者当前没有维护lease或issuer调用方，也不消费第八kind。Facts/Summary和CanonicalV2均不能发行RuntimeProof或准许初始化。后续必须在真实phase owner内保持原busy和同RR，将完整pre+basis、plan比较、私有写入、strict v2与84表post接到唯一commit-ready；通用Snapshot.Commit当前仍无phase检查。PID/xid/nonce仅属于私有authority，不放跨plan/init比较的basis；已提交epoch另需新observer/runtime合同，不能通过旧空安装入口复用。验证证据见[本片记录](../verification/basis-proof-v2.md)。
 
@@ -306,7 +306,7 @@ Coverage只表示本84表与八算法域的执行完整；没有epoch如实misma
 
 ## 第八once与受保护开账
 
-[完整合同](../../specs/022-self-service-payments/c0-protected-init-phase-contract.md)和[当前总图](README.md#受保护钱包初始化事务)为本片现状。phase保持原busy、私有nonce/state及累计30秒预算，自读完整68表/tenant出生事务列NULL/16空表和109basis，自己构造draft与v2。固定writer只在原Init Writing阶段，epoch最后、flush后真实84重扫、strict proof所有绑定及fresh catalog/history/identity再核，再实际读109并比同事务pre。全部成功才由私有owner消费ready发送一次COMMIT；Plan也先成功提交只读事务再发布结果。
+[完整合同](../../specs/022-self-service-payments/c0-protected-init-phase-contract.md)和[当前总图](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/docs/architecture/README.md#受保护钱包初始化事务)为本片现状。phase保持原busy、私有nonce/state及累计30秒预算，自读完整68表/tenant出生事务列NULL/16空表和109basis，自己构造draft与v2。固定writer只在原Init Writing阶段，epoch最后、flush后真实84重扫、strict proof所有绑定及fresh catalog/history/identity再核，再实际读109并比同事务pre。全部成功才由私有owner消费ready发送一次COMMIT；Plan也先成功提交只读事务再发布结果。
 
 phase latch永久保留；公开Commit不得在失败或半完成后绕过。原ReadLease仍按七kind提供读取完成证明，无新增权威出口。提交未知关闭原socket并保留Unknown，不自动重做；当前无独立生产观察器。库级候选验证及源码身份见[验证记录](../verification/protected-init-phase.md)。前面独立叶子及T0–T3的“未装配”文字描述各自历史范围，不将其旧测试当新事务证据。
 

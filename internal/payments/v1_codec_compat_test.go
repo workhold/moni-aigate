@@ -1,7 +1,6 @@
 package payments
 
-// Test-only bridge. Both historical production codecs remain private and
-// unchanged; the format leaf imports neither legacy runtime nor maintenance.
+// Retain the active payment codec boundary cases independently of the archived proof implementation.
 import (
 	"bytes"
 	"encoding/json"
@@ -10,13 +9,11 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/moni-ai/moni-aigate/internal/fundinglotproof"
 )
 
 func v1CodecCompatGolden(t testing.TB) ([]byte, runtimeProof) {
 	t.Helper()
-	raw, err := os.ReadFile("../maintenancetrust/testdata/predecessor_v1.json")
+	raw, err := os.ReadFile("../testsupport/testdata/predecessor_v1.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,46 +46,10 @@ func v1CodecCompatCanonical(t testing.TB, p runtimeProof) []byte {
 	}
 	return raw
 }
-func v1CodecCompatInput(p runtimeProof) fundinglotproof.V1Input {
-	role := func(r runtimeRolePin) fundinglotproof.V1Role { return fundinglotproof.V1Role(r) }
-	schema := func(s runtimeSchemaPin) fundinglotproof.V1Schema {
-		return fundinglotproof.V1Schema{Name: s.Name, OID: s.OID, Owner: role(s.Owner), Runtime: role(s.Runtime)}
-	}
-	keys := make([]fundinglotproof.V1KeyPin, len(p.Keys))
-	for i, k := range p.Keys {
-		keys[i] = fundinglotproof.V1KeyPin(k)
-	}
-	return fundinglotproof.V1Input{
-		ProofVersion: p.ProofVersion, ProtocolVersion: p.ProtocolVersion,
-		EnvironmentID: p.EnvironmentID, MerchantID: p.MerchantID, PayeeLabel: p.PayeeLabel,
-		Database: fundinglotproof.V1Database(p.Database), App: schema(p.App), Mock: schema(p.Mock), Receiver: schema(p.Receiver),
-		Worker: role(p.Worker), Projector: role(p.Projector), AppNonceDigest: p.AppNonceDigest,
-		WorkerNonceDigest: p.WorkerNonceDigest, APITokenDigest: p.APITokenDigest,
-		APIOrigin: p.APIOrigin, ControlOrigin: p.ControlOrigin, AppListenOrigin: p.AppListenOrigin, CallbackURL: p.CallbackURL, Keys: keys,
-	}
-}
-func v1CodecCompatOld(p fundinglotproof.V1Bindings) runtimeProof {
-	role := func(r fundinglotproof.V1Role) runtimeRolePin { return runtimeRolePin(r) }
-	schema := func(s fundinglotproof.V1Schema) runtimeSchemaPin {
-		return runtimeSchemaPin{Name: s.Name, OID: s.OID, Owner: role(s.Owner), Runtime: role(s.Runtime)}
-	}
-	keys := make([]runtimeKeyPin, len(p.Keys))
-	for i, k := range p.Keys {
-		keys[i] = runtimeKeyPin(k)
-	}
-	return runtimeProof{
-		ProofVersion: p.ProofVersion, ProtocolVersion: p.ProtocolVersion,
-		EnvironmentID: p.EnvironmentID, MerchantID: p.MerchantID, PayeeLabel: p.PayeeLabel,
-		Database: runtimeDatabasePin(p.Database), App: schema(p.App), Mock: schema(p.Mock), Receiver: schema(p.Receiver),
-		Worker: role(p.Worker), Projector: role(p.Projector), AppNonceDigest: p.AppNonceDigest,
-		WorkerNonceDigest: p.WorkerNonceDigest, APITokenDigest: p.APITokenDigest,
-		APIOrigin: p.APIOrigin, ControlOrigin: p.ControlOrigin, AppListenOrigin: p.AppListenOrigin, CallbackURL: p.CallbackURL, Keys: keys,
-	}
-}
 
 // Decode acceptance includes strict parsing, semantics, and original canonical
 // byte equality. Malformed raw is never repaired through a preliminary Unmarshal.
-func v1CodecCompatOldAccept(raw []byte) bool {
+func v1CodecCompatAccept(raw []byte) bool {
 	var p runtimeProof
 	if runtimeStrictDecode(raw, &p) != nil || runtimeValidateProof(p) != nil {
 		return false
@@ -98,55 +59,16 @@ func v1CodecCompatOldAccept(raw []byte) bool {
 }
 func v1CodecCompatAssert(t testing.TB, raw []byte, want bool) {
 	t.Helper()
-	if v1CodecCompatOldAccept(raw) != want {
+	if v1CodecCompatAccept(raw) != want {
 		t.Fatal("historical acceptance differs from expected boundary")
 	}
-	proof, err := fundinglotproof.DecodeV1(raw)
-	if !want {
-		if proof != nil || err != fundinglotproof.ErrCanonical {
-			t.Fatal("DecodeV1 accepted invalid bytes or returned a partial result")
-		}
-	} else {
-		if err != nil || proof == nil || !bytes.Equal(proof.Bytes(), raw) || proof.SHA256() != runtimeSHA(raw) {
-			t.Fatal("DecodeV1 changed historical bytes or digest")
-		}
-		b, err := proof.Bindings()
-		if err != nil {
-			t.Fatal(err)
-		}
-		old := v1CodecCompatOld(b)
-		if runtimeValidateProof(old) != nil || !bytes.Equal(v1CodecCompatCanonical(t, old), raw) {
-			t.Fatal("new bindings do not round-trip through the original codec")
-		}
-	}
-	// Strict parsing can accept a noncanonical but well-shaped JSON document.
-	// Typed Encode must independently preserve its original semantic boundary.
-	var old runtimeProof
-	if runtimeStrictDecode(raw, &old) == nil {
-		v1CodecCompatEncode(t, old)
-	}
 }
-func v1CodecCompatEncode(t testing.TB, p runtimeProof) {
+func v1CodecCompatRoundTrip(t testing.TB, p runtimeProof) {
 	t.Helper()
-	valid := runtimeValidateProof(p) == nil
-	input := v1CodecCompatInput(p)
-	got, err := fundinglotproof.EncodeV1(input)
-	if !valid {
-		if got != nil || err != fundinglotproof.ErrCanonical {
-			t.Fatal("EncodeV1 accepted invalid historical semantics or returned a partial result")
-		}
-		return
-	}
 	raw := v1CodecCompatCanonical(t, p)
-	if err != nil || got == nil || !bytes.Equal(got.Bytes(), raw) || got.SHA256() != runtimeSHA(raw) {
-		t.Fatal("EncodeV1 diverged from validated historical bytes or digest")
-	}
-	b, err := got.Bindings()
-	if err != nil || !reflect.DeepEqual(v1CodecCompatOld(b), p) {
-		t.Fatal("EncodeV1 lost a historical field")
-	}
-	if !v1CodecCompatOldAccept(got.Bytes()) {
-		t.Fatal("original parser rejected new canonical bytes")
+	var decoded runtimeProof
+	if runtimeStrictDecode(raw, &decoded) != nil || !reflect.DeepEqual(p, decoded) {
+		t.Fatal("payment proof changed on canonical round trip")
 	}
 }
 func v1CodecCompatJSONPaths(raw []byte, prefix []string) [][]string {
@@ -264,7 +186,7 @@ func TestV1CodecCompatibilityAccepted(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			p := v1CodecCompatCopy(original)
 			tc.mutate(&p)
-			v1CodecCompatEncode(t, p)
+			v1CodecCompatRoundTrip(t, p)
 			v1CodecCompatAssert(t, v1CodecCompatCanonical(t, p), true)
 		})
 	}
@@ -333,7 +255,6 @@ func TestV1CodecCompatibilitySemanticRejections(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			p := v1CodecCompatCopy(original)
 			tc.mutate(&p)
-			v1CodecCompatEncode(t, p)
 			v1CodecCompatAssert(t, v1CodecCompatCanonical(t, p), false)
 		})
 	}
@@ -500,7 +421,12 @@ func FuzzV1CodecCompatibility(f *testing.F) {
 	f.Add(append(bytes.Clone(raw), '\n'))
 	f.Add([]byte(`{"proof_version":1}`))
 	f.Add([]byte{})
-	f.Fuzz(func(t *testing.T, raw []byte) { v1CodecCompatAssert(t, raw, v1CodecCompatOldAccept(raw)) })
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		var p runtimeProof
+		if runtimeStrictDecode(raw, &p) == nil && runtimeValidateProof(p) == nil {
+			v1CodecCompatRoundTrip(t, p)
+		}
+	})
 }
 
 func TestV1CodecCompatibilityTypedTextAndShape(t *testing.T) {
@@ -534,31 +460,9 @@ func TestV1CodecCompatibilityTypedTextAndShape(t *testing.T) {
 				}
 			}
 			v.SetString(string([]byte{0xff}))
-			v1CodecCompatEncode(t, p)
+			if runtimeValidateProof(p) == nil {
+				t.Fatal("payment proof accepted invalid UTF-8")
+			}
 		})
 	}
-	// Compare every field name, order, tag, and nested scalar kind, rather than
-	// relying on a JSON conversion which could silently discard a field.
-	var shape func(reflect.Type, reflect.Type)
-	shape = func(a, b reflect.Type) {
-		if a.Kind() != b.Kind() {
-			t.Fatalf("kind mismatch: %v %v", a, b)
-		}
-		switch a.Kind() {
-		case reflect.Struct:
-			if a.NumField() != b.NumField() {
-				t.Fatal("field count mismatch")
-			}
-			for i := 0; i < a.NumField(); i++ {
-				x, y := a.Field(i), b.Field(i)
-				if x.Name != y.Name || x.Tag != y.Tag {
-					t.Fatal("field order/name/tag mismatch")
-				}
-				shape(x.Type, y.Type)
-			}
-		case reflect.Slice:
-			shape(a.Elem(), b.Elem())
-		}
-	}
-	shape(reflect.TypeOf(original), reflect.TypeOf(fundinglotproof.V1Input{}))
 }

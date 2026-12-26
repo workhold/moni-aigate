@@ -3,9 +3,8 @@ set -Eeuo pipefail
 
 # Current MVP acceptance entry point.
 #
-# This is deliberately an explicit test inventory. It does not invoke
-# `go test ./...`, because that command includes historical maintenance and
-# compatibility fixtures which are not part of the current-only MVP gate.
+# This explicit test inventory is also used to verify current-MVP coverage
+# when reusing full Go race evidence.
 # Every database group is required to use the disposable dedicated PostgreSQL
 # instance on 127.0.0.1:55439.
 
@@ -192,9 +191,6 @@ check_provider_timeout_wiring() {
 
 run_group 'static current architecture checks' \
   go run ./scripts/check-architecture
-
-run_group 'static current procurement layout check' \
-  go run ./scripts/check-procurement-layout
 
 run_group 'static upstream provenance and reference integrity' \
   go run ./scripts/check-upstream-provenance

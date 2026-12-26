@@ -10,11 +10,11 @@ import (
 
 // Test-only bridge: compare the separately owned offline wire struct/encoder.
 func TestApplicationPredecessorIndependentGolden(t *testing.T) {
-	raw, err := os.ReadFile("../maintenancetrust/testdata/predecessor_v1.json")
+	raw, err := os.ReadFile("../testsupport/testdata/predecessor_v1.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	digest, err := os.ReadFile("../maintenancetrust/testdata/predecessor_v1.sha256")
+	digest, err := os.ReadFile("../testsupport/testdata/predecessor_v1.sha256")
 	if err != nil {
 		t.Fatal(err)
 	}

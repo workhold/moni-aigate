@@ -146,7 +146,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
         self.assertIn("POSTGRES_PASSWORD=", postgres_text)
         self.assertNotIn("POSTGRES_PASSWORD", runner_text)
         self.assertIn("TEST_DATABASE_URL=" + runner.DATABASE_URL, runner_text)
-        self.assertIn("PROCUREMENT_IDENTITY_DATABASE_URL=" + runner.DATABASE_URL, runner_text)
+        self.assertNotIn("PROCUREMENT_IDENTITY_DATABASE_URL", runner_text)
         self.assertNotIn("PROCUREMENT_ATTEMPT_RULES_DATABASE_URL", runner_text)
         _, billing = runner.write_private_files(private, "billing-0", run_root, env)
         self.assertIn("PROCUREMENT_ATTEMPT_RULES_DATABASE_URL=" + runner.DATABASE_URL, billing.read_text(encoding="utf-8"))
@@ -170,16 +170,16 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
             if args[0] == "run":
                 write_cid(args, "1" * 64)
             if args[:2] == ["volume", "inspect"]:
-                return SimpleNamespace(returncode=0, stdout=json.dumps({runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "attempt-0"}), stderr="")
+                return SimpleNamespace(returncode=0, stdout=json.dumps({runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "billing-0"}), stderr="")
             return SimpleNamespace(returncode=0, stdout="", stderr="")
 
         resources = {}
-        inspected = {"Id": "1" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "attempt-0"}}, "HostConfig": {"NetworkMode": "none", "PortBindings": None, "PublishAllPorts": False}, "NetworkSettings": {"SandboxKey": "/var/run/docker/netns/abcdef123456"}}
+        inspected = {"Id": "1" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "billing-0"}}, "HostConfig": {"NetworkMode": "none", "PortBindings": None, "PublishAllPorts": False}, "NetworkSettings": {"SandboxKey": "/var/run/docker/netns/abcdef123456"}}
         with mock.patch.object(runner, "docker", side_effect=fake_docker), \
              mock.patch.object(runner, "container_absent", return_value=True), \
              mock.patch.object(runner, "volume_absent", return_value=True), \
              mock.patch.object(runner, "container_inspect", return_value=inspected):
-            _, identifier = runner.start_postgres("a" * 32, "attempt-0", "postgres@sha256:" + "1" * 64, self.root / "pg.env", "volume", "pg", resources)
+            _, identifier = runner.start_postgres("a" * 32, "billing-0", "postgres@sha256:" + "1" * 64, self.root / "pg.env", "volume", "pg", resources)
         self.assertEqual("123456789", identifier)
         self.assertTrue(resources["volume_created"])
         self.assertEqual("1" * 64, resources["postgres_id"])
@@ -198,7 +198,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
     def test_run_part_preserves_exact_argv_and_removes_container(self):
         evidence = self.root / "evidence"
         evidence.mkdir()
-        part = make_part("attempt-0")
+        part = make_part("billing-0")
         image = "golang@sha256:" + "1" * 64
         captured = {}
 
@@ -216,7 +216,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
                 return self.returncode
 
         inspected = {
-            "Id": "2" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "attempt-0"}}, "Path": "go", "Args": part["args"][1:], "State": {"ExitCode": 0, "OOMKilled": False},
+            "Id": "2" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "billing-0"}}, "Path": "go", "Args": part["args"][1:], "State": {"ExitCode": 0, "OOMKilled": False},
             "HostConfig": {"NetworkMode": "container:pg-id", "PortBindings": None, "PublishAllPorts": False},
         }
         with mock.patch.object(runner.subprocess, "Popen", Process), \
@@ -225,9 +225,9 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
              mock.patch.object(runner, "validate_raw_log"), \
              mock.patch.object(runner, "host_listeners", return_value=set()), \
              mock.patch.object(runner, "docker", return_value=SimpleNamespace(returncode=0, stdout="", stderr="")):
-            entry, detail = runner.run_part(self.root, evidence, self.root / "worktrees" / "attempt-0", self.root / "common-git", "a" * 32, "attempt-0", part, image, self.root / "runner.env", "pg", "pg-id", {("example.com/mod/internal/attempt-0", "TestOne")}, set())
+            entry, detail = runner.run_part(self.root, evidence, self.root / "worktrees" / "billing-0", self.root / "common-git", "a" * 32, "billing-0", part, image, self.root / "runner.env", "pg", "pg-id", {("example.com/mod/internal/billing-0", "TestOne")}, set())
         argv = captured["args"]
-        self.assertIn(f"moni-040-{'a' * 32}-attempt-0", argv)
+        self.assertIn(f"moni-040-{'a' * 32}-billing-0", argv)
         self.assertEqual(part["args"], argv[argv.index(image) + 1:])
         docker_prefix = argv[:argv.index(image)]
         self.assertNotIn("--publish", docker_prefix)
@@ -239,9 +239,9 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
         self.assertFalse(any("/private" in arg or "/evidence" in arg for arg in mounts))
         self.assertIn(f"type=bind,source={self.root / 'cache' / 'shared-build'},target={self.root / 'cache' / 'shared-build'}", mounts)
         self.assertIn(f"type=bind,source={self.root / 'cache' / 'shared-mod'},target={self.root / 'cache' / 'shared-mod'},readonly", mounts)
-        self.assertIn(f"type=bind,source={self.root / 'cache' / 'attempt-0' / 'gopath'},target={self.root / 'cache' / 'attempt-0' / 'gopath'}", mounts)
-        self.assertIn(f"type=bind,source={self.root / 'worktrees' / 'attempt-0'},target={self.root / 'worktrees' / 'attempt-0'}", mounts)
-        self.assertEqual(str(self.root / "worktrees" / "attempt-0"), docker_prefix[docker_prefix.index("--workdir") + 1])
+        self.assertIn(f"type=bind,source={self.root / 'cache' / 'billing-0' / 'gopath'},target={self.root / 'cache' / 'billing-0' / 'gopath'}", mounts)
+        self.assertIn(f"type=bind,source={self.root / 'worktrees' / 'billing-0'},target={self.root / 'worktrees' / 'billing-0'}", mounts)
+        self.assertEqual(str(self.root / "worktrees" / "billing-0"), docker_prefix[docker_prefix.index("--workdir") + 1])
         self.assertEqual([], detail["errors"])
         self.assertTrue(detail["runner_removed"])
         self.assertEqual(0, entry["exit_status"])
@@ -249,7 +249,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
     def test_oom_or_nonzero_exit_cannot_be_success(self):
         evidence = self.root / "evidence"
         evidence.mkdir()
-        part = make_part("attempt-0")
+        part = make_part("billing-0")
 
         class Process:
             returncode = 137
@@ -264,7 +264,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
                 return self.returncode
 
         inspected = {
-            "Id": "2" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "attempt-0"}}, "Path": "go", "Args": part["args"][1:], "State": {"ExitCode": 137, "OOMKilled": True},
+            "Id": "2" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "billing-0"}}, "Path": "go", "Args": part["args"][1:], "State": {"ExitCode": 137, "OOMKilled": True},
             "HostConfig": {"NetworkMode": "container:pg-id", "PortBindings": None, "PublishAllPorts": False},
         }
         with mock.patch.object(runner.subprocess, "Popen", Process), \
@@ -272,7 +272,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
              mock.patch.object(runner, "container_absent", return_value=True), \
              mock.patch.object(runner, "validate_raw_log") as validate, \
              mock.patch.object(runner, "docker", return_value=SimpleNamespace(returncode=0, stdout="", stderr="")):
-            _, detail = runner.run_part(self.root, evidence, self.root, self.root, "a" * 32, "attempt-0", part, "image", self.root / "runner.env", "pg", "pg-id", {("example.com/mod/internal/attempt-0", "TestOne")}, set())
+            _, detail = runner.run_part(self.root, evidence, self.root, self.root, "a" * 32, "billing-0", part, "image", self.root / "runner.env", "pg", "pg-id", {("example.com/mod/internal/billing-0", "TestOne")}, set())
         validate.assert_not_called()
         self.assertTrue(detail["oom_killed"])
         self.assertTrue(any("137" in error for error in detail["errors"]))
@@ -280,7 +280,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
     def test_missing_cidfile_never_deletes_same_name_foreign_container(self):
         evidence = self.root / "evidence"
         evidence.mkdir()
-        part = make_part("attempt-0")
+        part = make_part("billing-0")
 
         class Process:
             returncode = 125
@@ -297,7 +297,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
         with mock.patch.object(runner.subprocess, "Popen", Process), \
              mock.patch.object(runner, "container_absent", return_value=False), \
              mock.patch.object(runner, "docker") as docker_call:
-            _, detail = runner.run_part(self.root, evidence, self.root, self.root, "a" * 32, "attempt-0", part, "image", self.root / "runner.env", "pg", "pg-id", {("example.com/mod/internal/attempt-0", "TestOne")}, set())
+            _, detail = runner.run_part(self.root, evidence, self.root, self.root, "a" * 32, "billing-0", part, "image", self.root / "runner.env", "pg", "pg-id", {("example.com/mod/internal/billing-0", "TestOne")}, set())
         self.assertFalse(detail["runner_removed"])
         self.assertTrue(any("cidfile" in error for error in detail["errors"]))
         self.assertEqual([], [call for call in docker_call.call_args_list if call.args and call.args[0] and call.args[0][0] == "rm"])
@@ -356,7 +356,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
     def test_resource_sampling_waits_through_container_registration_race(self):
         evidence = self.root / "evidence"
         evidence.mkdir()
-        part = make_part("attempt-0")
+        part = make_part("billing-0")
 
         class Process:
             returncode = 0
@@ -373,7 +373,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
                 return 0
 
         inspected = {
-            "Id": "2" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "attempt-0"}}, "Path": "go", "Args": part["args"][1:], "State": {"ExitCode": 0, "OOMKilled": False},
+            "Id": "2" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "billing-0"}}, "Path": "go", "Args": part["args"][1:], "State": {"ExitCode": 0, "OOMKilled": False},
             "HostConfig": {"NetworkMode": "container:pg-id", "PortBindings": None, "PublishAllPorts": False},
         }
         samples = [runner.RunnerError("Error response from daemon: No such container: runner"), [{"Name": "runner"}]]
@@ -385,14 +385,14 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
              mock.patch.object(runner, "validate_raw_log"), \
              mock.patch.object(runner, "host_listeners", return_value=set()), \
              mock.patch.object(runner, "docker", return_value=SimpleNamespace(returncode=0, stdout="", stderr="")):
-            _, detail = runner.run_part(self.root, evidence, self.root, self.root, "a" * 32, "attempt-0", part, "image", self.root / "runner.env", "pg", "pg-id", {("example.com/mod/internal/attempt-0", "TestOne")}, set())
+            _, detail = runner.run_part(self.root, evidence, self.root, self.root, "a" * 32, "billing-0", part, "image", self.root / "runner.env", "pg", "pg-id", {("example.com/mod/internal/billing-0", "TestOne")}, set())
         self.assertEqual([], detail["errors"])
         self.assertEqual(1, len(detail["resource_samples"]))
 
     def test_empty_then_valid_cidfile_is_pending_only_during_execution(self):
         evidence = self.root / "evidence"
         evidence.mkdir()
-        part = make_part("attempt-0")
+        part = make_part("billing-0")
         captured = {}
 
         class Process:
@@ -414,7 +414,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
             pathlib.Path(captured["cidfile"]).write_text("2" * 64 + "\n", encoding="ascii")
 
         inspected = {
-            "Id": "2" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "attempt-0"}}, "Path": "go", "Args": part["args"][1:], "State": {"ExitCode": 0, "OOMKilled": False},
+            "Id": "2" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "billing-0"}}, "Path": "go", "Args": part["args"][1:], "State": {"ExitCode": 0, "OOMKilled": False},
             "HostConfig": {"NetworkMode": "container:pg-id", "PortBindings": None, "PublishAllPorts": False},
         }
         with mock.patch.object(runner.subprocess, "Popen", Process), \
@@ -425,7 +425,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
              mock.patch.object(runner, "validate_raw_log"), \
              mock.patch.object(runner, "host_listeners", return_value=set()), \
              mock.patch.object(runner, "docker", return_value=SimpleNamespace(returncode=0, stdout="", stderr="")):
-            _, detail = runner.run_part(self.root, evidence, self.root, self.root, "a" * 32, "attempt-0", part, "image", self.root / "runner.env", "pg", "pg-id", {("example.com/mod/internal/attempt-0", "TestOne")}, set())
+            _, detail = runner.run_part(self.root, evidence, self.root, self.root, "a" * 32, "billing-0", part, "image", self.root / "runner.env", "pg", "pg-id", {("example.com/mod/internal/billing-0", "TestOne")}, set())
         self.assertEqual([], detail["errors"])
         self.assertEqual(1, len(detail["resource_samples"]))
         pathlib.Path(captured["cidfile"]).write_text("partial", encoding="ascii")
@@ -449,7 +449,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
              mock.patch.object(runner, "volume_absent", return_value=True), \
              mock.patch.object(runner, "docker") as docker_call:
             with self.assertRaises(runner.RunnerError):
-                runner.start_postgres("a" * 32, "attempt-0", "image", self.root / "pg.env", "volume", "pg", {})
+                runner.start_postgres("a" * 32, "billing-0", "image", self.root / "pg.env", "volume", "pg", {})
         self.assertEqual([], docker_call.call_args_list)
 
     def test_shard_cleanup_uses_owned_id_and_verifies_netns_absence(self):
@@ -461,7 +461,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
              mock.patch.object(runner.shutil, "rmtree"), \
              mock.patch.object(runner, "execute"), \
              mock.patch.object(runner, "docker", return_value=SimpleNamespace(returncode=0, stdout="", stderr="")) as docker_call:
-            cleanup, errors = runner.cleanup_shard(self.root, self.root / "worktree", "pg-name", "volume-name", resources, True, "go-image", "a" * 32, "attempt-0", self.root)
+            cleanup, errors = runner.cleanup_shard(self.root, self.root / "worktree", "pg-name", "volume-name", resources, True, "go-image", "a" * 32, "billing-0", self.root)
         self.assertEqual({"containers_removed": True, "volume_removed": True, "netns_removed": True}, cleanup)
         self.assertEqual([], errors)
         removals = [call.args[0] for call in docker_call.call_args_list if call.args and call.args[0] and call.args[0][0] == "rm"]
@@ -469,10 +469,10 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
         self.assertNotIn("pg-name", str(docker_call.call_args_list))
 
     def test_raw_log_validation_reuses_v2_and_reviewed_skip_baseline(self):
-        part = make_part("attempt-0")
+        part = make_part("billing-0")
         package = part["packages"][0]
         expected = {(package, "TestOne")}
-        log = self.root / "go-tests-attempt-0.jsonl"
+        log = self.root / "go-tests-billing-0.jsonl"
         run_id = "a" * 32
         now = dt.datetime.now(dt.timezone.utc)
 
@@ -527,7 +527,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
         self.assertTrue(all(entry["cleanup"] == cleanup for entry in result["entries"]))
 
     def test_two_workers_preserve_plan_order_and_never_retry(self):
-        shards = [{"name": f"attempt-{index}"} for index in range(4)]
+        shards = [{"name": f"billing-{index}"} for index in range(4)]
         mutex = threading.Lock()
         gate = threading.Barrier(2)
         release = threading.Event()
@@ -543,11 +543,11 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
                 active += 1
                 maximum = max(maximum, active)
             try:
-                if name == "attempt-0":
+                if name == "billing-0":
                     gate.wait(timeout=2)
                     self.assertTrue(release.wait(timeout=2))
                     raise runner.RunnerError("first failed")
-                if name == "attempt-1":
+                if name == "billing-1":
                     gate.wait(timeout=2)
                     release.set()
                     time.sleep(0.05)
@@ -562,7 +562,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
         self.assertEqual([shard["name"] for shard in shards], [result["name"] for result in results])
         self.assertEqual(2, maximum)
         self.assertEqual(4, len(calls))
-        self.assertEqual(1, calls.count("attempt-0"))
+        self.assertEqual(1, calls.count("billing-0"))
         self.assertEqual(["first failed"], results[0]["errors"])
 
     def test_identity_stops_when_prior_runner_removal_is_unproven(self):
@@ -600,7 +600,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
              mock.patch.object(runner.shutil, "rmtree"), \
              mock.patch.object(runner, "execute"), \
              mock.patch.object(runner, "docker", return_value=SimpleNamespace(returncode=0, stdout="", stderr="")):
-            _, errors = runner.cleanup_shard(self.root, self.root / "worktree", "pg", "volume", resources, True, "go-image", "a" * 32, "attempt-0", self.root)
+            _, errors = runner.cleanup_shard(self.root, self.root / "worktree", "pg", "volume", resources, True, "go-image", "a" * 32, "billing-0", self.root)
         self.assertTrue(any("not healthy" in error for error in errors))
         self.assertTrue(resources["postgres_terminal"]["oom_killed"])
 
@@ -613,8 +613,8 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
                 raise runner.RunnerError("first failed")
             return {"name": shard["name"], "errors": []}
 
-        results = runner.run_selected([{"name": "attempt-0"}, {"name": "attempt-1"}], run_one)
-        self.assertEqual(["attempt-0", "attempt-1"], calls)
+        results = runner.run_selected([{"name": "billing-0"}, {"name": "billing-1"}], run_one)
+        self.assertEqual(["billing-0", "billing-1"], calls)
         self.assertEqual(["first failed"], results[0]["errors"])
         self.assertEqual([], results[1]["errors"])
 
@@ -630,7 +630,7 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
         self.assertEqual(1, manifest["workers"])
         parallel = runner.build_manifest(plan, evidence, "a" * 32, dt.datetime.now(dt.timezone.utc).isoformat(), images, results, workers=2)
         self.assertEqual(2, parallel["workers"])
-        self.assertEqual(17, len(manifest["shards"]))
+        self.assertEqual(13, len(manifest["shards"]))
         self.assertEqual("sha256:" + "1" * 64, manifest["images"]["go_runner"])
         self.assertEqual(4, sum(entry["database"]["system_identifier"] == "identity-db" for entry in manifest["shards"]))
         cases = []
@@ -709,11 +709,11 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
                 write_cid(args)
             return SimpleNamespace(returncode=state["ExitCode"], stdout="", stderr="")
 
-        inspected = {"Id": "2" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "attempt-0-netns-proof"}}, "HostConfig": {"NetworkMode": "host"}, "State": state}
+        inspected = {"Id": "2" * 64, "Config": {"Labels": {runner.RUN_LABEL: "a" * 32, runner.SHARD_LABEL: "billing-0-netns-proof"}}, "HostConfig": {"NetworkMode": "host"}, "State": state}
         with mock.patch.object(runner, "docker", side_effect=fake_docker) as docker_call, \
              mock.patch.object(runner, "container_inspect", return_value=inspected), \
              mock.patch.object(runner, "container_absent", return_value=True):
-            self.assertTrue(runner.netns_absent(key, "go-image", "a" * 32, "attempt-0", self.root))
+            self.assertTrue(runner.netns_absent(key, "go-image", "a" * 32, "billing-0", self.root))
         args = docker_call.call_args_list[0].args[0]
         self.assertIn("type=bind,source=/var/run/docker/netns,target=/host-netns,readonly", args)
         self.assertIn("os.path.lexists", args[-2])
@@ -723,14 +723,21 @@ class AcceptanceParallelRunnerTest(unittest.TestCase):
         with mock.patch.object(runner, "docker", side_effect=fake_docker), \
              mock.patch.object(runner, "container_inspect", return_value=inspected), \
              mock.patch.object(runner, "container_absent", return_value=True):
-            self.assertFalse(runner.netns_absent(key, "go-image", "a" * 32, "attempt-0", self.root))
+            self.assertFalse(runner.netns_absent(key, "go-image", "a" * 32, "billing-0", self.root))
         with self.assertRaises(runner.RunnerError):
-            runner.netns_absent("/tmp/not-a-docker-sandbox", "go-image", "a" * 32, "attempt-0", self.root)
+            runner.netns_absent("/tmp/not-a-docker-sandbox", "go-image", "a" * 32, "billing-0", self.root)
+
+    def test_only_current_shards_can_be_selected_once(self):
+        plan = minimal_plan()
+        self.assertEqual(10, len(runner.selected_shards(plan, None)))
+        for names in (["attempt-0"], ["billing-0", "billing-0"]):
+            with self.assertRaises(runner.RunnerError):
+                runner.selected_shards(plan, names)
 
     def test_attempt_scope_distinguishes_partial_from_full(self):
         self.assertEqual("workers_1_canary", runner.attempt_scope(1))
         self.assertEqual("workers_1_partial", runner.attempt_scope(2))
-        self.assertEqual("workers_1_full_go_race", runner.attempt_scope(14))
+        self.assertEqual("workers_1_full_go_race", runner.attempt_scope(10))
 
     def test_host_listener_change_and_existing_acceptance_port_fail(self):
         baseline = {"127.0.0.1:8080"}

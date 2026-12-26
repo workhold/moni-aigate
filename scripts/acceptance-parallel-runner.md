@@ -10,9 +10,9 @@
 - runner 直接执行 PR-A `part.args`，保留 `-json -race -p 1 -count=1 -timeout=10m` 和原 `-run`；`GOMAXPROCS=2`，测试时 `GOPROXY=off`。`-count=1` 禁止复用测试结果。
 - 每片先以 `git clone --bare --no-hardlinks` 创建无 alternates 的独立 Git common，再执行 `git worktree add --detach`。nested-worktree 测试只能写本片副本；主仓和其他片的 Git 元数据不可见。
 - PR-A `-list` 发现阶段已编译全部包。模块缓存和 Go content-addressed build cache 在同一 attempt 内共享，模块缓存对测试容器只读；worktree、Git common、HOME、GOPATH、临时目录、数据库和证据仍按片隔离。只复用构建材料，不复用测试终态。
-- PostgreSQL 保持 test-only loopback trust、Asia/Shanghai、200 连接以及 fsync/synchronous_commit/full_page_writes=on。other 和 billing 分别获得规格要求的独立 DSN opt-in，其他研究/诊断开关不从宿主继承。
+- PostgreSQL 保持 test-only loopback trust、Asia/Shanghai、200 连接以及 fsync/synchronous_commit/full_page_writes=on。仅 billing 分片额外设置 `PROCUREMENT_ATTEMPT_RULES_DATABASE_URL`，用于验证采购原始规则。其他研究和诊断开关不从宿主继承。
 - 首个 workers=2 并发对先完成双活动 cluster 证明：不同 system identifier、同名一次性 owner/grantee/default ACL 互不影响、A 持锁时 B 在同一会话取得并释放同值锁。探针前后逐字比较 `moni_test` default ACL，临时 role/table/lock 全部清理。
-- 原始 `go-tests-<part>.jsonl` 使用 PR-B 的 run_id/command/started_at/events/completed_at/exit_status 框架。v2 另校验真实双 part 重叠、最多两个活动 part、identity 不重叠和 14 个数据库身份。
+- 原始 `go-tests-<part>.jsonl` 使用 PR-B 的 run_id/command/started_at/events/completed_at/exit_status 框架。v2 另校验真实双 part 重叠、最多两个活动 part、identity 不重叠和 10 个数据库身份。
 - 任何分片、合并或清理失败都不生成可复用 manifest。`fail-fast=false` 只用于继续可安全执行的后续片/identity part，不重试测试或拼接旧 PASS；identity 前一 runner 清理不明时停止本片后续 part。
 - 清理只针对本 run_id 创建的精确容器、volume、Git common 和 worktree，不执行 prune。cidfile 和完整 run/shard 标签共同证明所有权，无本场 cidfile 的同名容器绝不删除。PostgreSQL 终态/OOM、两端资源样本和协调器 cidfile 也失败关闭。
 - `netns_removed` 通过固定 Go 镜像的 host-netns helper、只读宿主 netns 挂载和 `os.path.lexists` 验证；helper 自身使用 host netns，不再创建未核验的 none sandbox。
@@ -34,16 +34,16 @@ DOCKER_CONTEXT=colima-moni-acceptance docker pull docker.io/library/postgres:16-
 workers=1 单片 canary：
 
 ```bash
-DOCKER_CONTEXT=colima-moni-acceptance PYTHONDONTWRITEBYTECODE=1 python3 -B -I scripts/acceptance-parallel-coordinator.py --workers 1 --shard attempt-0
+DOCKER_CONTEXT=colima-moni-acceptance PYTHONDONTWRITEBYTECODE=1 python3 -B -I scripts/acceptance-parallel-coordinator.py --workers 1 --shard billing-0
 ```
 
-workers=2 必须一次执行全部 14 片，不能选择 partial：
+workers=2 必须一次执行全部 10 片，不能选择 partial：
 
 ```bash
 DOCKER_CONTEXT=colima-moni-acceptance PYTHONDONTWRITEBYTECODE=1 python3 -B -I scripts/acceptance-parallel-coordinator.py --workers 2 --all-shards
 ```
 
-每次自动生成新的 32 位 run_id 和 `~/.cache/moni-aigate-acceptance/<run_id>/`，也可用 `--run-directory` 指定一个尚不存在且位于仓库外的目录。`evidence/runner-report.json` 保存 scope、逐片/part/合并/整段墙钟、双库证明、资源样本、宿主监听和清理。单片 workers=1 不生成 manifest；workers=2 只有全部 17 part、100/77 合并和清理成功才生成 `go-race-evidence-v2.json`，且仍不等于完整 029。
+每次自动生成新的 32 位 run_id 和 `~/.cache/moni-aigate-acceptance/<run_id>/`，也可用 `--run-directory` 指定一个尚不存在且位于仓库外的目录。`evidence/runner-report.json` 保存 scope、逐片/part/合并/整段墙钟、双库证明、资源样本、宿主监听和清理。单片 workers=1 不生成 manifest；workers=2 只有全部 13 part、100/77 合并和清理成功才生成 `go-race-evidence-v2.json`，且仍不等于完整 029。
 
 内部合并可以复用预检生成的 `source_override=(plan,other_tests)`，但必须逐字段匹配 evidence plan；这避免重复 `fresh_source`，不放宽任何测试、SKIP、身份或清理检查。外部 standalone v2 仍重新发现源码。
 

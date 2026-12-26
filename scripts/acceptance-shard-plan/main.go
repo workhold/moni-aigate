@@ -46,8 +46,8 @@ var (
 	hex40       = regexp.MustCompile(`^[0-9a-f]{40}$`)
 	goTestName  = regexp.MustCompile(`^(Test|Fuzz|Example)[A-Za-z0-9_]*$`)
 	benchmarkID = regexp.MustCompile(`^Benchmark[A-Za-z0-9_]*$`)
-	shardNames  = []string{"billing-0", "billing-1", "billing-2", "billing-3", "server-0", "server-1", "server-2", "server-3", "attempt-0", "attempt-1", "attempt-2", "attempt-3", "identity", "other"}
-	classes     = []string{"billing", "identity", "server", "attempt", "other"}
+	shardNames  = []string{"billing-0", "billing-1", "billing-2", "billing-3", "server-0", "server-1", "server-2", "server-3", "identity", "other"}
+	classes     = []string{"billing", "identity", "server", "other"}
 	repoRoot    = sync.OnceValues(func() (string, error) {
 		cmd := exec.Command("git", "rev-parse", "--show-toplevel")
 		out, err := cmd.Output()
@@ -110,8 +110,6 @@ func packageClass(module, pkg string) string {
 		return "identity"
 	case module + "/internal/server":
 		return "server"
-	case module + "/internal/procurementattemptbirth":
-		return "attempt"
 	default:
 		return "other"
 	}
@@ -237,7 +235,7 @@ func buildPlanAt(ctx context.Context, root, commit, tree string) (Plan, error) {
 		return Plan{}, err
 	}
 	plan := Plan{SchemaVersion: 1, Commit: commit, Tree: tree, Module: module}
-	for _, class := range []string{"billing", "server", "attempt"} {
+	for _, class := range []string{"billing", "server"} {
 		packages := packagesByClass[class]
 		raw, err := runAt(ctx, root, "go", "test", "-race", "-count=1", "-list", ".", packages[0])
 		if err != nil {
@@ -412,7 +410,7 @@ func emitLegacy(plan Plan, directory string) error {
 			return err
 		}
 	}
-	for _, class := range []string{"billing", "server", "attempt", "identity"} {
+	for _, class := range []string{"billing", "server", "identity"} {
 		var allTests, discovery []string
 		for _, shard := range plan.Shards {
 			if shard.Class != class {

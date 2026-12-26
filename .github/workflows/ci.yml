@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [billing-0, billing-1, billing-2, billing-3, server-0, server-1, server-2, server-3, attempt-0, attempt-1, attempt-2, attempt-3, identity, other]
+        shard: [billing-0, billing-1, billing-2, billing-3, server-0, server-1, server-2, server-3, identity, other]
     env:
       TEST_DATABASE_URL: postgres://moni_test:test-only-password@127.0.0.1:55439/moni_test?sslmode=disable
       GO_TEST_SHARD: ${{ matrix.shard }}
@@ -20,8 +20,6 @@ jobs:
           go-version-file: go.mod
           cache: true
       - run: go run ./scripts/check-architecture
-        if: matrix.shard == 'other'
-      - run: go run ./scripts/check-procurement-layout
         if: matrix.shard == 'other'
       - run: go run ./scripts/check-upstream-provenance
         if: matrix.shard == 'other'
@@ -81,7 +79,6 @@ jobs:
           case "$GO_TEST_SHARD" in
             billing-[0-3]) package_class=billing ;;
             server-[0-3]) package_class=server ;;
-            attempt-[0-3]) package_class=attempt ;;
             identity|other) package_class=$GO_TEST_SHARD ;;
             *) echo "Unknown Go test partition" >&2; exit 1 ;;
           esac
@@ -91,14 +88,8 @@ jobs:
           # Package and test execution below intentionally keeps its original
           # environment, race, -p 1, -count=1 and per-process timeout contract.
           mapfile -t packages < "$RUNNER_TEMP/ci-packages-$package_class.txt"
-          # Prefix and pure identity acceptance own random schemas in this
-          # job's disposable database. Neither changes ordinary startup.
+          # The billing shard runs the original procurement rules in this job's disposable database.
           test_env=()
-          if [[ "$GO_TEST_SHARD" == other ]]; then
-            # The 023-B-P1 prefix candidate is frozen historical research. Its
-            # PostgreSQL harness is compile-only in the current MVP gate.
-            test_env+=("PROCUREMENT_IDENTITY_DATABASE_URL=$TEST_DATABASE_URL")
-          fi
           if [[ "$package_class" == billing ]]; then
             test_env+=("PROCUREMENT_ATTEMPT_RULES_DATABASE_URL=$TEST_DATABASE_URL")
           fi
@@ -130,7 +121,7 @@ jobs:
             env "${test_env[@]}" go test -json -race -p 1 -count=1 -timeout=10m "${packages[@]}" \
               | tee "$RUNNER_TEMP/go-tests-$GO_TEST_SHARD.jsonl"
           else
-            # billing/server/attempt shards crossed the same cumulative
+            # billing/server shards crossed the same cumulative
             # ten-minute per-process budget identity did: 041-P1 additions
             # rebalance every shard because top-level partitions are assigned
             # by discovery order. Keep each shard's runner name, environment,

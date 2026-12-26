@@ -33,7 +33,7 @@ def make_part(name, packages, tests):
 
 def make_plan():
     shards = []
-    for class_name in ("billing", "server", "attempt"):
+    for class_name in ("billing", "server"):
         package = f"example.com/mod/internal/{class_name}"
         discovery = [f"Test{class_name.capitalize()}{index}{suffix}" for index in range(4) for suffix in ("", "Extra")]
         for index in range(4):
@@ -105,10 +105,9 @@ class EvidenceV2Test(unittest.TestCase):
         for shard in self.plan["shards"]:
             for part in shard["parts"]:
                 position = len(shards)
-                pair = position // 2
-                if position >= 13:
-                    pair = position - 6
-                started = created - dt.timedelta(seconds=(11 - pair) * 2)
+                # The eight billing/server parts run in pairs. Identity parts run serially.
+                slot = position // 2 if position < 8 else position - 4
+                started = created - dt.timedelta(seconds=(9 - slot) * 2)
                 completed = started + dt.timedelta(seconds=1)
                 events = []
                 for package in part["packages"]:
@@ -188,6 +187,8 @@ class EvidenceV2Test(unittest.TestCase):
             v2.verify(self.manifest_path, specs or self.specs())
 
     def test_valid_parallel_evidence_identity_sharing_and_unfiltered_other(self):
+        self.assertEqual(10, len(self.plan["shards"]))
+        self.assertEqual(13, len(self.manifest["shards"]))
         self.assertEqual(v2.verify(self.manifest_path, self.specs()), 2)
 
     def copy_interval(self, source, target):
@@ -213,7 +214,7 @@ class EvidenceV2Test(unittest.TestCase):
         for shard in self.plan["shards"]:
             for part in shard["parts"]:
                 path = self.root / f"go-tests-{part['name']}.jsonl"
-                started = created - dt.timedelta(seconds=(17 - position) * 2)
+                started = created - dt.timedelta(seconds=(len(self.manifest["shards"]) - position) * 2)
                 position += 1
                 completed = started + dt.timedelta(seconds=1)
                 text = re.sub(r"^started_at: .*$", "started_at: " + started.isoformat(), path.read_text(encoding="utf-8"), flags=re.MULTILINE)
@@ -245,7 +246,7 @@ class EvidenceV2Test(unittest.TestCase):
         self.source_plan = copy.deepcopy(real_plan)
         self.source_other = real_other
         self.approved_skips = REAL_REVIEWED_BASELINE()
-        self.assertEqual(211, len(self.approved_skips))
+        self.assertEqual(22, len(self.approved_skips))
         self.write_plan()
         self.make_manifest()
         shell = (common.ROOT / "scripts" / "verify-current-mvp.sh").read_text(encoding="utf-8")
@@ -258,7 +259,7 @@ class EvidenceV2Test(unittest.TestCase):
                 if line.startswith("{"):
                     event = json.loads(line)
                     skip_events += event.get("Action") == "skip" and bool(event.get("Test"))
-        self.assertEqual(211, skip_events)
+        self.assertEqual(22, skip_events)
 
         phase_script = common.ROOT / "scripts" / "phase1-acceptance.py"
         phase_spec = importlib.util.spec_from_file_location("phase1_acceptance_v2_integration", phase_script)

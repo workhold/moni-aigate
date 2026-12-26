@@ -13,7 +13,7 @@ import (
 
 func TestPartitionPackages(t *testing.T) {
 	module := "example.com/mod"
-	packages := []string{module + "/internal/server", module + "/internal/billing", module + "/internal/identity", module + "/internal/procurementattemptbirth", module + "/internal/provider"}
+	packages := []string{module + "/internal/server", module + "/internal/billing", module + "/internal/identity", module + "/internal/provider"}
 	got, err := partitionPackages(module, packages)
 	if err != nil {
 		t.Fatal(err)
@@ -21,7 +21,7 @@ func TestPartitionPackages(t *testing.T) {
 	if len(got["other"]) != 1 || got["other"][0] != module+"/internal/provider" {
 		t.Fatalf("new package did not fall into other: %+v", got)
 	}
-	for _, class := range []string{"billing", "server", "attempt", "identity"} {
+	for _, class := range []string{"billing", "server", "identity"} {
 		if len(got[class]) != 1 {
 			t.Fatalf("large class %s was not isolated: %+v", class, got[class])
 		}
@@ -69,7 +69,7 @@ func legacyFiles(t *testing.T, root string) map[string]string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	packages := map[string][]string{"billing": {}, "identity": {}, "server": {}, "attempt": {}, "other": {}}
+	packages := map[string][]string{"billing": {}, "identity": {}, "server": {}, "other": {}}
 	for _, pkg := range lines(packageRaw) {
 		class := packageClass(module, pkg)
 		packages[class] = append(packages[class], pkg)
@@ -103,7 +103,7 @@ func legacyFiles(t *testing.T, root string) map[string]string {
 		}
 	}
 	var all []string
-	for _, class := range []string{"billing", "identity", "server", "attempt", "other"} {
+	for _, class := range []string{"billing", "identity", "server", "other"} {
 		all = append(all, packages[class]...)
 	}
 	sort.Strings(all)
@@ -175,7 +175,7 @@ func TestCurrentTreeMatchesLegacyPartitionArtifacts(t *testing.T) {
 	if err := json.Unmarshal(raw, &decoded); err != nil {
 		t.Fatal(err)
 	}
-	if len(decoded.Shards) != 14 || decoded.Commit != strings.TrimSpace(commit) || decoded.Tree != strings.TrimSpace(tree) || decoded.Digest != plan.Digest {
+	if len(decoded.Shards) != 10 || decoded.Commit != strings.TrimSpace(commit) || decoded.Tree != strings.TrimSpace(tree) || decoded.Digest != plan.Digest {
 		t.Fatalf("unexpected shard plan identity or count: %+v", decoded)
 	}
 	for _, index := range []int{0, 4} {
