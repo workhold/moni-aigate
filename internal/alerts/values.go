@@ -19,6 +19,7 @@ import (
 
 const timeLayout = "2006-01-02T15:04:05.000000Z"
 const maxInt64Text = "9223372036854775807"
+const qualityLatencyLimitText = "999999999999"
 
 func validID(v string) bool {
 	u, e := uuid.Parse(v)
@@ -223,7 +224,7 @@ func (p AgingParameters) MarshalJSON() ([]byte, error) {
 	return encode(wire(p))
 }
 func (p QualityParameters) MarshalJSON() ([]byte, error) {
-	if !uintBound(p.TriggerBP, "10000", true) || !uintBound(p.RecoveryBP, "10000", true) || !validQualityWindow(p.WindowSeconds) ||
+	if !uintBound(p.TriggerBP, qualityLatencyLimitText, true) || !uintBound(p.RecoveryBP, qualityLatencyLimitText, true) || !validQualityWindow(p.WindowSeconds) ||
 		!uintBound(p.MinSamples, "10000", true) || uintBound(p.MinSamples, "19", false) || !validQualityModel(p.UpstreamModel) {
 		return nil, fail("invalid_request")
 	}
@@ -273,6 +274,9 @@ func DecodeParameters(k Kind, raw []byte) (Parameters, error) {
 		}
 		if _, e := p.MarshalJSON(); e != nil {
 			return nil, e
+		}
+		if k != UpstreamLatencyHigh && (!uintBound(p.TriggerBP, "10000", true) || !uintBound(p.RecoveryBP, "10000", true)) {
+			return nil, fail("invalid_request")
 		}
 		if !validQualityPair(k, p.TriggerBP, p.RecoveryBP) {
 			return nil, fail("invalid_request")

@@ -319,7 +319,7 @@ func (s *Server) createAlertRule(c *gin.Context) {
 	target, e := commerceID(o["scope_id"])
 	label, f := alertLabel(o["label"])
 	state, g := alertState(o["state"])
-	params, h := alertParameters(o["parameters"])
+	params, h := alertParameters(o["parameters"], alerts.Kind(kind))
 	if !a || !b || !d || !e || !f || !g || !h || !alertParametersMatch(alerts.Kind(kind), params) || !alertScopeMatches(alerts.Kind(kind), scope) {
 		s.commerceInvalid(c)
 		return

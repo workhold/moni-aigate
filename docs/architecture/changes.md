@@ -10337,3 +10337,39 @@ Add AdminOperation journal with single-writer, unknown recovery and read-back re
 - modified `specs/041-profit-hybrid-platform/tasks.md`
 
 </details>
+
+## 2026-12-26T09:11:41Z · 30be8483802e
+
+修复上游质量告警延迟线格式与管理台毫秒展示，追加 current_033 校验并同步告警设计和测试。延迟线协议保持既有百分之一毫秒语义，新增高于100ms的样本范围，不改变资金、路由和上游请求边界。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2831 个源文件；本次 11 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `internal/alerts/quality.go`
+- modified `internal/alerts/quality_sql_integration_test.go`
+- modified `internal/alerts/quality_values_test.go`
+- modified `internal/alerts/values.go`
+- added `migrations/current_033_quality_alert_units.sql`
+- modified `specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md`
+- added `web/src/alert-quality-units.ts`
+- modified `web/src/alerts.ts`
+- modified `web/src/components/AlertRuleEditor.vue`
+- modified `web/tests/alerts.test.mjs`
+
+</details>
+
+## 2026-12-26T09:35:15Z · 9bc21b146af2
+
+bound quality alert thresholds by alert kind at the HTTP boundary
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2831 个源文件；本次 3 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/server/alert_handlers.go`
+- modified `internal/server/alert_input.go`
+- modified `internal/server/alert_test.go`
+
+</details>

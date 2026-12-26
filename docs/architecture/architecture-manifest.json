@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-19T18:02:37Z",
-  "review_reason": "Add AdminOperation journal with single-writer, unknown recovery and read-back reconcile",
-  "snapshot_sha256": "8c481fc3d95cfe3f948390e6278605d60d2c810d239015ecc681dee1f417b8a0",
+  "reviewed_at": "2026-12-26T09:35:15Z",
+  "review_reason": "bound quality alert thresholds by alert kind at the HTTP boundary",
+  "snapshot_sha256": "9bc21b146af26803eb63cc2f7335ba4c0fc02427878deeea232c7e6b706c30bb",
   "architecture_sha256": "00a7983015b7a6b5f8a025859e50d7cb2d5f1f5b5473153de7e316e69558bf3e",
-  "history_sha256": "a2e1817c0328356aa42dce6ce1341e3f548aa4e2476d66503f8c75b35f610586",
+  "history_sha256": "63cc1d3824a50867c184339d429172a424618b6b0c52af8e918c6366ec453e6f",
   "files": [
     {
       "path": ".dockerignore",
@@ -189,7 +189,7 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "33f35530bafd59cd741dcd2f9d4cd8d50e34688f1593b2af2436fd6f5c9c97f3"
+      "sha256": "4b4b172cbe22dab3207aa77d16facd5e38880f4725a854602e24664a4d8f826b"
     },
     {
       "path": "docs/design/LLD.md",
@@ -3061,7 +3061,7 @@
     },
     {
       "path": "internal/alerts/quality.go",
-      "sha256": "d80feee2564ff421d6782618212ee058e8e4505c493bcbbb642d556512fdff64"
+      "sha256": "5249112f6edbde4cc1dde3bdc010d311cb29faf2b4a7bf7c27be16687b1dac86"
     },
     {
       "path": "internal/alerts/quality_source_integration_test.go",
@@ -3069,11 +3069,11 @@
     },
     {
       "path": "internal/alerts/quality_sql_integration_test.go",
-      "sha256": "7c1429c288ddf870faa4c218aac71b3fce4b1b75eb44b897fba23cfaec625b14"
+      "sha256": "667258fb2540f63890fa78e928fc812cf90b8941bca3a9e22dca5c883f009e55"
     },
     {
       "path": "internal/alerts/quality_values_test.go",
-      "sha256": "bcc0ba54944deef81ab1a2972d55f5dd3e8264f5d678c2976dd798638f766e1e"
+      "sha256": "9dfc5050284a4a66522f3c949406f927b2f70dde6c97eef3b717a26fe7f1a38e"
     },
     {
       "path": "internal/alerts/queries.go",
@@ -3097,7 +3097,7 @@
     },
     {
       "path": "internal/alerts/values.go",
-      "sha256": "eeffa4cb72742bbc8c2f9a7224cc02ddfcccffcea7def44829400d8be79ab339"
+      "sha256": "9350954ca266e86beeea7774002583488ec534ede206f99d722a2366a970cb55"
     },
     {
       "path": "internal/alerts/values_test.go",
@@ -7461,11 +7461,11 @@
     },
     {
       "path": "internal/server/alert_handlers.go",
-      "sha256": "44022753b472ff68ef8df181b5a1169eef7aeec24f096b06714c9e7a0d306fa5"
+      "sha256": "6b99fa9a08a5383b076933bf3bbe170d7cf63edfd9c39237e766cfc84e3bac28"
     },
     {
       "path": "internal/server/alert_input.go",
-      "sha256": "51dbba0e3b1cf4fad469c99c05bb55d38531b85ef6dd92862bd2d5638966bc32"
+      "sha256": "f4db4bc8a1f6f518585bfa9a206e34b88c682cccf65d110aa6f4bf71e951e948"
     },
     {
       "path": "internal/server/alert_integration_test.go",
@@ -7477,7 +7477,7 @@
     },
     {
       "path": "internal/server/alert_test.go",
-      "sha256": "ab7905bbd4f9b23a9e0b623cdbaafef7c4a21ad3cf2a54a2ad4b7c9982b38caf"
+      "sha256": "1e8f4c9cbe426df50f9edeb7adb2ce24b2505eaea5f941c9187fd25068215dc6"
     },
     {
       "path": "internal/server/alias_reader_contract_test.go",
@@ -8562,6 +8562,10 @@
     {
       "path": "migrations/current_032_admin_operations.sql",
       "sha256": "986d33eea8095e834d79729383278ca6cf7db1938b485c05c5aff24eee65b613"
+    },
+    {
+      "path": "migrations/current_033_quality_alert_units.sql",
+      "sha256": "2db55313f2b0bdf9cd1d3947abe6994daea65e8fb65d6244aa890429bc2280a4"
     },
     {
       "path": "migrations/current_mvp.sql",
@@ -10365,7 +10369,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md",
-      "sha256": "d95fa89d2c4ce6f748674b5e8bbbc85b70be58b2ef7f7f367dd37583010de319"
+      "sha256": "b95708077aa0d40edad2f1ed11f1259ceb453eea378effb1d736b332f67b18ca"
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-upstream-quality.md",
@@ -10456,6 +10460,10 @@
       "sha256": "2893daf354d85f4710848827e7802b3e96feaab475b87e476e8cc3b85872823c"
     },
     {
+      "path": "web/src/alert-quality-units.ts",
+      "sha256": "51235aeba6526c68fae749559531482eb5fb14c2b2a8199593647eb912373090"
+    },
+    {
       "path": "web/src/alerts-json.ts",
       "sha256": "a4d742d13d646150fd1e6c1971aa6cb9b718ae6f0a3faea0c6048705cca030d9"
     },
@@ -10469,7 +10477,7 @@
     },
     {
       "path": "web/src/alerts.ts",
-      "sha256": "6899c6cd30eb65f0f43b92becedcadd68532946486a7950049a7f03ec44c0bfe"
+      "sha256": "ba6941c4b476c7815c8bb5cd3b9f718371db4ef3a9e6fcf6b8f034900343e331"
     },
     {
       "path": "web/src/api.ts",
@@ -10517,7 +10525,7 @@
     },
     {
       "path": "web/src/components/AlertRuleEditor.vue",
-      "sha256": "1fb3e3220342550bf77a763661fc33b45d2f562c9a20cfe3479fd166c6136261"
+      "sha256": "ff0e6ebcad04d36db88e1034b429e9d73342f6c089ce1f30397f2c8dc7311d69"
     },
     {
       "path": "web/src/components/AlertSample.vue",
@@ -11045,7 +11053,7 @@
     },
     {
       "path": "web/tests/alerts.test.mjs",
-      "sha256": "6cf6208011a0a1158ee1db8abea9e735cb2e785c8b139f77a49ae10ebef07eab"
+      "sha256": "ebc8bd41d54755cf818f5a309179edf5eb2655b326b5f33178db84490cbf24f4"
     },
     {
       "path": "web/tests/api.test.mjs",

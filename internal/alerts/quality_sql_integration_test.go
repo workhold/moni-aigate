@@ -46,6 +46,18 @@ func TestQualitySQLValidatorsRejectMatrix(t *testing.T) {
 			}
 		}
 	}
+	var latencySnapshot string
+	if err := f.owner.QueryRow(f.ctx, qualitySnapshotSQL, "upstream_latency_high", version, "50000", "60000").Scan(&latencySnapshot); err != nil {
+		t.Fatal(err)
+	}
+	var accepted bool
+	if err := f.owner.QueryRow(f.ctx, `SELECT alert_snapshot($1::jsonb)`, latencySnapshot).Scan(&accepted); err != nil || !accepted {
+		t.Fatalf("latency threshold above 100ms rejected: %v %v", accepted, err)
+	}
+	latencySample := map[string]any{"kind": "upstream_latency_high", "as_of": qualityTime(t, time.Date(2026, 12, 16, 9, 0, 0, 123456000, time.UTC)), "window_seconds": "900", "attempt_count": "100", "decided_count": "100", "evidence_count": "100", "gap_count": "0", "p95_bp": "50000", "value_bp": "50000"}
+	if err := f.owner.QueryRow(f.ctx, `SELECT alert_sample($1::jsonb,$2)`, qualityJSON(t, latencySample), "upstream_latency_high").Scan(&accepted); err != nil || !accepted {
+		t.Fatalf("latency sample above 100ms rejected: %v %v", accepted, err)
+	}
 }
 
 func TestQualitySQLDecisionMatchesGo(t *testing.T) {
