@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T09:11:41Z",
-  "review_reason": "修复上游质量告警延迟线格式与管理台毫秒展示，追加 current_033 校验并同步告警设计和测试。延迟线协议保持既有百分之一毫秒语义，新增高于100ms的样本范围，不改变资金、路由和上游请求边界。",
-  "snapshot_sha256": "30be8483802e87a81e64e6e89a2124cc1fe0e80330cab971ce7d2a2ea8b0a408",
+  "reviewed_at": "2026-12-26T09:35:15Z",
+  "review_reason": "bound quality alert thresholds by alert kind at the HTTP boundary",
+  "snapshot_sha256": "9bc21b146af26803eb63cc2f7335ba4c0fc02427878deeea232c7e6b706c30bb",
   "architecture_sha256": "00a7983015b7a6b5f8a025859e50d7cb2d5f1f5b5473153de7e316e69558bf3e",
-  "history_sha256": "a7a9390145b619a1c390f559852fa3b1cda83fba4899fca7cf9fdaf3e7de87f6",
+  "history_sha256": "63cc1d3824a50867c184339d429172a424618b6b0c52af8e918c6366ec453e6f",
   "files": [
     {
       "path": ".dockerignore",
@@ -7461,11 +7461,11 @@
     },
     {
       "path": "internal/server/alert_handlers.go",
-      "sha256": "44022753b472ff68ef8df181b5a1169eef7aeec24f096b06714c9e7a0d306fa5"
+      "sha256": "6b99fa9a08a5383b076933bf3bbe170d7cf63edfd9c39237e766cfc84e3bac28"
     },
     {
       "path": "internal/server/alert_input.go",
-      "sha256": "51dbba0e3b1cf4fad469c99c05bb55d38531b85ef6dd92862bd2d5638966bc32"
+      "sha256": "f4db4bc8a1f6f518585bfa9a206e34b88c682cccf65d110aa6f4bf71e951e948"
     },
     {
       "path": "internal/server/alert_integration_test.go",
@@ -7477,7 +7477,7 @@
     },
     {
       "path": "internal/server/alert_test.go",
-      "sha256": "ab7905bbd4f9b23a9e0b623cdbaafef7c4a21ad3cf2a54a2ad4b7c9982b38caf"
+      "sha256": "1e8f4c9cbe426df50f9edeb7adb2ce24b2505eaea5f941c9187fd25068215dc6"
     },
     {
       "path": "internal/server/alias_reader_contract_test.go",

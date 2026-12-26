@@ -10359,3 +10359,17 @@ Add AdminOperation journal with single-writer, unknown recovery and read-back re
 - modified `web/tests/alerts.test.mjs`
 
 </details>
+
+## 2026-12-26T09:35:15Z · 9bc21b146af2
+
+bound quality alert thresholds by alert kind at the HTTP boundary
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2831 个源文件；本次 3 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/server/alert_handlers.go`
+- modified `internal/server/alert_input.go`
+- modified `internal/server/alert_test.go`
+
+</details>

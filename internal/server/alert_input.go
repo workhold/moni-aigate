@@ -53,7 +53,7 @@ func alertKind(v string) bool {
 	}
 	return false
 }
-func alertParameters(raw json.RawMessage) (alerts.Parameters, bool) {
+func alertParameters(raw json.RawMessage, kinds ...alerts.Kind) (alerts.Parameters, bool) {
 	var shape map[string]json.RawMessage
 	if json.Unmarshal(raw, &shape) != nil || shape == nil {
 		return nil, false
@@ -86,8 +86,14 @@ func alertParameters(raw json.RawMessage) (alerts.Parameters, bool) {
 		window, windowOK := commerceInteger(obj["window_seconds"], false)
 		minimum, minimumOK := commerceInteger(obj["min_samples"], false)
 		model, modelOK := commerceString(obj["upstream_model"])
+		limit := int64(999999999999)
+		if len(kinds) > 0 && kinds[0] != alerts.UpstreamLatencyHigh {
+			// Success and usage-gap percentages remain bounded to 10000 basis
+			// points. Latency uses hundredths of a millisecond instead.
+			limit = 10000
+		}
 		if !triggerOK || !recoveryOK || !windowOK || !minimumOK || !modelOK || model == "" || len(model) > 200 ||
-			trigger < 1 || trigger > 10000 || recovery < 1 || recovery > 10000 || minimum < 20 || minimum > 10000 ||
+			trigger < 1 || trigger > limit || recovery < 1 || recovery > limit || minimum < 20 || minimum > 10000 ||
 			(window != 300 && window != 600 && window != 900) {
 			return nil, false
 		}

@@ -76,6 +76,24 @@ func TestAlertInputExactParametersAndLosslessNumbers(t *testing.T) {
 	}
 }
 
+func TestAlertInputQualityThresholdBoundsByKind(t *testing.T) {
+	base := func(trigger, recovery string) json.RawMessage {
+		return json.RawMessage(`{"trigger_bp":"` + trigger + `","recovery_bp":"` + recovery + `","window_seconds":"300","min_samples":"20","upstream_model":"provider-model"}`)
+	}
+	if _, ok := alertParameters(base("999999999999", "999999999998"), alerts.UpstreamLatencyHigh); !ok {
+		t.Fatal("latency threshold at the documented upper bound was rejected")
+	}
+	if _, ok := alertParameters(base("1000000000000", "999999999999"), alerts.UpstreamLatencyHigh); ok {
+		t.Fatal("latency threshold above the documented upper bound was accepted")
+	}
+	if _, ok := alertParameters(base("10000", "9999"), alerts.UpstreamSuccessLow); !ok {
+		t.Fatal("success threshold at the percentage upper bound was rejected")
+	}
+	if _, ok := alertParameters(base("10001", "10000"), alerts.UpstreamSuccessLow); ok {
+		t.Fatal("success threshold above 10000 basis points was accepted")
+	}
+}
+
 func TestAlertAdmissionIndependentBoundedAndOnceRelease(t *testing.T) {
 	s := &Server{}
 	var releases []func()
