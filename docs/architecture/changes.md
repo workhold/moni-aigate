@@ -11493,3 +11493,19 @@ K3 商品专项验收覆盖会话回放、首派前备选、流式计量和资�
 - modified `specs/041-profit-hybrid-platform/tasks.md`
 
 </details>
+
+## 2026-12-26T20:34:21Z · 6f532a9c8ecd
+
+双端截图复核发现物理模型 ID 缺少标签会错排后续收费字段，补上条件标签并逐行对照请求、决策和结算事实。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2001 个源文件；本次 5 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/LLD.md`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/phase1_browser_qa_test.py`
+- modified `specs/041-profit-hybrid-platform/p1-k3-verification.md`
+- modified `web/src/views/RequestsView.vue`
+
+</details>

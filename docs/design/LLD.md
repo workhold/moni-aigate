@@ -233,7 +233,7 @@ AdminConnector 先只读快照和差异草稿，每资源一个日常写者；ty
 
 ### 4.13 K3-Dynamic 决策回放和流式结算
 
-按[专项合同](../../specs/041-profit-hybrid-platform/p1-k3-verification.md)，开启粘性时按租户和 `X-Moni-Session` 读取 `route_sessions`。首次选择记录 `establish`，命中且仍合格时记录 `inherit`。首选证据已撤回时，决策保留 `quality_evidence_withdrawn` 筛除原因。同档备选若被选中，本次请求只有一次尝试，`sequence=1`、`degradation=none`。
+按[专项合同](../../specs/041-profit-hybrid-platform/p1-k3-verification.md)，开启粘性时按租户和 `X-Moni-Session` 读取 `route_sessions`。首次选择记录 `establish`，命中且仍合格时记录 `inherit`。首选证据已撤回时，决策保留 `quality_evidence_withdrawn` 筛除原因。同档备选若被选中，本次请求只有一次尝试，`sequence=1`、`degradation=none`。客户请求明细把物理模型 ID 单列，与实际决策匹配，没有该值时同时省略标签和值。
 
 `route_decisions.request_shape.prior_cost` 中，首次派发前已知无前序成本时写入 `{"vector":{},"complete":true}`。`CostBasis.Vector` 使用 `omitzero`，只省略 nil，保留空映射和各币种金额。按租户和 `request_id` 读取原决策后，`ReplayRoute` 使用已存政策、请求形状、候选与抽签值复算。商品请求缺失向量时拒绝回放，显式 `null` 在解码时拒绝。旧记录不回填，准入公式和收费规则不变。
 

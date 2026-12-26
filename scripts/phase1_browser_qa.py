@@ -370,6 +370,16 @@ def settlement_for_request(request_id: str) -> str:
     return settlement
 
 
+def validate_k3_detail(rows: list[list[str]], expected: dict[str, str]) -> None:
+    fields = {}
+    for term, value in zip(rows[::2], rows[1::2]):
+        if term[0] != "DT" or value[0] != "DD" or term[1] in fields:
+            raise RuntimeError("K3 request detail has a missing or duplicated field label")
+        fields[term[1]] = value[1]
+    if len(rows) % 2 or any(fields.get(k) != v for k, v in expected.items()):
+        raise RuntimeError("K3 request detail field values do not match the request")
+
+
 def validate_k3_stream(wire: str) -> dict:
     frames = wire.replace("\r\n", "\n").strip().split("\n\n")
     if len(frames) < 4 or frames[-1] != "data: [DONE]" or frames.count("data: [DONE]") != 1:
@@ -697,13 +707,22 @@ class Browser:
         if matched != "1":
             raise RuntimeError("K3 stream must charge its full reservation for one upstream attempt")
         streamed.update(request_id=stream_id, settlement_id=stream_settlement)
+
         def check_detail(request_id: str, settlement: str, screenshot: pathlib.Path) -> str:
+            physical = phase1_fixture_psql_value(f"""
+                SELECT selected_physical_model_id FROM route_decisions WHERE request_id = '{request_id}'
+            """)
+            if not re.fullmatch(r"[0-9a-f-]{36}", physical):
+                raise RuntimeError("K3 requires one selected physical model")
             self.navigate("/requests?request_id=" + urllib.parse.quote(request_id), "调用记录")
-            self.wait(f"document.querySelector('.el-dialog')?.innerText.includes('{settlement}')", 30)
-            detail = self.text_value(".el-dialog")
-            if (request_id not in detail or "已结算" not in detail or K3_MODEL_NAME not in detail or
-                    "standard" not in detail or not re.search(r"服务档位[\s\S]{0,80}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", detail)):
-                raise RuntimeError("K3 request detail lost its identity, physical model, tier or settlement")
+            self.wait(f"document.querySelector('.el-dialog .detail-list')?.innerText.includes('{settlement}')", 30)
+            rows = self.evaluate("""[...document.querySelector('.el-dialog .detail-list').children]
+                .map(e => [e.tagName, e.innerText.trim()])""")
+            fields = {"请求 ID": request_id, "模型": K3_MODEL_NAME, "服务档位": "standard",
+                      "物理模型 ID": physical, "生成结果": "成功", "收费状态": "已结算", "结算单 ID": settlement}
+            if request_id == stream_id:
+                fields["完整用量（输入 / 输出）"] = "5 / 8"
+            validate_k3_detail(rows, fields)
             self.check_page_width("K3 request detail")
             self.screenshot(screenshot)
             return str(screenshot.relative_to(self.output))

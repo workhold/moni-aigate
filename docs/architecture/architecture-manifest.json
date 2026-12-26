@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T20:24:54Z",
-  "review_reason": "K3 商品专项验收覆盖会话回放、首派前备选、流式计量和资金恢复，保留已知空前序成本向量。既有缺失证据不回填，权限、准入和收费合同不变。",
-  "snapshot_sha256": "afdc030f45a64581ec10e5dde25302e36dfe9b27920901f767f8e4ed6864d9ff",
-  "architecture_sha256": "b4a9108ca82800a8b8003652cf668fb8385ec1aa8115eb8b01b4275cf031a2bf",
-  "history_sha256": "3594de30a9c9c39632b41816015b517b3b5f3c03737888f32c7effe2e9d1bb18",
+  "reviewed_at": "2026-12-26T20:34:21Z",
+  "review_reason": "双端截图复核发现物理模型 ID 缺少标签会错排后续收费字段，补上条件标签并逐行对照请求、决策和结算事实。",
+  "snapshot_sha256": "6f532a9c8ecdd56c01c990a5945893ed9c518308aa51f7114b4a4c2e332c08e4",
+  "architecture_sha256": "b6754d12d010faab199e1c1884893704ccf8b18a8227b652d73eb4811dda0b85",
+  "history_sha256": "125430d5045b0b6c57ed97ac198da58513be856db5f5c992a2fdf52dac39167e",
   "files": [
     {
       "path": ".dockerignore",
@@ -169,7 +169,7 @@
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "1c5a5ff6eee84419dbde809049111b81045a9a5b201506241420e0211b5daf94"
+      "sha256": "ab490cac9e648ffcbca404e60d44df6bb249b6fc5f7d1cdf6da904c366bd3541"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -6149,11 +6149,11 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "e95ac90e330af856bb9fe752beee8ebd650cf7eda096c4581f9d7cf4e392d576"
+      "sha256": "b446e93e4825c462325e1c20db4a22dae127c53aaf74db9d3a81eefa805e78f6"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
-      "sha256": "3c04abaef76eadee73b70d540fe3e89422607f55067be75f064415886f65aeb8"
+      "sha256": "94d79c8e26e312d039a2b52982de060887098940a2e6a8fda7ad523b088a7ba3"
     },
     {
       "path": "scripts/phase1_mock_acceptance_test.py",
@@ -6969,7 +6969,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p1-k3-verification.md",
-      "sha256": "b2be6104c547fcabc4264b7ac700e31765f5531c3c21374a6e113675cef2e3d8"
+      "sha256": "477569012fbd2a6b6851b2507f138624878dc0e761fb52e6f113355b5bee4ec7"
     },
     {
       "path": "specs/041-profit-hybrid-platform/p1-offer-route-guard.md",
@@ -7689,7 +7689,7 @@
     },
     {
       "path": "web/src/views/RequestsView.vue",
-      "sha256": "633f65fa5d5fff44ed6976e5a765c0ff0d6e21665fe8f0417274d251fabba2b4"
+      "sha256": "662a3ac95a6090fb7734a48543ec92995340569b5d2c7ebf8e527518540674ac"
     },
     {
       "path": "web/src/views/SecurityView.vue",

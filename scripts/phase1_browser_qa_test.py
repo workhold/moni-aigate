@@ -15,6 +15,16 @@ SPEC.loader.exec_module(MODULE)
 
 
 class BrowserProtocolTest(unittest.TestCase):
+    def test_k3_detail_rejects_unlabelled_values_and_shifted_fields(self):
+        rows = [["DT", "服务档位"], ["DD", "standard"], ["DT", "物理模型 ID"], ["DD", "pid"],
+                ["DT", "收费状态"], ["DD", "已结算"]]
+        expected = {"服务档位": "standard", "物理模型 ID": "pid", "收费状态": "已结算"}
+        MODULE.validate_k3_detail(rows, expected)
+        for broken in (rows[:2] + rows[3:], rows[:2] + rows[4:], rows[:-1], rows + rows,
+                       rows[:3] + [rows[-1], rows[4], rows[3]]):
+            with self.assertRaises(RuntimeError):
+                MODULE.validate_k3_detail(broken, expected)
+
     def test_k3_stream_requires_logical_model_and_single_final_usage(self):
         def event(**fields):
             return "data: " + json.dumps({"model": "k3-dynamic", **fields}) + "\n\n"
