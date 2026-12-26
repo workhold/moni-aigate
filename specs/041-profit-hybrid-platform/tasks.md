@@ -39,7 +39,9 @@
 - [x] 首批 direct 候选具有已知 CNY 成本和同场景质量证据；DeepSeek 为首选 mock/fixture 代表（备选 `glm-4.7-air`，全部本地 deterministic mock，不授予真实供应商资格）。
 - [x] 复用 033 cost_first/sticky/replay；成本、质量和利润硬过滤先于排序（专项单测与 PG 链路覆盖）。
 - [x] 响应回显商品 ID，客户请求详情显示实际服务模型/tier_changed（无降档结构下 tier_changed 恒不出现；物理模型按 `expose_to_customer` 披露）。
-- [ ] 完成专库、真实 main、桌面/390px、回退/冲突/未知核查和适用完整 029（未完成：实施会话 2026-11-27 因用量上限中断于环境诊断；继续步骤见交接文档 [docs/agents/handoff-2026-12-04.md](../../docs/agents/handoff-2026-12-04.md)）。
+- [x] 专库及本地真实主进程的非流式商品回显、桌面和 390px 披露与请求详情、完整 029，见[验证记录](../../docs/verification/041-p1-k3-dynamic.md)。
+- [x] [商品路由保护](p1-offer-route-guard.md)覆盖普通写入和激活、历史管理标记、公开披露与存量错位预占，保留普通模型回退。
+- [ ] K3 专项继续验证流式各块逻辑名、会话继承和回放、首派前备选、计量冲突与未知消费不重放。
 
 ## P2：薄执行接缝与统一控制台（分片实施）
 

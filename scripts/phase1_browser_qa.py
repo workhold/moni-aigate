@@ -370,6 +370,19 @@ def settlement_for_request(request_id: str) -> str:
     return settlement
 
 
+def validate_k3_route_history(observation: dict, offer_revision: int, *, observer: bool = False) -> None:
+    rows = observation["rows"]
+    # None means the action was absent. Observers must not get a write control,
+    # even a disabled one. Administrators must see why both actions are locked.
+    disabled = None if observer else True
+    if (any(observation[field] is not True for field in ("catalog_notice", "notice", "older_visible", "fits")) or
+            observation["edit_disabled"] is not disabled or
+            sorted(row["revision"] for row in rows) != [1, offer_revision] or
+            [row["revision"] for row in rows if row["active"]] != [offer_revision] or
+            any(row["disabled"] is not disabled for row in rows)):
+        raise RuntimeError(f"K3 history visibility or role guard failed (observer={observer}): {observation}")
+
+
 class Browser:
     def __init__(self, base_url: str, output: pathlib.Path):
         self.base_url = base_url.rstrip("/")
@@ -886,6 +899,77 @@ class Browser:
             raise RuntimeError("route edit did not preserve the two bindings and their advanced policy")
         return {"name": "同一渠道两个上游模型可编辑，仅改变所选权重，保留熔断与缓存策略", "viewport": viewport, "model_id": model_id}
 
+    def check_k3_route_history(self, fixture: dict, viewport: str, *, observer: bool = False) -> dict:
+        self.navigate("/platform/catalog", "模型与路由")
+        history = f'button[data-route-history="{fixture["model_id"]}"]'
+        self.wait(f"!!document.querySelector({json.dumps(history)}) && !document.querySelector('.el-loading-mask')")
+        observation = self.evaluate("""(selector => {
+            const open = document.querySelector(selector);
+            open.scrollIntoView({block:'center', inline:'center'});
+            const row = open.closest('.el-table__row');
+            const edit = row.querySelector('button[data-route-edit]');
+            const notice = row.querySelector('[data-testid=route-catalog-managed]');
+            const r = notice?.getBoundingClientRect();
+            return {edit_disabled: edit ? edit.disabled && !!edit.getClientRects().length : null,
+                    catalog_notice: !!r && r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= innerWidth &&
+                        r.top >= 0 && r.bottom <= innerHeight && notice.innerText.includes('商品发布流程')};
+        })(""" + json.dumps(history) + ")")
+        network = []
+        self.cdp.network_requests = network
+        try:
+            self.cdp.call("Network.enable")
+            self.click_visible(history)
+            self.wait("""(() => {
+                const root = document.querySelector('[data-testid=route-history-dialog]');
+                return root?.querySelector('[data-route-revision].active') &&
+                    !root.querySelector('.el-loading-mask,.el-alert--error') &&
+                    !root.closest('.el-overlay')?.getAnimations({subtree:true}).some(a => a.playState === 'running');
+            })()""")
+            # Measure after scrolling, so the evidence actually includes the
+            # old revision and its disabled rollback action on narrow screens.
+            observation.update(self.evaluate("""(() => {
+                const root = document.querySelector('[data-testid=route-history-dialog]');
+                const list = root.querySelector('.route-history-list');
+                list.scrollTop = list.scrollHeight;
+                const notice = root.querySelector('[data-testid=route-offer-managed]');
+                const older = list.querySelector('[data-route-revision="1"]');
+                const visible = (element, ...parents) => {
+                    if (!element?.checkVisibility({visibilityProperty:true, opacityProperty:true})) return false;
+                    const rects = [element, ...parents].map(e => e.getBoundingClientRect());
+                    return Math.max(0, ...rects.map(r => r.left)) < Math.min(innerWidth, ...rects.map(r => r.right)) &&
+                           Math.max(0, ...rects.map(r => r.top)) < Math.min(innerHeight, ...rects.map(r => r.bottom));
+                };
+                const rows = [...list.querySelectorAll('[data-route-revision]')].map(row => {
+                    const buttons = row.querySelectorAll('button');
+                    const button = buttons[0];
+                    return {revision: Number(row.dataset.routeRevision), active: row.classList.contains('active'),
+                            disabled: !button ? null : buttons.length === 1 && button.disabled &&
+                                !!button.getClientRects().length && button.matches('[aria-label^="激活路由版本"]')};
+                });
+                return {notice: visible(notice, root) && notice.innerText.includes('商品发布流程'),
+                        older_visible: visible(older?.querySelector('button') || older, list, root),
+                        fits: [root, list].every(e => e.scrollWidth <= e.clientWidth + 1), rows};
+            })()"""))
+            validate_k3_route_history(observation, fixture["offer_revision"], observer=observer)
+            self.check_page_width("K3 route history")
+        finally:
+            self.cdp.call("Network.disable")
+            self.cdp.network_requests = None
+        history_path = f"/api/platform/models/{fixture['model_id']}/route-revisions"
+        if (not any(address == self.base_url + history_path for _, address in network) or
+                any(method != "GET" or not address.startswith(self.base_url + "/") for method, address in network)):
+            raise RuntimeError("K3 route history did not use read-only same-origin requests")
+        folder = self.output / "P1-UI-02"
+        folder.mkdir(parents=True, exist_ok=True)
+        role = "observer" if observer else "admin"
+        screenshot = folder / f"k3-route-history-{role}-{viewport}.png"
+        self.screenshot(screenshot)
+        self.click_text("关闭", "[data-testid=route-history-dialog] .el-dialog__footer button")
+        self.wait("!document.querySelector('[data-testid=route-history-dialog]')")
+        name = "值班角色可读 K3 路由历史且没有编辑或切换按钮" if observer else "K3 模型和路由历史展示商品发布提示，禁用普通编辑和版本切换"
+        return {"name": name, "role": role, "viewport": viewport,
+                "model_id": fixture["model_id"], "screenshot": str(screenshot.relative_to(self.output)), **observation}
+
     def check_route_history_rollback(self, model: str) -> dict:
         rows = self.api("/api/platform/models")["data"]
         selected = next((row for row in rows if row.get("public_name") == model), None)
@@ -1107,7 +1191,8 @@ class Browser:
             account.close()
         return {"name": "管理员实际修改现有账号的角色，回读财务审批权限，旧会话失效，重新登录后保留原租户所有者角色"}
 
-    def check_platform_observer(self) -> dict:
+    def check_platform_observer(self, k3_fixture: dict | None = None) -> dict:
+        route_checks = []
         fixture = uuid.uuid4().hex[:12]
         email = f"qa-platform-observer-{fixture}@example.com"
         passphrase = uuid.uuid4().hex
@@ -1148,10 +1233,14 @@ class Browser:
                     raise RuntimeError("observer can see channel write actions")
             if account.evaluate("fetch('/api/platform/credits',{credentials:'include',cache:'no-store'}).then(response=>response.status)") != 403:
                 raise RuntimeError("observer reached the finance credit ledger")
+            if k3_fixture:
+                for viewport, width, height in VIEWPORTS:
+                    account.viewport(width, height)
+                    route_checks.append(account.check_k3_route_history(k3_fixture, viewport, observer=True))
         finally:
             self.last_login = max(self.last_login, account.last_login)
             account.close()
-        return {"name": "管理员把账号改为平台只读值班；重新登录可读网关监控与审计页，页面无渠道或角色写按钮，财务接口保持 403"}
+        return {"name": "管理员把账号改为平台只读值班；重新登录可读网关监控与审计页，页面无渠道或角色写按钮，财务接口保持 403", "route_history": route_checks}
 
     def check_tenant_ownership_transfer(self) -> dict:
         fixture = uuid.uuid4().hex[:12]
@@ -2220,6 +2309,8 @@ def run(args: argparse.Namespace) -> int:
             if release_fixture:
                 close_release_dialog(browser)
             if accounts:
+                if k3_fixture:
+                    admin_checks.append(browser.check_k3_route_history(k3_fixture, viewport))
                 admin_checks.append(browser.check_route_history_rollback(chat_model))
                 admin_checks.append(browser.check_route_edit_preserves_policy(chat_model, viewport))
             admin_checks.extend(check_platform_navigation(browser))
@@ -2402,7 +2493,7 @@ def run(args: argparse.Namespace) -> int:
                 role_change = browser.check_platform_account_role(width, height)
                 evidence.record(browser, "P1-ID-02", viewport, width, [role_change, check_page(browser, "/platform/users", "平台账号")], args.final)
                 if viewport == "desktop":
-                    observer = browser.check_platform_observer()
+                    observer = browser.check_platform_observer(k3_fixture)
                     evidence.record(browser, "P1-ID-02", viewport, width, [observer], args.final)
                 transfer = browser.check_tenant_ownership_transfer()
                 evidence.record(browser, "P1-ID-02", viewport, width, [transfer], args.final)

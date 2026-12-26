@@ -34,6 +34,30 @@ class BrowserProtocolTest(unittest.TestCase):
             browser.click_row_action("model", "公开设置")
         self.assertEqual(2, browser.evaluate.call_count)
 
+    def test_managed_history_requires_notice_and_disabled_historical_and_active_buttons(self):
+        validate = MODULE.validate_k3_route_history
+        older = {"revision": 1, "active": False, "disabled": True}
+        current = {"revision": 2, "active": True, "disabled": True}
+        valid = {"notice": True, "catalog_notice": True, "edit_disabled": True,
+                 "older_visible": True, "fits": True, "rows": [current, older]}
+        validate(valid, 2)
+        for sample in [
+            *({field: False} for field in ("notice", "catalog_notice", "edit_disabled", "older_visible", "fits")),
+            {"rows": [current]},
+            {"rows": [older]},
+            {"rows": [current, {**older, "disabled": False}]},
+            {"rows": [current, {**older, "disabled": None}]},
+            {"rows": [current, {**older, "active": True}]},
+            {"rows": [{**current, "disabled": False}, older]},
+        ]:
+            with self.subTest(sample=sample), self.assertRaises(RuntimeError):
+                validate({**valid, **sample}, 2)
+        observer = {**valid, "edit_disabled": None, "rows": [{**row, "disabled": None} for row in valid["rows"]]}
+        validate(observer, 2, observer=True)
+        for sample in [valid, {**observer, "edit_disabled": True}, {**observer, "rows": valid["rows"]}]:
+            with self.subTest(sample=sample), self.assertRaises(RuntimeError):
+                validate(sample, 2, observer=True)
+
     def test_public_model_is_not_toggled_off_when_already_public(self):
         class FakeBrowser:
             def __init__(self):

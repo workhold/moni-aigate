@@ -10417,3 +10417,41 @@ bound quality alert thresholds by alert kind at the HTTP boundary
 - modified `web/tests/gateway-config.test.mjs`
 
 </details>
+
+## 2026-12-26T12:33:05Z · f9022b8c5db5
+
+按逻辑模型历史保护商品路由，公开披露与预占匹配活动版本，值班可查历史，新增两个管理归属索引及多角色回归。复核发布、授权、请求、结算及限定本地验收边界。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2838 个源文件；本次 27 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `docs/verification/041-p1-k3-dynamic.md`
+- modified `internal/billing/economics.go`
+- modified `internal/billing/k3_dynamic_integration_test.go`
+- modified `internal/catalog/public_catalog.go`
+- modified `internal/catalog/route_activate.go`
+- modified `internal/catalog/route_edit.go`
+- modified `internal/catalog/route_revisions.go`
+- modified `internal/catalog/service_offer_disclosure_integration_test.go`
+- modified `internal/catalog/store.go`
+- modified `internal/server/billing_handlers.go`
+- modified `internal/server/catalog_handlers.go`
+- modified `internal/server/k3_dynamic_integration_test.go`
+- modified `internal/server/queries.go`
+- modified `internal/server/route_revisions_integration_test.go`
+- added `migrations/current_034_offer_route_ownership.sql`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/phase1_browser_qa_test.py`
+- modified `specs/041-profit-hybrid-platform/p1-k3-dynamic.md`
+- added `specs/041-profit-hybrid-platform/p1-offer-route-guard.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/components/RouteRevisions.vue`
+- modified `web/src/route-revisions.ts`
+- modified `web/src/session.ts`
+- modified `web/src/views/PlatformView.vue`
+- modified `web/tests/route-revisions.test.mjs`
+
+</details>

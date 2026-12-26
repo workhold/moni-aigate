@@ -38,6 +38,9 @@ func (s *Store) ActivateRouteRevision(ctx context.Context, actor, model string, 
 	if target == current {
 		return current, nil
 	}
+	if e = requireOrdinaryRoute(ctx, tx, model); e != nil {
+		return 0, e
+	}
 	// The database trigger meter_model_route_matches already rejects an
 	// active revision without a matching published policy and profile.
 	var published bool

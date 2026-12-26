@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
+	"github.com/moni-ai/moni-aigate/internal/catalog"
 	"strconv"
 	"time"
 )
@@ -137,7 +138,7 @@ func modelSelect() string {
 func modelSelectFor(publication bool) string {
 	publicationColumns := ""
 	if publication {
-		publicationColumns = ",m.public_visible,m.public_revision::text AS public_revision,c.schema_id,encode(c.schema_digest,'hex') AS schema_digest,'default' AS variant_key"
+		publicationColumns = ",m.public_visible,m.public_revision::text AS public_revision,c.schema_id,encode(c.schema_digest,'hex') AS schema_digest,'default' AS variant_key," + catalog.OfferManagedSQL + " AS service_offer_managed"
 	}
 	return `WITH instant AS MATERIALIZED (SELECT clock_timestamp() AS at) SELECT m.id` + publicationColumns + `,m.public_name,m.enabled,meter_model_profile(m.id) AS profile,m.profile_version,COALESCE(NULLIF(meter_model_profile(m.id)->>'protocol',''),'openai_chat') AS protocol,m.active_revision,m.active_revision AS revision,m.created_at,(meter_model_profile(m.id)->>'context_limit')::bigint AS context_limit,(meter_model_profile(m.id)->>'output_limit')::bigint AS output_limit,(meter_model_profile(m.id)->>'default_output_limit')::bigint AS default_output_limit,(meter_model_profile(m.id)->>'input_token_upper_bound')::bigint AS input_token_upper_bound,(meter_model_profile(m.id)->>'supports_tools')::boolean AS supports_tools,'profile_input_bound' AS reservation_strategy,jsonb_build_object('model_id',m.id,'source','default','status',CASE WHEN p.id IS NULL THEN 'unavailable' ELSE 'available' END,'price_group_id',NULL::text,'price_version_id',p.id,'schema_id',c.schema_id,'schema_digest',encode(c.schema_digest,'hex'),'variant_key','default','currency','COIN','rates',CASE WHEN p.id IS NULL THEN NULL ELSE convert_from(p.rates_canonical,'UTF8')::jsonb END,'effective_at',CASE WHEN p.id IS NULL THEN NULL ELSE pricing_time(p.effective_at) END,'as_of',pricing_time(instant.at)) AS default_price FROM instant CROSS JOIN models m JOIN model_capability_versions c ON c.id=m.profile_version AND c.model_id=m.id LEFT JOIN LATERAL(SELECT id,rates_canonical,effective_at FROM price_versions WHERE model_id=m.id AND price_group_id IS NULL AND schema_id=c.schema_id AND schema_digest=c.schema_digest AND variant_key='default' AND effective_at<=instant.at ORDER BY effective_at DESC,created_at DESC,id DESC LIMIT 1)p ON true`
 }
@@ -196,10 +197,8 @@ func (s *Server) platformModels(c *gin.Context) {
 		m["bindings"] = bindings
 		var mode, unknown string
 		var failureThreshold, openMS, halfOpenTokens, cacheTTL int
-		var serviceOfferManaged bool
-		e = s.Pool.QueryRow(c.Request.Context(), `SELECT p.cost_mode,p.unknown_cost_policy,p.failure_threshold,p.open_ms,p.half_open_tokens,p.cache_ttl_seconds,
-			p.execution_policy_version_id IS NOT NULL OR EXISTS(SELECT 1 FROM service_offer_versions o WHERE o.route_policy_version_id=p.id)
-			FROM route_policy_versions p WHERE p.model_id=$1 AND p.revision=$2`, m["id"], revision).Scan(&mode, &unknown, &failureThreshold, &openMS, &halfOpenTokens, &cacheTTL, &serviceOfferManaged)
+		e = s.Pool.QueryRow(c.Request.Context(), `SELECT p.cost_mode,p.unknown_cost_policy,p.failure_threshold,p.open_ms,p.half_open_tokens,p.cache_ttl_seconds
+			FROM route_policy_versions p WHERE p.model_id=$1 AND p.revision=$2`, m["id"], revision).Scan(&mode, &unknown, &failureThreshold, &openMS, &halfOpenTokens, &cacheTTL)
 		if errors.Is(e, pgx.ErrNoRows) {
 			mode, unknown = "manual", "allow"
 		} else if e != nil {
@@ -211,7 +210,6 @@ func (s *Server) platformModels(c *gin.Context) {
 		m["open_ms"] = openMS
 		m["half_open_tokens"] = halfOpenTokens
 		m["cache_ttl_seconds"] = cacheTTL
-		m["service_offer_managed"] = serviceOfferManaged
 	}
 	s.ok(c, v)
 }

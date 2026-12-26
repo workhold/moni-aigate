@@ -434,6 +434,11 @@ func (s *Store) publishDynamicOffer(ctx context.Context, actor, model string, ex
 		}
 		return 0, ErrConflict
 	}
+	if offer == nil {
+		if e = requireOrdinaryRoute(ctx, tx, model); e != nil {
+			return 0, e
+		}
+	}
 	var previous routeEditSnapshot
 	if preserveExisting {
 		previous, e = routeEditBase(ctx, tx, model, revision, profileVersion, policy.CostPolicy)

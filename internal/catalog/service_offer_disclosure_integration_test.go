@@ -166,6 +166,11 @@ func k3DisclosureJSON(t *testing.T, mutate func(map[string]any)) string {
 
 func (f *k3Fixture) publish(t *testing.T, mutate func(map[string]any), policy routing.DynamicPolicy, bindings []catalog.BindingInput) (int64, string, error) {
 	t.Helper()
+	return f.publishAt(t, 1, mutate, policy, bindings)
+}
+
+func (f *k3Fixture) publishAt(t *testing.T, expected int64, mutate func(map[string]any), policy routing.DynamicPolicy, bindings []catalog.BindingInput) (int64, string, error) {
+	t.Helper()
 	ids := map[string]string{}
 	for _, name := range []string{"fx", "task", "quality", "execution", "economics", "transparency"} {
 		ids[name] = uuid.NewString()
@@ -207,7 +212,7 @@ func (f *k3Fixture) publish(t *testing.T, mutate func(map[string]any), policy ro
 		policy.CostPolicy.UnknownCostPolicy = "deny"
 	}
 	input := catalog.ServiceOfferInput{Kind: "branded_dynamic", PriceVersionID: f.offer.priceID, DisclosureVersionID: f.offer.disclosureID, TaskPolicyVersionID: ids["task"], QualityPolicyVersionID: ids["quality"], EconomicsVersionID: ids["economics"], TransparencyPolicyVersionID: ids["transparency"], ExecutionPolicyVersionID: ids["execution"], ApprovalEvidenceID: "approval:k3-p1"}
-	return catalog.New(f.pool, nil).PublishServiceOffer(f.ctx, f.admin, f.model, 1, bindings, policy, routing.DefaultBreakerConfig(), input)
+	return catalog.New(f.pool, nil).PublishServiceOffer(f.ctx, f.admin, f.model, expected, bindings, policy, routing.DefaultBreakerConfig(), input)
 }
 
 func TestK3DynamicDisclosureValidatesAgainstRoute(t *testing.T) {
@@ -393,5 +398,130 @@ func TestK3DynamicPublicDisclosureFollowsOfferState(t *testing.T) {
 	}
 	if len(page.Data) != 1 || page.Data[0].DynamicOffer != nil {
 		t.Fatalf("withdrawn offer still disclosed: %+v", page.Data)
+	}
+}
+
+func TestK3OrdinaryRouteGuard(t *testing.T) {
+	f := k3DB(t)
+	store := catalog.New(f.pool, nil)
+	revision, offer, err := f.publish(t, nil, routing.DynamicPolicy{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expose := true
+	bindings := []catalog.BindingInput{{ChannelID: f.chA, UpstreamModel: k3UpstreamA, Priority: 1, Weight: 1, MaxInflight: 4, ExposeToCustomer: &expose}}
+	if _, err = store.ActivateRouteRevision(f.ctx, f.admin, f.model, 1, revision); !errors.Is(err, catalog.ErrConflict) {
+		t.Fatalf("stale activation: %v", err)
+	}
+	if _, err = store.Publish(f.ctx, f.admin, f.model, 1, bindings); !errors.Is(err, catalog.ErrConflict) {
+		t.Fatalf("stale publication: %v", err)
+	}
+	var audits int
+	if err = f.pool.QueryRow(f.ctx, `SELECT count(*) FROM audit_events`).Scan(&audits); err != nil {
+		t.Fatal(err)
+	}
+	check := func(current, target int64) {
+		t.Helper()
+		if got, err := store.ActivateRouteRevision(f.ctx, f.admin, f.model, current, current); err != nil || got != current {
+			t.Errorf("idempotent activation: %d %v", got, err)
+		}
+		if _, err := store.ActivateRouteRevision(f.ctx, f.admin, f.model, current, target); !errors.Is(err, catalog.ErrRouteEditManaged) {
+			t.Errorf("ordinary activation: %v", err)
+		}
+		if _, err := store.Publish(f.ctx, f.admin, f.model, current, bindings); !errors.Is(err, catalog.ErrRouteEditManaged) {
+			t.Errorf("ordinary publication: %v", err)
+		}
+		if _, err := store.EditRouteBindings(f.ctx, f.admin, f.model, current, bindings, routing.DefaultCostPolicy()); !errors.Is(err, catalog.ErrRouteEditManaged) {
+			t.Errorf("ordinary edit: %v", err)
+		}
+		history, _, err := store.ListRouteRevisions(f.ctx, f.model, nil)
+		if err != nil || len(history) != 2 {
+			t.Fatalf("immutable history: %v rows %v", len(history), err)
+		}
+		for _, row := range history {
+			if !row.OfferManaged || row.Active != (row.Revision == current) {
+				t.Errorf("unexpected managed projection for %d", row.Revision)
+			}
+		}
+		var count int
+		if err := f.pool.QueryRow(f.ctx, `SELECT count(*) FROM audit_events`).Scan(&count); err != nil || count != audits {
+			t.Errorf("rejected operation wrote audit: %d vs %d %v", count, audits, err)
+		}
+	}
+	check(revision, 1)
+	if _, err = f.pool.Exec(f.ctx, `UPDATE service_offer_states SET state='withdrawn',revision=revision+1,updated_by=$1 WHERE offer_version_id=$2`, f.admin, offer); err != nil {
+		t.Fatal(err)
+	}
+	check(revision, 1)
+	// Simulate a previously detached model. Ownership survives both withdrawal and rollback.
+	if _, err = f.pool.Exec(f.ctx, `UPDATE models SET active_revision=1 WHERE id=$1`, f.model); err != nil {
+		t.Fatal(err)
+	}
+	check(1, revision)
+}
+
+func TestK3ActiveRouteDisclosure(t *testing.T) {
+	f := k3DB(t)
+	// Do not hold a result set open while validating disclosures on the pool.
+	cfg := f.pool.Config()
+	cfg.MaxConns = 1
+	reader, err := pgxpool.NewWithConfig(f.ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	store := catalog.New(reader, nil)
+	for _, item := range []struct {
+		expected  int64
+		statement string
+	}{{1, "并非固定 K3 A"}, {2, "并非固定 K3 B"}} {
+		if _, _, err := f.publishAt(t, item.expected, func(body map[string]any) { body["statement"] = item.statement }, routing.DynamicPolicy{}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		revision int64
+		want     string
+	}{{3, "并非固定 K3 B"}, {2, "并非固定 K3 A"}, {1, ""}} {
+		if _, err := f.pool.Exec(f.ctx, `UPDATE models SET public_visible=true,active_revision=$2 WHERE id=$1`, f.model, tc.revision); err != nil {
+			t.Fatal(err)
+		}
+		page, err := store.PublicModels(f.ctx, catalog.PublicCatalogFilter{})
+		if err != nil || len(page.Data) != 1 {
+			t.Fatalf("public models: %v %v", len(page.Data), err)
+		}
+		offer := page.Data[0].DynamicOffer
+		if tc.want == "" && offer != nil || tc.want != "" && (offer == nil || offer.Statement != tc.want) {
+			t.Errorf("wrong disclosure for revision %d: %+v", tc.revision, offer)
+		}
+	}
+}
+
+func TestK3OrdinaryRouteGuardRecognizesPolicyHistory(t *testing.T) {
+	f := k3DB(t)
+	store := catalog.New(f.pool, nil)
+	rows, _, err := store.ListRouteRevisions(f.ctx, f.model, nil)
+	if err != nil || len(rows) != 1 || rows[0].OfferManaged {
+		t.Fatalf("plain route marked as managed: %v", err)
+	}
+	// An inactive route with an execution policy already gives ownership to
+	// the offer workflow, even if no offer row is available for the revision.
+	if _, err = f.pool.Exec(f.ctx, `WITH policy AS (
+		INSERT INTO execution_policy_versions(created_by) VALUES ($1) RETURNING id
+	),
+	route AS (
+		INSERT INTO route_policy_versions(model_id,revision,execution_policy_version_id)
+		SELECT $2,2,id FROM policy RETURNING id
+	)
+	INSERT INTO model_bindings(route_policy_version_id,channel_id,channel_version_id,upstream_model,physical_model_id,weight,max_inflight)
+	SELECT id,$3,$4,$5,$6,1,4 FROM route`, f.admin, f.model, f.chA, f.verA, k3UpstreamA, f.physA); err != nil {
+		t.Fatal(err)
+	}
+	rows, _, err = store.ListRouteRevisions(f.ctx, f.model, nil)
+	if err != nil || len(rows) != 2 || !rows[0].OfferManaged || !rows[1].OfferManaged {
+		t.Fatalf("execution policy did not protect model history: %v", err)
+	}
+	if _, err = store.ActivateRouteRevision(f.ctx, f.admin, f.model, 1, 2); !errors.Is(err, catalog.ErrRouteEditManaged) {
+		t.Fatalf("activation on policy-managed model: %v", err)
 	}
 }
