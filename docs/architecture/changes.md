@@ -11537,3 +11537,37 @@ K3 商品专项验收覆盖会话回放、首派前备选、流式计量和资�
 - added `web/tests/zq-chat-usage.test.mjs`
 
 </details>
+
+## 2026-12-26T22:00:16Z · 72473f25d1d9
+
+ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧，分页加载渠道并移除推断的供应商标签。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 11 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/provider/response.go`
+- modified `internal/provider/usage.go`
+- modified `internal/provider/zq_usage_test.go`
+- modified `internal/server/zq_usage_integration_test.go`
+- modified `specs/041-profit-hybrid-platform/p3-zq-direct-usage.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/model-contract.ts`
+- modified `web/src/views/PlatformView.vue`
+- modified `web/tests/zq-chat-usage.test.mjs`
+
+</details>
+
+## 2026-12-26T22:00:44Z · 87f1676f2e26
+
+模型创建切出 Chat 协议时清除直连计量选择，避免切回后意外启用。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `web/src/views/PlatformView.vue`
+
+</details>

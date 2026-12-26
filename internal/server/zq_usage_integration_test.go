@@ -33,7 +33,8 @@ func TestZQDirectMeteringAndCustomerBoundary(t *testing.T) {
 				}
 				if tc.stream {
 					w.Header().Set("Content-Type", "text/event-stream")
-					for _, s := range []string{gatewayContent, gatewayFinish, decorate(gatewayUsage), "[DONE]"} {
+					progress := strings.TrimSuffix(gatewayContent, "}") + `,"usage":{"prompt_tokens":10,"completion_tokens":1,"total_tokens":11}}`
+					for _, s := range []string{progress, gatewayFinish, decorate(gatewayUsage), "[DONE]"} {
 						fmt.Fprintf(w, "data: %s\n\n", s)
 					}
 				} else {

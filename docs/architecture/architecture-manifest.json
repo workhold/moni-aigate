@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T21:54:06Z",
-  "review_reason": "增加限定渠道的 ZQ Chat 用量合同及管理台选择，确认普通渠道、客户字段、计量总量和结算边界不变。",
-  "snapshot_sha256": "587acc1fee96c0d2171ceeef3cdb18c86fbafff5b4d53c55e0f90f43d722194e",
-  "architecture_sha256": "7c8d0acac911a3a28d62a0ffcb5c760632cf19149525e9bebc25b06327499575",
-  "history_sha256": "672702a2d2c016e4266ce188866c7c14bb9bef39e554d22f8212e08ae65bd75a",
+  "reviewed_at": "2026-12-26T22:00:44Z",
+  "review_reason": "模型创建切出 Chat 协议时清除直连计量选择，避免切回后意外启用。",
+  "snapshot_sha256": "87f1676f2e26b16e98ae3616248480c623a912718f6a08b71143849cac37f02f",
+  "architecture_sha256": "4a25b7000334a6dca03d080e27e8ece71957240b9864a33b608f9793f6084b69",
+  "history_sha256": "38c8647f1c34519e27ca0659154061b9e6269f951d4b750c0e325ca0b6640719",
   "files": [
     {
       "path": ".dockerignore",
@@ -165,11 +165,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "0c1d72d141e3387bf4b45eaabb44beee92916ebe7783ace7ccc6d4fcd51890df"
+      "sha256": "9869baf2e58513b1e127f3251cbc4c9d1930a0955618a621ab2b57844bce83af"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "14c96ab655e250e0585d37037b68f4f70449262553e8b33e106b6d44aa5039e4"
+      "sha256": "04c1394ba61a178e23fb76e0229d3c00949189c42ebfec2f1f434045f36e1175"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -4425,7 +4425,7 @@
     },
     {
       "path": "internal/provider/response.go",
-      "sha256": "061a85e7d657d99b6173798ac441b2137fc07e7f09aa136b4b5f023d180cf5e9"
+      "sha256": "fdd0e8f4cfb7dea9d7bc384c04e167afb82c0189d038faf88512c1aebaa95114"
     },
     {
       "path": "internal/provider/response_test.go",
@@ -4457,11 +4457,11 @@
     },
     {
       "path": "internal/provider/usage.go",
-      "sha256": "791e25e9dd587e5360065c6554d266d5426b65e6a1ccca91f927cf333cdc7b1d"
+      "sha256": "800229f2d82f374ea44a11bf16fb5d30dd92cf0d3bc3a8a5750b52b186758130"
     },
     {
       "path": "internal/provider/zq_usage_test.go",
-      "sha256": "b2755c7ff74f788fa472f0d23a59e646fc6a0393c767d0e4970750cff1cb3043"
+      "sha256": "b8a7071a07317b1b81bb437825cd40f3b15c77ed29e30328dbb9e5faa845d453"
     },
     {
       "path": "internal/realtime/realtime.go",
@@ -5397,7 +5397,7 @@
     },
     {
       "path": "internal/server/zq_usage_integration_test.go",
-      "sha256": "6b68515ba093cb7e7fe4ae3d9a06bfd9064949f47e32777bec8aa62ee9b0c3c8"
+      "sha256": "cf28b3994b395c57319c5843121e0606d31842e7cc1cd970f722c30f8a500d96"
     },
     {
       "path": "internal/strictjson/parse.go",
@@ -7053,7 +7053,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p3-zq-direct-usage.md",
-      "sha256": "976f72a4d8594c35a9be72690f65f849a93d94bd67a6012a509469fb64bbea61"
+      "sha256": "9f5c2400e6151a1b61fb3127c7ab169a7f08a36341232697dd0c279eaf6633a2"
     },
     {
       "path": "specs/041-profit-hybrid-platform/spec.md",
@@ -7061,7 +7061,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "5c310a9503e29afb1f5c4bf78d2a50d9c25da0b1076ef8f19f36bd997af39b5f"
+      "sha256": "58e37aac142e39e322cc8e58202aa0ecf679619ff7c8d56de18eaf097e2faed5"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -7481,7 +7481,7 @@
     },
     {
       "path": "web/src/model-contract.ts",
-      "sha256": "cd6ac0ebae912baec1a6674693c4ad1a622fab81be762d42a4807c6c432c945c"
+      "sha256": "ca45626a168f2c020ebb960ad14944272dcea1ad626329d608671ea6ed29c819"
     },
     {
       "path": "web/src/navigation.ts",
@@ -7673,7 +7673,7 @@
     },
     {
       "path": "web/src/views/PlatformView.vue",
-      "sha256": "58baf30096869b9e2d0cacce06e40173eea64f34d7df397fe916bedceff902a0"
+      "sha256": "6c1bf546372cec977ec08f4011ec308096df13f3db1643bd1bdce98214f7bd45"
     },
     {
       "path": "web/src/views/PlaygroundView.vue",
@@ -8017,7 +8017,7 @@
     },
     {
       "path": "web/tests/zq-chat-usage.test.mjs",
-      "sha256": "dc0af6517c4f4b6b0a769de861a65e2ace505ce9ffff6be4f5ee9c0110ddaee6"
+      "sha256": "f26f2a4f7bb562e1ef2f40c0d672f0d053b202fdcbcd6994761441306676564d"
     },
     {
       "path": "web/tsconfig.json",

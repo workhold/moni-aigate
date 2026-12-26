@@ -8,6 +8,7 @@ import (
 
 type usageTracker struct {
 	zqFlash                      bool
+	zqCached                     bool
 	createdCache                 int64
 	value                        Usage
 	seen                         bool
@@ -137,6 +138,7 @@ func (t *usageTracker) parseChatUsage(raw []byte) (Usage, bool) {
 			return u, false
 		}
 		t.createdCache = createdCache
+		t.zqCached = cachedDetailPresent || hitPresent
 	}
 	if hitPresent && cachedDetailPresent && hit != cachedDetail {
 		u.Status = UsageConflicting
@@ -181,6 +183,56 @@ func knownChatUsageKey(k string) bool {
 		return true
 	}
 	return false
+}
+
+// ZQ includes cumulative counts on choice chunks, sometimes without the
+// prompt breakdown. Only a separate post-finish usage frame can be final.
+// A terminal observation must agree with any explicitly reported cache split.
+func (t *usageTracker) observeStream(raw []byte, usageOnly, finished bool) Usage {
+	if !t.zqFlash {
+		return t.observe(raw)
+	}
+	if t.value.Status == UsageConflicting {
+		return t.value
+	}
+	var frame = usageTracker{zqFlash: true}
+	u, complete := frame.parseChatUsage(raw)
+	if u.Status == UsageMissing {
+		if t.seen {
+			return t.value
+		}
+		return u
+	}
+	invalid := !complete || (usageOnly && !finished)
+	if t.seen {
+		prev := t.value
+		invalid = invalid || u.InputTokens != prev.InputTokens || u.OutputTokens < prev.OutputTokens || u.ReasoningTokens < prev.ReasoningTokens
+		if t.zqCached {
+			if frame.zqCached {
+				invalid = invalid || u.CachedTokens != prev.CachedTokens
+			} else {
+				invalid = invalid || usageOnly
+				u.CachedTokens, frame.zqCached = prev.CachedTokens, true
+			}
+		}
+		if t.createdCache >= 0 {
+			if frame.createdCache >= 0 {
+				invalid = invalid || t.createdCache != frame.createdCache
+			} else {
+				invalid = invalid || usageOnly
+				frame.createdCache = t.createdCache
+			}
+		}
+		if t.complete {
+			invalid = invalid || !usageOnly || u != prev || frame.zqCached != t.zqCached || frame.createdCache != t.createdCache
+		}
+	}
+	if invalid {
+		u.Status = UsageConflicting
+	}
+	t.zqCached, t.createdCache = frame.zqCached, frame.createdCache
+	t.seen, t.value, t.complete = true, u, usageOnly && !invalid
+	return u
 }
 
 func (t *usageTracker) observe(raw []byte) Usage {

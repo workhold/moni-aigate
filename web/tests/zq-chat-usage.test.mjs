@@ -9,6 +9,7 @@ const base = { public_name: 'one', protocol: 'openai_chat', context_limit: 100, 
 
 test('strict is the default, external channels are excluded and switching protocol clears the selection', () => {
   assert.deepEqual(chatUsageOptions(channels).map(row => row.value), ['', direct.id])
+  assert.equal(chatUsageOptions(channels)[1].label, 'test · d87b13e3')
   assert.deepEqual(withChatUsage(base, '', channels), base)
   const switched = { ...base, protocol: 'openai_responses' }
   assert.deepEqual(withChatUsage(switched, direct.id, channels), switched)

@@ -34,7 +34,7 @@ import { canReadPlatformHistory, isAdmin, isApprover, isFinance, session } from 
 import { protocolInfo, protocols } from '../inference'
 import { chatUsageOptions, modelGenerationSettings, withChatUsage } from '../model-contract'
 import { parsePriceVersion } from '../pricing'
-import { parseCostVersion } from '../cost-aware-routing'
+import { parseCostVersion, readConfigurationRows } from '../cost-aware-routing'
 import { parseTextRetailQuantitiesWire } from '../metering-wire'
 import type { DiscoveryChannel } from '../discovery'
 import { gatewayKind, gatewayKinds, parseGatewayChannel } from '../gateway-onboarding'
@@ -69,7 +69,7 @@ const walletSingleOperator = ref(false)
 const canCreateWalletFinance = computed(() => canCreateFinance.value || isAdmin.value && walletSingleOperator.value)
 const canCreateCurrentFinance = computed(() => ['credits', 'refunds'].includes(resource.value) ? canCreateWalletFinance.value : canCreateFinance.value)
 const modelFields: Field[] = [{ key: 'public_name', title: '对外模型名称', required: true, placeholder: '例如：gpt-team' }, { key: 'protocol', title: '调用协议', kind: 'select', required: true, initial: 'openai_chat', options: protocols.map(p => ({ label: p.title, value: p.id })), hint: '每个模型使用固定协议；路由池中的所有渠道须支持该协议，不进行跨协议转换。' }, { key: 'context_limit', title: '总上下文窗口（Tokens）', kind: 'integer', required: true, initial: 8192, min: 1 }, { key: 'input_token_upper_bound', title: '计费输入硬上界（可选）', kind: 'integer', min: 1, placeholder: '留空使用完整上下文窗口', hint: '没有单独的供应商输入硬界时，使用完整上下文窗口，不要减去输出上限。两个独立上界可能保守过预占；更小输入界须有供应商强制保证，不能填写近似分词估算。' }, { key: 'output_limit', title: '最大计费输出（Tokens）', kind: 'integer', required: true, initial: 2048, min: 1 }, { key: 'default_output_limit', title: '默认输出上限（Tokens）', kind: 'integer', required: true, initial: 512, min: 1 }, { key: 'supports_tools', title: '支持客户端函数工具转发', kind: 'check', initial: false },
-  { key: 'zq_usage_channel', title: '用量校验', kind: 'select', placeholder: '标准严格校验', hint: '仅在该直连渠道由 ZQ 提供 deepseek-flash 时选择。其他渠道和模型仍按标准校验。发布后不能修改此选项。' },
+  { key: 'zq_usage_channel', title: 'ZQ 计量渠道', kind: 'select', placeholder: '标准严格校验', hint: '列表包含全部直连渠道。仅为 ZQ 的 deepseek-flash 选择对应渠道。创建后不能修改此项，更换供应商请新建渠道。' },
 ]
 const configs: Record<string, Config> = {
   tenants: { title: '客户与成员', eyebrow: 'TENANT MANAGEMENT', description: '邀请客户、分配模型授权与成员角色，数据访问始终限定在租户内。', endpoint: '/platform/tenants', createTitle: '创建客户', columns: [{ key: 'name', title: '客户名称', minWidth: 180 }, { key: 'owner_email', title: '所有者邮箱', minWidth: 210 }, { key: 'status', title: '状态', type: 'status', width: 100 }, { key: 'created_at', title: '创建时间', type: 'date', minWidth: 180 }], fields: [{ key: 'name', title: '客户 / 工作空间名称', required: true }, { key: 'owner_email', title: '所有者邮箱', required: true }, { key: 'owner_password', title: '初始密码', kind: 'password', required: true, hint: '至少 12 位。请通过安全渠道单独交付，不要放在公开聊天或工单。' }, { key: 'model_ids', title: '授权模型', kind: 'multi', source: 'models', initial: [], hint: '空集合表示无模型权限，不会默认为全部。' }] },
@@ -118,6 +118,9 @@ const reconciliationApproving = ref(false)
 const memberAccountMode = ref<MemberAccountMode | null>(null)
 const originalTenantGrant = ref<TenantGrantDraft | null>(null)
 const modelForm = computed(() => savePath.value === '/platform/models')
+watch(() => values.value.protocol, protocol => {
+  if (protocol !== 'openai_chat' && values.value.zq_usage_channel) values.value.zq_usage_channel = ''
+}, { flush: 'sync' })
 const inputOnlyModel = computed(() => modelForm.value && !!protocolInfo(values.value.protocol)?.inputOnly)
 const geminiModel = computed(() => modelForm.value && values.value.protocol === 'gemini_generate_content')
 function creditFieldVisible(field: Field, basis: unknown): boolean {
@@ -305,7 +308,7 @@ async function lookup() {
   const tasks = [] as Promise<void>[]
   if (['tenants', 'catalog', 'prices'].includes(resource.value)) tasks.push(request<Row[]>('/platform/models').then(r => { if (listScope.accepts(ticket)) lookups.value.models = r.data || [] }))
   if (['credits', 'refunds'].includes(resource.value)) tasks.push(request<Row[]>('/platform/tenants').then(r => { if (listScope.accepts(ticket)) lookups.value.tenants = r.data || [] }))
-  if (['catalog', 'cost-versions'].includes(resource.value)) tasks.push(request<Row[]>('/platform/channels').then(r => { if (listScope.accepts(ticket)) lookups.value.channels = r.data || [] }))
+  if (['catalog', 'cost-versions'].includes(resource.value)) tasks.push(readConfigurationRows('/platform/channels', () => listScope.accepts(ticket)).then(rows => { if (listScope.accepts(ticket)) lookups.value.channels = rows as Row[] }))
   const result = await Promise.allSettled(tasks)
   const failed = result.find(r => r.status === 'rejected')
   if (listScope.accepts(ticket) && failed?.status === 'rejected') error.value ||= `选项加载失败：${errorText(failed.reason)}`

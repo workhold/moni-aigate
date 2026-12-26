@@ -22,7 +22,7 @@ export function chatUsageOptions(channels: ModelFieldMap[]) {
   return [
     { label: '标准严格校验', value: '' },
     ...channels.filter(c => c.channel_kind === 'direct' && typeof c.id === 'string' && c.id)
-      .map(c => ({ label: 'ZQ · ' + String(c.name) + ' · ' + String(c.id).slice(0, 8), value: String(c.id) })),
+      .map(c => ({ label: String(c.name) + ' · ' + String(c.id).slice(0, 8), value: String(c.id) })),
   ]
 }
 
