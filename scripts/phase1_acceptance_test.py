@@ -250,7 +250,7 @@ class PhaseOneAcceptanceTest(unittest.TestCase):
 
     def parallel_report_fixture(self, root, run_id, commit):
         manifest = root / "go-race-evidence-v2.json"
-        manifest.write_text(json.dumps({"schema_version": 2, "suite": "go-race-parallel", "run_id": run_id, "workers": 2, "commit": commit, "tree": "c" * 40, "source_clean": True, "shards": [{} for _ in range(17)]}), encoding="utf-8")
+        manifest.write_text(json.dumps({"schema_version": 2, "suite": "go-race-parallel", "run_id": run_id, "workers": 2, "commit": commit, "tree": "c" * 40, "source_clean": True, "shards": [{} for _ in range(13)]}), encoding="utf-8")
 
         def sample(shard, part):
             records = []
@@ -259,11 +259,10 @@ class PhaseOneAcceptanceTest(unittest.TestCase):
             return {"at": "2026-01-01T00:00:01+00:00", "containers": records}
 
         shards = []
-        for index in range(14):
-            shard_name = f"shard-{index}"
+        for shard_name in MODULE.EVIDENCE_V2.SHARD_NAMES:
             parts = []
-            for part_index in range(4 if index == 0 else 1):
-                part_name = f"part-{index}-{part_index}"
+            for part_index in range(4 if shard_name == "identity" else 1):
+                part_name = f"identity-{part_index}" if shard_name == "identity" else shard_name
                 parts.append({"name": part_name, "errors": [], "runner_removed": True, "oom_killed": False, "resource_samples": [sample(shard_name, part_name)]})
             shards.append({
                 "name": shard_name, "errors": [], "wall_seconds": 1.0,
@@ -290,7 +289,7 @@ class PhaseOneAcceptanceTest(unittest.TestCase):
             root = pathlib.Path(directory)
             manifest, path, report = self.parallel_report_fixture(root, "a" * 32, "b" * 40)
             details = MODULE.validate_parallel_report(path, manifest, "a" * 32, "b" * 40)
-            self.assertEqual(17, details["resource_samples"])
+            self.assertEqual(13, details["resource_samples"])
             self.assertEqual(8.0, details["parallel_shards_seconds"])
             report["shards"][0]["postgres_terminal"]["oom_killed"] = True
             path.write_text(json.dumps(report), encoding="utf-8")

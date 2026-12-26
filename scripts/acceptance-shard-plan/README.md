@@ -1,8 +1,8 @@
 # acceptance-shard-plan
 
-`go run ./scripts/acceptance-shard-plan --emit-legacy <directory>` 在同一 commit/tree 上发现完整 Go 包和顶层测试，生成 14 个 CI 逻辑分片：
+`go run ./scripts/acceptance-shard-plan --emit-legacy <directory>` 在同一 commit/tree 上发现完整 Go 包和顶层测试，生成 10 个 CI 逻辑分片：
 
-- `billing-0..3`、`server-0..3`、`attempt-0..3`：对应大包按 C 序轮转的四个分片；
+- `billing-0..3`、`server-0..3`：对应大包按 C 序轮转的四个分片；
 - `identity`：同一逻辑片中的四个顺序测试进程；
 - `other`：其余全部包，不加测试过滤。
 

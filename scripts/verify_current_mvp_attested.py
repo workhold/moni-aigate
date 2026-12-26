@@ -59,8 +59,8 @@ def validate(report_path: pathlib.Path, manifest_path: pathlib.Path) -> dict:
     proof = report.get("dual_cluster_proof")
     if not isinstance(proof, dict) or proof.get("status") != "PASS" or proof.get("simultaneous_running") is not True or proof.get("default_acl_independent") is not True or proof.get("default_acl_restored") is not True or proof.get("advisory_lock_independent") is not True or proof.get("probe_objects_removed") is not True or proof.get("advisory_locks_remaining") != 0:
         raise AttestationError("dual-cluster proof is incomplete")
-    if len(report.get("shards", [])) != 14 or len(manifest.get("shards", [])) != 17:
-        raise AttestationError("attestation must contain all 14 shards and 17 parts")
+    if len(report.get("shards", [])) != len(v2.SHARD_NAMES) or len(manifest.get("shards", [])) != v2.PART_COUNT:
+        raise AttestationError(f"attestation must contain all {len(v2.SHARD_NAMES)} shards and {v2.PART_COUNT} parts")
     specs = v2.required_specs(ROOT)
     count = v2.verify(manifest_path, specs)
     if count != len(specs):

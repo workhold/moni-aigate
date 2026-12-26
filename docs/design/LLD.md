@@ -13,9 +13,6 @@ internal/identity/   用户、租户、成员、会话/MFA、Key生命周期
 internal/catalog/    模型profile、不可变渠道/路由/售价版本
 internal/billing/    同tx账本、核款/退款、预占/证据/结算/恢复/投影
 internal/periodicbudget/ 周期预算领域、原public核验与无权威固定事实算法
-internal/maintenancescan/ 独立维护集成，`historical` tag 下单向复用领域算法与真实ReadLease
-internal/maintenancetrust/ Gate、私有Snapshot、Attest、Permit与ReadLease
-internal/fundinglotcatalog/ 固定expected与同RR静态对象/权限证明
 internal/provider/   Chat/Responses/Messages、SSE、无重放客户端、出口安全
 internal/routing/    候选、优先级权重、容量、健康与attempt预算
 internal/security/   bcrypt、HMAC、TOTP、身份绑定AES-GCM
@@ -29,7 +26,7 @@ scripts/ deploy/     备份恢复、Compose、反向代理示例
 
 测试与对应包相邻，真实PG使用独立schema，真实HTTP/TCP上游均为本地Mock。本版用显式参数化pgx SQL而未引入sqlc，见[ADR-002](../decisions/ADR-002-implementation-refinements.md)。
 
-Gateway编排依赖各领域接口；Provider不依赖Billing、数据库或HTTP handler。`maintenancescan` 及其 raw reader 只在 `historical` tag 下编译，单向依赖billing/PB与maintenancetrust→catalog，默认当前服务和当前 billing 构建图不包含它们。普通领域/main及领域测试不反向依赖维护；领域raw-facts接口不授authority。跨领域写操作由明确的应用服务事务协调，避免多次“保存成功”拼成一个资金操作。
+Gateway 编排依赖各领域接口，Provider 不依赖 Billing、数据库或 HTTP handler。跨领域写操作由明确的应用服务事务协调。
 
 ## 2. 公共接口与认证
 
@@ -882,112 +879,17 @@ operations从审定021静态SQL提取43函数expected，APP全族、worker31明�
 
 opaque lease/work/response绑定Processor实例seal、原ID/代数/canonical body。mutation10次、query/evidence20次；两个网络slot/四证据slot完成后等完整1秒，无预取；独立回收有界。Guard检查最多3秒，与caller正常取消分开；短事务预算不够完整3秒时本地退出。SIGTERM并行HTTP Shutdown与Runner.Close，join后关worker pool，最后释放Instance。浏览器journal在readwrite transaction complete后允许POST，精确actor+scope全命名空间检查、128上限，epoch同步取消晚回和IDB删除；原编号只作GET核查，policy未知需显式开始新意图。精确合同及分层证据见[运行](../../specs/022-self-service-payments/b3-runtime-contract.md)、[HTTP/UI](../../specs/022-self-service-payments/b3-http-ui-contract.md)、[web](../../specs/022-self-service-payments/b3-web-contract.md)与[验证](../verification/payment-application.md)。
 
-最终普通main/mock两轮与浏览器均已完成限定本地整链验收；真实Guard/在途SIGTERM已按精确物理屏障合同独立验收，数据库COMMIT丢回包未注入。C0窄切片的package-private纯算法只对传入副本按时刻/UUID排序、NUMERIC等价总和校验、原allocation顺序收费和逆原charged顺序退回；测试覆盖MAX、分次等价和非法原边，见[证据](../verification/funding-lot-planners.md)。输入不是可信能力，生产helper仍须在同一事务持有原账户/lot锁、核完整source/journal和全钱包seq；独立Verifier不得调用runtime planner作自身证明。C0候选SQL/维护/资金入口尚未冻结或装配。
+最终普通main/mock两轮与浏览器均已完成限定本地整链验收；真实Guard/在途SIGTERM已按精确物理屏障合同独立验收，数据库COMMIT丢回包未注入。
 
-## 34. 独立计量、维护接缝和后续候选
+## 34. 现行计量、支付与隔离验收
 
-024-B0-P的`internal/metering`已按[精确合同](../../specs/024-extension-platform/b0-pure-contract.md)实现八个闭合收费维度、两侧完整schema绑定、末尾一次ceil、硬界与actual区分、域分离摘要和旧token等价adapter。它只依赖标准库，尚无生产import、DB/网络/资金权限；subset/diagnostic及媒体端点不在本片，见[证据](../verification/metering-vectors.md)。
+计量由 [internal/metering](../../internal/metering) 承担，金额计算和协议适配沿用[计量合同](../../specs/024-extension-platform/b0-pure-contract.md)。
 
-C0新增[VerifySnapshotTx](../../specs/022-self-service-payments/c0-snapshot-contract.md)只在调用方RR事务核完整latest迁移history；写事务可核自身可见修改，失败统一固定错误，原VerifyReadOnlyTx不变。它不授maintenance permit或验证对象/来源。C0生产lot/全序/维护仍候选，需旧tenant含零opening、保护出生事务、逐源同事务与退款累计、全路径接线及独立重放全部通过。
-
-[C1退款](../../specs/022-self-service-payments/c1-refund-contract.md)、[023-C商品](../../specs/023-periodic-products/c-contract.md)、[024计量接线](../../specs/024-extension-platform/b0-metering-contract.md)与[025共享执行](../../specs/025-production-ha/b0-shared-execution-contract.md)均保留未实现边界。退款调度耗尽不能解冻Q，no_effect须具最终拒绝语义；商品价值/权益分账；共享执行不得凭TTL回收sending/running，仍保持单活。025-A0仅[Compose配置透传](../../specs/025-production-ha/a0-compose-config-contract.md)静态及[隔离Compose实际渲染](../verification/compose-render-025.json)已验，容器/1Panel/真实邮件仍未验。业务、生产与最终性能继续按[交付计划](delivery-plan.md)执行。
-
-C0候选SQL已补旧tenant含零opening、新tenant出生stamp、逐退款累计及新钱包operation与完整journal同top-xid，隔离APP/worker/旧退款/SAVEPOINT专项见[记录](../verification/funding-lot-candidate.md)；它不等于生产迁移或Go接线。独立[重放候选](../../specs/022-self-service-payments/c0-verifier-contract.md)尚未实现。[C2](../../specs/022-self-service-payments/c2-dispute-contract.md)将风险屏障与资金阶段分开，原来源回收/偿付及反转独立核对；[C3](../../specs/022-self-service-payments/c3-cross-recovery-contract.md)要求完整外部最终事实、原operation恢复与离库checkpoint，未达门槛保持review/Recovery。025[A1-M](../../specs/025-production-ha/a1-mail-process-contract.md)只扩展隔离QA，无生产hook或重放权限。
+迁移核验保留 `VerifySnapshotTx`。该检查仅验证调用方事务中可见的迁移记录，不授予维护权限。
 
 025-A1-M[邮件真实进程恢复](../verification/mail-lifecycle-025.md)已通过两个SIGKILL窗口：保留原60秒lease与同proof，自然恢复至generation2；SMTP全程上界小于9秒，FinishMail物理屏障放行至进程退出/零连接小于4.5秒。变更仅在隔离QA运行器，产品邮件语义、权限和单活模型保持原合同。
 
-C0候选的[版本化直接SQL回归](../../specs/022-self-service-payments/c0-candidate-regression-contract.md)已覆盖实际APP/worker/projector、含零开账、SAVEPOINT top-xid、FIFO/逆原边消费退款及失败回滚；五项真实PG/race均通过。APP tenant INSERT原八列、UPDATE原六列，worker原锁权限保持；[测试代码](../../internal/qa/c0candidate)不进入普通main，未替代正式helper、独立Verifier或维护切换。
-
-022-C1-P的`internal/paymentrefundproto`已按[精确协议](../../specs/022-self-service-payments/c1-protocol-v2-contract.md)实现；v1 capture桥保留原环境，完整environment/request/query绑定与raw-body认证后才能发行私有opaque。六DTO拒绝重复/未知字段及非规范值；confirmed/final_no_effect是仅有终局，in_progress/not_seen不产生VerifiedRefundFact。uint64大端分帧、四摘要域和三签名用途经[独立Python固定向量](../verification/payment-refund-v2-golden.json)验证，专项race/vet/fuzz通过；[记录](../verification/payment-refund-protocol-v2.md)区分纯层与待实现M/S/I。v2不改写现有v1证明，不替代C0来源资格、P永久拒绝墓碑、运行授权或唯一资金效果。
-
-C0-V0-L的`fundinglotverify.CheckLedgerRows`已按[V0-L合同](../../specs/022-self-service-payments/c0-verifier-contract.md#12-首个有界实施片-v0-l原始账本行独立纯重放根冻结)实现。NULL/空TEXT分离、canonical signed int64输入、独立big.Int中间和、孤儿仍参与可归属的算术；重复PK/错误字面值、resource和取消各返回固定错误与零结果。十方向结果只含RowsConsistent与安全计数，无Balanced/CoverageComplete/proof；race/vet/短fuzz通过，[原纯层证据](../verification/funding-ledger-rows.md)保留当期无DB/import范围。后续[caller-owned RR reader](../../internal/billing/funding_ledger_read.go)已按[冻结合同](../../specs/022-self-service-payments/c0-ledger-reader-contract.md)实现并通过真实PG/race专项：四表窄shape/PK/heap、history表及两函数名全部path重载前置、三表128keyset完整EOF、原journal额外字段、30秒/100000行/16MiB及四种安全错误，见[读取验证](../verification/funding-ledger-reader.md)。现无运行入口，完整source及证明组合仍后续。
-
-C0离线metadata导出已按[§9](../../specs/022-self-service-payments/c0-schema-check-contract.md#9-根冻结窄片metadata-only-离线-descriptor-生成器)实现于[`scripts/funding-lot-descriptor`](../../scripts/funding-lot-descriptor/main.go)：001–022及候选DDL/ACL/provision/工具源码绑定固定摘要，ordinary/sandbox分别安装、原provision之后追加C0，before/after的结构与ACL分别编码。prosrc原字节与SHA保留，随机OID仅在结构字段符号化；每profile精确关闭Rows/连接并清理，全部profile清理后才写0600候选产物。双轮十文件同bytes、注入坏DDL清理与13项真实PG/race通过；[证据](../verification/funding-lot-descriptor.md)区分raw/default/effective ACL和自动row/array USAGE，未生成正式expected或运行证明，未应用生产DDL/角色变更。
-
-## 35. C0正式静态catalog与opaque事务证明
-
-[`fundinglotcatalog`](../../internal/fundinglotcatalog)按[冻结合同§10](../../specs/022-self-service-payments/c0-schema-check-contract.md#10-根冻结完整静态检查器的实现与正式期望启用)实现Snapshot/Installation/Runtime三个caller-owned RR入口。Pins区分namespace/object owner，入口先deep copy并重解actual LOGIN/endpoint/wrapper/Conn/PID/backend_start/top xid，末尾再核；Runtime必须实际选定角色且RR RO。Installation私有保存原identity，Catalog返回新wrapper，赋值不能替换empty-at-issue证据；结束、错误或换wrapper/连接均拒绝。
-
-固定SHA的expected初始化严格解析一次并私有缓存；ordinary五个完整variant，sandbox唯一full-sandbox，不从actual删除未知条目求通过。raw nodes及safe type I/O先预检，静态SQL输出PG jsonb逐record有界解码，scalar/资源/符号/alias/multiplicity核验保留。公开链对同一已认证variant的Schema与Roles作完整逐节点比较，同时继承expected的封闭字段、shape、枚举和值类型；metadata-only observer另保留完整DTO验证，不提供skip开关。标识模板只渲染受审expected位置，actual/prosrc不替换。依赖raw multiplicity与distinct分别核静态上界；全调用100000 raw rows/64MiB、单record64KiB、五秒不按query重置。
-
-旧SQL/provision/v1 checker不改。数据库CREATE与CREATE/CONNECT/TEMPORARY的grant option对runtime拒绝，PUBLIC默认CONNECT/TEMPORARY可保留；十跨域负权和全局runtime无owner独立核。最终完整leaf race217.140秒通过、保留原五秒预算；旧source pins与专用资源零遗留见[最终证据](../verification/funding-lot-catalog.md)及[细化架构](../architecture/funding-lot-catalog.md)。PG16.15 initdb OID/default collation profile未认证其它部署；catalog本包无main或资金调用者，T2仅消费其opaque证明。
-
-
-## 36. 维护Gate生命周期（022-C0-T0）
-
-`maintenancetrust.Acquire(ctx,*pgx.ConnConfig,fundinglotcatalog.Pins)`只返回`*Gate`或固定安全错误。配置须由pgx.ParseConfig构造，nil fallback在Copy前拒绝；配置和Pins深拷贝，专用连接捕获底层net.Conn。预检绑定配置/实际TCP/SQL endpoint、current_user=session_user=Config.User及真实LOGIN、DB/schema/raw owner OID/current_schema；此处不代替T2维护授权。
-
-双bigint session锁固定782193402→782193401，明确false每50ms等待，明确true每把只取一次，核本PID全部advisory的DB/mode/classid/objsubid/granted及无额外锁。工作context贯穿连接、预检及两锁，采用父deadline与30秒的较早值。`Close(ctx)`忽略caller取消，独立background共用5秒，先完整核锁、401→402逐把明确true、末尾零锁再关闭。副本共态，TryLock并发返回maintenance_gate_busy，重复返回首次cleanup结果。
-
-unknown/非idle异常先原子封闭私有socket registry并关闭已捕获连接，再有界pgx.Close；pgx异步CancelRequest使用同copied DialFunc，晚到socket立即关闭。不能只凭pgx已标closed或本地Close返回断言远端锁已释放，PG测试独立观察PID/backend_start。生产无测试hooks；T0 Acquire/Close不发BEGIN，T1的事务控制见§37；String/GoString/JSON固定redacted，不unwrap driver。合同与专项范围见[T0§10](../../specs/022-self-service-payments/c0-permit-contract.md#10-根冻结t0专用连接双session-gate与清理)和[验证](../verification/maintenance-gate.md)。
-
-## 37. 私有维护 Snapshot（022-C0-T1）
-
-CI新增的动态顶层测试分区与临时PG时区只影响测试执行环境；不修改本节Snapshot、SQL、proof或权限合同。Go race实际发现的Test/Fuzz/Example按C序互斥穷尽分组，父测试及其全部子测同行；细节及第二轮失败证据见[CI合同](../verification/ci-profile-contract.md)、[验证](../verification/github-ci-second-run.md)。
-
-[根冻结生命周期](../../specs/022-self-service-payments/c0-snapshot-lifecycle-contract.md#10-根冻结范围与尚未开放的能力)限定 Gate 只消费一次 Begin，保留真实顶层rawTx，不导出Tx/Conn/PgConn/context或任意回调。Plan RR RO；Init RR RW固定三条SET LOCAL后、首次任何SELECT前，一条完整ONLY/全限定/C序125表SRE；125静态全集同时绑定六个expected profile与原109+16，canonical JSON名单SHA6fd978751fe24d37fa29da679be0976e12659e8a8f64d3983050280fffc00b19。此片不执行账户行锁。
-
-唯一内置VerifyInstallation在同rawTx调用真实catalog issuer并重核proof/pins，保存与返回分离的opaque wrapper。整个stage占busy，终结/Close/第二stage并发直接拒绝；绝对期限约束所有stage并在idle/CPU间隙强制raw-close，watcher不并发pgx。Commit明确COMMIT、服务器明确回滚和未确认分别记录Committed/RolledBack/Unknown；pgx.ErrTxClosed或任意driver error不当作已回滚。Rollback独立最多5秒，Close不替未终结Snapshot提交或回滚。重复同终结返回首次结果，不同终结拒绝且不变Outcome。
-
-新增[真实PG/race](../verification/maintenance-snapshot.md)115.412秒、124终态全PASS；T0旧记录保留原范围。[完整前驱合同](../../specs/022-self-service-payments/c0-predecessor-contract.md)列App19字段、M/Q真实列与各自本地值、ordinary-off21表/mandatory FK/policy/6旁路，候选SQL须在返回客户端前作scalar长度闸门；T2已按根冻结实现真实Permit，新增[专库race专项](../verification/maintenance-authority.md)已通过。T1阶段规定ReadLease必须先具备真实authority，原pgx.Tx reader通过独立query seam等价迁移，禁止假Conn适配或移除原actual LOGIN/owner检查；当前T3首片实现及范围见§39。
-
-## 38. 真实维护授权（022-C0-T2）
-
-按[根冻结合同](../../specs/022-self-service-payments/c0-authority-contract.md)实现库级二参Attest与Permit.Verify。Snapshot owned installation是唯一输入；完整history先scalar guard再原helper，manifest来自22项固定embed；实际LOGIN/owner与PB六表owner、sandbox字面专库例外、全runtime新鲜clear→sample、16表重新全空、完整ordinary/v1前驱、仅Init全部账户锁与出口重核后一次发证。原busy/总期限/私有rawTx贯穿CPU/SQL，错误或终结撤销全部副本，watcher只短锁状态与raw-close，不并发pgx。
-
-前驱逐列SQL资格位和CASE有界投影、typed有限时间、262行/1MiB与累计5秒；原v1 bytes/重编码/原SHA三向绑定，不把peer本地字段硬加v1。Init一条全账户C序FOR UPDATE，无WHERE/LIMIT，count及uint64be长度+原UTF8字节SHA，无额外域前缀或历史ID长度限制。Permit.Verify以新受控call复核同authority事实及新鲜停服；发行call结束后仍可使用，终结即永久撤销。详见[架构](../architecture/maintenance-gate.md)。T2[专库race专项](../verification/maintenance-authority.md)333.879秒、89顶层/832父子终态全部PASS，整仓回归另记；T2历史范围不包括T3；当前ReadLease与五个局部reader见下节，独立全来源、basis、epoch/writer、生产CLI与资金接线仍后续。
-
-此前[第三轮CI](../verification/github-ci-third-run.md)保留f64b56f范围；随后[T2发布CI](../verification/github-ci-authority-run.md)在精确46f25e0源码十组success。未开专用C0的跳过项不计专项通过，也不覆盖本轮T3。
-
-## 39. 受控读取租约与五个局部reader（022-C0-T3）
-
-精确API、状态、数据出口与验收按[根冻结合同](../../specs/022-self-service-payments/c0-read-lease-contract.md)。BeginScan至Finish/Abort持续持原gate.busy，每kind仅一次；snapshotState保存activeLease，原revokeAuthorityLocked同步撤销。ScanProof绑定原Permit/lease nonce与Snapshot生命周期，不因正常Finish关闭本lease取消视图而立即失效。所有权分为scan、query和每次method；Abort/watchers只撤销与raw-close，正在使用pgx的方法返回后才可ack并释放busy。
-
-Rows.Next/Close显式返回error，避免并发busy假扮EOF；必须完整EOF、Err已观察及Close，提前关闭或遗漏对象不能完成。QueryRow严格恰一行。参数禁止QueryRewriter/pgx控制值，Scan禁止RowScanner/自定义Scanner与借用内存目标，内部owned decode后复制；无Values、裸context/tx/conn或回调。ledger纯CPU通过只读Deadline/Done/Err私有适配观察取消，SQL无caller context。PB原public前置与三态保持，维护scalar guard仅新增兼容边界，不宣称PG排序/CTE内存有界。实现及验证按[专项记录](../verification/maintenance-read-lease.md)和[集成记录](../verification/maintenance-read-lease-integration.md)分层记录，尚无全来源或写入能力。
-
-正常Finish由唯一cleanup owner先stop、ack/cancel再清activeLease/permitCall并释放busy；其他goroutine不能提前使用pgx。ScanProof纯绑定同锁核当前未stopped permitCall的caller/ctx取消，关闭后继取消回调尚未调度的窗口；不检查旧成功call的正常cancel。参数[]string每项另计8字节框架。SQL取消分别验本地wire物理关闭与服务器自然退出，不将raw-close声明为任意长服务器SQL即时中断；测试采用短PgSleep并独立观察PID/start/锁。仅_test.go外包装配原QA factory解决测试依赖环，不增加生产注册或替代proof。
-
-维护装配按[依赖隔离合同§7](../../specs/022-self-service-payments/c0-read-lease-contract.md#7-ci-启动回归后的维护集成隔离根冻结)集中到`internal/maintenancescan`，单向依赖billing、periodicbudget和maintenancetrust→fundinglotcatalog。普通billing/PB/main及领域测试不得导入维护或catalog，依赖门禁同时核生产与测试图。领域只导出internal范围的窄raw-facts query/rows接缝及唯一固定算法，不接受或发行Permit/ScanProof；假query只能返回不可信局部事实，没有外部provider、回调注册、通过位或FromFacts构造器。集成入口仅接受真实`*ReadLease`，自行构造私有adapter，Require→固定schema SELECT与领域core→Finish全部成功后才构造私有结果；Verify/Summary/Report仍绑定原Permit及kind。schema不从调用方传入，取消适配只提供Deadline/Done/Err，不转发Value；任意错误整个零结果。
-
-账本原actual LOGIN/owner/窄shape/history/RRRO与完整三表分页、大整数核算保持；[LedgerFactQuery/Rows、LedgerFacts与ReadLedgerFacts](../../internal/billing/funding_ledger_facts.go)只描述事实，LocalSummary不授authority。[VerifyLedgerMaintenance](../../internal/maintenancescan/ledger.go)消费真实租约后才封装结果。PB原public Verifier仍自行RR READ ONLY、核actual LOGIN/六表owner/history/SET/Commit；[VerificationQuery/Rows/Row](../../internal/periodicbudget/verifier.go)为固定核验提供窄接缝，[ReadBoundedVerificationRows](../../internal/periodicbudget/verifier_maintenance.go)先执行19关系146字段scalar资源guard，再调用原唯一业务SQL/receipt算法，该guard不加入旧普通入口；[VerifyMaintenance](../../internal/maintenancescan/periodic_budget.go)负责真实租约绑定。真正维护消费者仍eager完整认证固定catalog；普通main不再支付无关初始化成本。expected专用raw parser保留原Token接受语义、全部资源界与owned树，escaped string委托标准库；actual/candidate strictJSONNodes不变，固定SHA、DTO/模板、全root canonical与owned span/digest后完整bytes.Equal及字段预编译均保留。
-
-### 人工核款与兑换券收据关联 reader
-
-本窄片按[冻结合同](../../specs/022-self-service-payments/c0-source-link-contract.md)在`billing.ReadFundingSourceFacts`读取固定三表：`funding_receipts`、`credit_orders`、`voucher_redemptions`。schema来自真实ReadLease中的固定`current_schema()`查询，标识符由`pgx.Identifier`引用；每表完整C序keyset分页、128行一页，整128行后继续读取，直到小于一页的真实EOF，再检查Err并显式Close。跨三表共用100000行、16MiB选中UTF-8字符串预算和原lease的30秒总期限。失败返回零facts；SQL/decode错误不向结果带出私有driver文本。
-
-纯核验`fundinglotverify.CheckFundingSourceLinks`不接数据库或authority。它区分NULL与空文本，对人工核款检查pending无journal/receipt、approved须双向精确匹配唯一manual receipt；对兑换券按voucher与receipt ID双向核验tenant、amount、journal及source kind。receipt公共shape受检，sandbox capture仅以uncovered计数，其他未知kind作为局部mismatch。summary的scope固定为`manual_voucher_receipt_links`，`ScopedLinksConsistent`只表示合同内两类source↔receipt关系和receipt公共shape一致；该类型没有coverage、balanced、ready或proof字段。
-
-真实接线只存在`maintenancescan.VerifyFundingSourceLinksMaintenance`：接受真实`*ReadLease`，在同一个`ScanFunding`中执行Require→固定schema/reader/core→Finish，再私有保存facts和ScanProof；`Verify`/`Summary`绑定原Permit。每个Permit的`ScanFunding`只能消费一次，未来完整Funding scanner须在同一lease里组合固定reader与其他来源reader并统一Finish，不可调用本wrapper后再启动第二个Funding lease。此切片没有普通main/HTTP/线上资金writer接线；sandbox收据、voucher batch/revocation/命令图、支付capture/evidence/订单效果、Key、采购、PB/B来源、lot、历史coverage与同事务顶层xid均未由本summary证明。纯层和reader单测、真实PG/Plan/Init evidence见[验证记录](../verification/funding-source-links.md)。
-
-此前本地串行整仓1172.881秒成功仅属于原版本；精确f572bbd/CI run 41359784155在billing-0原12秒helper及server-2/3原10秒main观察失败。依赖隔离不放宽60/12/10/600秒期限或catalog五秒预算。新修复的原失败进程、真实双reader/资源界、无权威core、完整整仓与新精确提交CI须另行验收；[历史初始化](../verification/catalog-startup.md)和[集成记录](../verification/maintenance-read-lease-integration.md)保留各自代码身份，不据旧结果声明本次通过。
-
-### Sandbox capture收据直接关联 reader
-
-新增窄片按[冻结合同](../../specs/022-self-service-payments/c0-sandbox-capture-link-contract.md)使用独立ScanKind ScanSandboxSources；它与已有ScanFunding人工/券关联reader可以在同一个Permit/Snapshot中分别完成，但结果不互相升级。真实维护入口为maintenancescan.VerifySandboxCaptureReceiptLinksMaintenance，billing.ReadSandboxCaptureReceiptFacts通过同一个ReadLease完整读取funding_receipts与payment_captures，不应用where过滤、join、聚合或payment_*_valid函数。schema从lease内固定current_schema()读取，列顺序与每表128行C序keyset固定；同一reader共享100000行、16MiB逻辑字符串预算和原lease期限，逐行先过预算再保留，成功要求完整EOF、Rows.Err与显式Close。
-
-纯core CheckSandboxCaptureReceiptLinks只按原TEXT ID检查sandbox_capture收据与capture的直接双向关系，比较tenant、amount对wallet_credit_amount及currency；单行shape、孤儿、字段不符、缺收据与重复source分别计数。摘要scope固定sandbox_capture_receipt_reference_v1，并逐capture报告UnvalidatedCaptureGraphs与UnvalidatedLedgerEffects。它不核验order、identity、evidence原件与处理代次、review/effect关系、journal/ledger/outbox/audit，也不验证外部PSP真实性。direct_links_consistent只描述本合同中的直接引用，不代表完整SandboxFacts、全源coverage或资金效果有效。
-
-该入口仅供库级ReadLease维护集成使用；没有普通main、HTTP、支付worker、线上资金writer、basis、epoch或生产维护CLI接线。targeted go test、go test -race与go vet由集成人运行通过。专库Plan/Init尚未执行：C0_MAINTENANCE_DATABASE_URL未配置，且TEST_DATABASE_URL未配置，因此make verify-mvp未运行。没有以本地fixture代替真实capture正例或受控坏关系PG验收，具体待验边界见[验证记录](../verification/sandbox-capture-links.md)。
-
-
-固定投影列为funding_receipts的id、tenant_id、source_kind、source_id、amount::pg_catalog.text、currency、journal_id，以及payment_captures的id、tenant_id、amount::pg_catalog.text、wallet_credit_amount::pg_catalog.text、currency。两张表都按id COLLATE C升序取keyset，不JOIN、不聚合、不使用业务validator；跨表查询使用同一个lease与ReadBudget。客户端UTF-8/NUL和规范整数检查失败时固定返回安全错误与零结果；summary中金额和所有计数均使用十进制字符串。ReadSandboxCaptureReceiptFacts只形成非权威局部facts，ScanProof由维护集成在core成功且lease Finish正常后保存。
-
-### 采购预算、attempt、双审与管理历史 reader
-
-原[预算合同](../../specs/022-self-service-payments/c0-procurement-budget-contract.md)经[attempt合同](../../specs/022-self-service-payments/c0-procurement-attempt-contract.md)与[审批合同](../../specs/022-self-service-payments/c0-procurement-approval-contract.md)扩展同一个`ScanProcurement`。当前固定读取十九个关系：channels、channel_credentials、channel_versions、channel_version_credentials、tenants、request_records、cost_versions、procurement_accounts、credential_procurement_bindings、upstream_attempts、procurement_reservations、procurement_budget_events、users、provider_cost_corrections、procurement_cost_proposals、procurement_commands、procurement_balance_observations、audit_events与projection_outbox。只读用户ID，不读取密码、MFA或当前角色；budget event增加type/evidence_ref，其余新增固定列以审批合同为准。reader不使用JOIN、业务过滤或SQL聚合；不读取凭据密文和request secret。
-
-单列键用C序keyset，credential pool按`(channel_version_id,credential_id)`使用分列tuple游标；十九表共用100000行、16MiB所有投影文本和原lease最多30秒期限。每页严格检查Next/Scan/Err/Close及完整EOF；任何SQL、扫描、游标、资源或context故障返回零facts。
-
-同批原始行调用五个独立core：`CheckProcurementBudgetProjection`用big.Int比较账户缓存、reservation与event delta；`CheckProcurementAttemptBindingGraph`核永久绑定、tenant/request、channel/version/pool、精确quote与reservation ceil上界；`CheckProcurementCostApprovalGraph`核历史双人身份、proposal nullable形状，以及approved proposal、managed correction和cost_corrected event的双向精确关系。legacy correction以无采购reservation判定，不凭operation前缀分类；不把当前成本/角色/revision当作历史快照，不以delta直接替代绝对更正金额。新增`CheckProcurementCommandGraph`核闭合before/after快照、binding/observation双向关系和精确命令审计；`CheckProcurementCostJournalGraph`核proposed/approved/legacy审计和cost_corrected outbox。audit整表只读一次并共享，其他域action/kind不按采购JSON解释；历史账户快照不与当前可变投影比较。
-
-五个scope固定为`procurement_budget_projection_v1`、`procurement_attempt_binding_graph_v1`、`procurement_cost_approval_graph_v1`、`procurement_command_observation_graph_v1`、`procurement_cost_journal_graph_v1`，仅输出计数与Balanced。完整数据mismatch正常Finish；执行错误撤销lease并返回零结果。`maintenancescan.VerifyProcurementMaintenance`只Require一次、运行固定reader和五个core、Finish一次，五个summary均绑定同一原Permit/ScanProof。无普通main/HTTP/worker/writer接线，不发行全来源coverage、basis、epoch或init许可。evidence/metering、完整事件重放与PB/客户资金交叉图仍后续，新增读取与快照语义按[历史读取](../../specs/022-self-service-payments/c0-procurement-history-read-contract.md)、[命令](../../specs/022-self-service-payments/c0-procurement-command-contract.md)和[成本消息](../../specs/022-self-service-payments/c0-procurement-cost-journal-contract.md)合同，真实PG及本地验证范围见[记录](../verification/procurement-budget-maintenance.md)。
-
-
-### 023-C-V 纯价值与期限
-
-`productvalue.New(P,G)`仅接受正规范BIGINT文本，`Terms.Value`接收最多4096个有序无重叠半开权益区间，用big.Int计算`floor(P*b/G)-floor(P*a/G)`并保留每段本金端点。`Terms.Attribute`要求完整[0,P)本金分区，以有序双指针O(r+e)输出每条原edge索引的金额；不排序、合并、推断来源或修改资金桶。规范输入、资源、错误优先序及失败零结果以[C-V合同](../../specs/023-periodic-products/c-value-contract.md)为准。
-
-`MonthAt`仅接受UTC6年0001..9999，从原年月直接加非负偏移并按目标月夹日；不递推上期已夹结果。`TermAt`同时验证本期首尾，`TermStateAt`用显式asOf判定scheduled/active/expired，不读取系统时钟。全部API无DB、JSON/HTTP解析、goroutine或生产调用；分摊结果不证明本金来源、未消费或退款资格。
+[退款协议](../../internal/paymentrefundproto)仍供模拟支付服务使用。支付运行时与沙箱共用[独立样本](../../internal/testsupport/testdata/predecessor_v1.json)和摘要，覆盖原始字节、字段形状和语义边界。
 
 ### 025-A1-G 私有模型生命周期QA
 
@@ -995,241 +897,11 @@ Rows.Next/Close显式返回error，避免并发busy假扮EOF；必须完整EOF�
 
 重启复用同SHA制品和原配置，不修改原300秒期限，不重新setup；ready须晚于原request_deadline+5秒。sending未知保留客户与采购held；已最终计量则原证据唯一结算。两轮恢复和幂等重放不得新增上游生成或资金事件；测试成功/失败均独立清理本run进程、连接、schema/角色/私密文件。真实运行与fixture测试分层记录，见[A1-G合同](../../specs/025-production-ha/a1-model-process-contract.md)。
 
+## 35. 已归档的离线候选
 
-## 资金21表同session与四项局部核验
+[044 清理范围](../../specs/044-adr005-archive/spec.md)涵盖旧资金证明、离线维护、前缀重放、商品价值试验与采购候选执行器。历史源码、原设计和验证记录保存在[归档标签](https://github.com/workhold/moni-aigate/tree/archive/adr-005-frozen-candidates)。现行资金来源见 027，正式安装只执行 `migrations/current_mvp.sql` 及其依序追加的 `current_NNN_*.sql`。
 
-[session合同](../../specs/022-self-service-payments/c0-financial-read-session-contract.md)已冻结并实现；[来源合同](../../specs/022-self-service-payments/c0-funding-source-graph-contract.md)与[Key合同](../../specs/022-self-service-payments/c0-customer-key-graph-contract.md)分别定义完整双向关系、唯一键、固定原始投影、算术和历史可证性。旧ledger/source入口保留原语义，原ScanFunding每Permit选择三表旧入口或21表新入口；新入口共享同一原始图、累计源预算和ctx，私有EOF及算法记录不可由调用者装配。完整读取后运行ledger、source links、人工/券图及Key图，四scope成功且唯一Finish后才发行局部维护结果；错误整体零事实，普通mismatch不提前跳过其余core。
-
-人工/券覆盖共同入账、批次/兑换/撤销、commerce终态、精确两行journal、audit/outbox；Key覆盖R/预占/结算/消费退款及held/spent，退款不减spent，多pending退款允许暂时超过最终可退额。payment四kind仅共同词法/主键/FK检查，完整支付图未授coverage。保留旧ledger xid/time前置和SourceLinks规范金额资格，不从当前角色或独立clock_timestamp倒推历史授权/顺序。库级API无迁移、HTTP/main或资金写权限变更。统一链路与当前边界见[维护架构](../architecture/maintenance-gate.md)，专项与未执行真实PG的状态见[验证](../verification/funding-financial-graph.md)。
-
-同session的采购evidence/事件、PB独立原始图、sandbox业务来源及唯一Finish现由下节68表reader完成；旧分kind局部ScanProof不能拼成该结果。lot全序与protected pre/post phase、basis同pre快照读取、epoch及APP资金接线仍是后续串行依赖。
-
-
-## 采购证据、周期预算与支付来源的独立核验
-
-根冻结的[采购证据合同](../../specs/022-self-service-payments/c0-procurement-evidence-graph-contract.md)、[PB合同](../../specs/022-self-service-payments/c0-periodic-budget-graph-contract.md)与[支付来源合同](../../specs/022-self-service-payments/c0-sandbox-source-graph-contract.md)分别实现23组、18组、33组原始行的纯Go核验。采购内部从同raw实际重跑原五core并补evidence/事件/成本/账户来源；PB独立从业务起点重放control序列和三层投影；支付独立解析P1/v1 canonical并核stored-verified原件到唯一capture资金效果。所有确定矛盾保留mismatch，真实历史缺证按封闭行级条件进入Unproven，执行失败返回零结果。
-
-本片不增加数据库关系、角色权限、业务写入、生产CLI或RuntimeProof。公共PB owner Verifier和现五类维护reader保持原范围，新增纯算法通过第六kind完成同session读取，不改变旧五入口scope。物理列并集、可信模式、共享预算、完整EOF及七业务来源算法的唯一Finish现由下节第六kind接线；lot全序、protected pre/post、basis及epoch仍串行在后。旧21表资金专项的真实PG补验与失败修正另存[本轮记录](../verification/maintenance-financial-postgres.md)，不将历史SKIP升级成通过。模块依赖和状态以[统一架构](../architecture/README.md)为准。
-
-`payments.Service.run`与`billing.VoucherService.run`的commerce命令INSERT采用无target的`ON CONFLICT DO NOTHING`，覆盖operation主键与供terminal复合FK引用的`UNIQUE(operation_id,kind,scope,actor)`。受影响行数为0后以新语句读原operation，再核actor/scope/kind、原指纹版本及digest、当前读权与terminal；不在INSERT同一旧snapshot读取，不扩展任意23505重试。原5秒总deadline、3秒lock_timeout及明确回滚重试集合保持。[A合同](../../specs/022-self-service-payments/a-domain-contract.md)与[B补充合同](../../specs/022-self-service-payments/b-domain-contract.md)先于修复冻结，实测结果见[验证](../verification/commerce-concurrency.md)。
-
-## 68表完整业务来源读取
-
-静态typed binding合并68表固定列并集；128行C序keyset、四种tuple逐项比较，其中两类revision为原生BIGINT，singleton枚举false/true。跨全表100000行/16MiB，TEXT/bytea单字段65536，时间envelope32B、bool1B。时间固定SELECT使用pg_catalog.timestamptz_send传原生8字节/NULL，再以包内pgtype binary plan还原，避开simple protocol文本四位年份限制，保留NULL/finite/infinity；旧time.Time DTO不可表示时记录按物理字段去重的input_mismatch、跳过受损core而完成其余EOF/算法，不伪造scope。SourceMode仅从原authority predecessor取，Result私有Facts+原ScanProof，Require→mode/schema→Read→唯一Finish，错误固定类别且零结果。
-
-详细[冻结合同](../../specs/022-self-service-payments/c0-complete-source-reader-contract.md)、[统一架构](../architecture/README.md)和[验证范围](../verification/complete-source-reader.md)随源码交付；本片无迁移、表关系、权限或在线HTTP装配变更。
-
-
-## V0-WS：所提供全钱包序列与声明
-
-`CheckWalletSequenceRows(ctx, WalletSequenceRows)` 从 epoch ID、tenant birth、operations、heads、legacy sources、journal header 和 event 关系/四delta投影建独立索引。重复主键和全局自然键按组计一次且不选择任意行充当真值；跨tenant/epoch前驱、seq0分支、原journal/事件top-xid、实际event_count和四项big.Int合计逐行比较。退款kind先归一；funding源保持receipt.id，原journal.operation不误等同receipt.id。
-
-NULL/空TEXT严格区分，新UUID规范化只适用新增身份；NUMERIC积分值允许scale-zero，BIGINT/xid各保留原范围。固定全局100000行/16MiB/单字段65536B先预算后索引；检查context，四种封闭错误一律零结果。没有SQL、网络、迁移、ScanKind/once扩展或资金接线。所给声明即使全部相符，仍不能证明实际来源、kind对应金额形状、FIFO、allocation、lot cache、完整epoch/legacy集合或数据库EOF。完整接口/计数与验收见[冻结合同](../../specs/022-self-service-payments/c0-wallet-sequence-rows-contract.md)和[验证](../verification/wallet-sequence-rows.md)。
-
-完整重放的旧held opening必须从legacy reserve减legacy terminal集合推导；旧未结在epoch后finish时opening仍存在，后续消费退款仍按allocated原收费边处理。不能用当前unfinished状态重算cutover。
-
-## V0-WL：原始行的独立钱包 lot 重放
-
-[`CheckWalletLotsRows`](../../internal/fundinglotverify/wallet_lots.go)接收九组业务原行与全部16张C0事实表原列；operation、event、legacy source扩展原WS投影，时间保留NULL/finite/infinity envelope，bytea保留原件。共享输入预算先于索引和大整数分配：全25组100000行/16MiB、普通字段65536B、proof_canonical单独262144B但仍计总界，时间每字段32B、bool1B。微秒精度的PG finite年份范围保持-4712..294276；预算仅界定逻辑输入，不能外推RSS或网关p95。
-
-内部实际运行WS检查，并分别核每tenant的真实序列和可重放前缀。epoch/attestation核内部版本、引用、旧集合计数、opening总额和canonical SHA；真实数据库/OID/角色与严格运行codec另属未来组合。每个钱包源精确归属legacy或唯一新operation，核原journal、可用身份字段与完整准确分录；所有钱包kind journal及碰到客户AVAILABLE/HELD的未知journal反向检查，零分录不能隐藏孤儿。
-
-金额初态从真实业务行及精确legacy集合推导；lot和原边的唯一opaque ID只作后续引用的locator。FIFO在本操作前的独立正A状态按 `(fifo_at,lot_id C序)` 选择整笔最短前缀，先形成expected再apply；finish沿原边正序charge，charge0边仍须terminal/event；分次退款按原charged边逆序扣此前合法seq已退，不能从最终退款SUM决定历史余量。旧approved计入opening，旧terminal后批退款用F0+新批累计核界。操作delta/count、event前驱/revision/三桶/四delta、三类边与最终cache均与独立expected比较。
-
-确定坏声明不重置expected状态；源金额、序列或必要origin身份歧义才停止该tenant的数值后缀，按tenant记 `ReplayPrefixUnproven`。仍计全部25组物理输入行，可证孤儿与受坏前缀影响的deferred事实分开。固定Input/Resource/Canceled/Timeout错误整个零结果；成功报告只含 `supplied_wallet_lots_rows`、三态、RowsConsistent及计数，没有CoverageComplete/ScanProof/RuntimeProof。
-
-本片没有SQL reader、ScanKind/once扩展、ReadLease私有facts出口、维护pre/post/basis、epoch writer、迁移/ACL或HTTP/main/资金接线。九组业务投影不足以重算人工双审、券和capture完整来源资格，这些由已有独立来源域在未来同session组合。合同与独立手算fixture/边界记录见[规格](../../specs/022-self-service-payments/c0-wallet-lots-rows-contract.md)和[验证](../verification/wallet-lots-rows.md)。
-
-
-## 84表读取、固定投影与第七维护入口
-
-按[新冻结合同](../../specs/022-self-service-payments/c0-source-wallet-reader-contract.md)实现 `fundinglotscan.ReadWallet`：同owned session读取68业务与16张C0固定原表，九共享业务表仅新增tenants.fl_created_xid，全部列/行一次读取且共享100000行/16MiB。原七算法从同raw执行后，再从25组钱包投影实际调用 `CheckWalletLotsRows`，新报告平铺八结果与 complete_source_wallet_graphs_v1，旧Read的68表/七算法/原scope保持。四个匿名嵌入DTO按声明路径展开；time.Time与原生时间envelope是叶子。唯一proof_canonical列262144B特例同时用于SQL资格与Go预算，其余字段仍65536B。
-
-新 `ScanSourceWallet` 是第七值，旧六枚举与uint8 once不变；SourceMode仅第六/第七kind可读原authority predecessor。`VerifySourceWalletMaintenance` 在Require成功后接管Abort，私有adapter使用原schema/mode，八算法返回且唯一Finish后绑定原Permit。执行错误零结果；物理EOF、core input_mismatch、确定不符、历史未证与coverage分别记录。NULL/infinity等原生钱包时间交core判定，无法表示的必填非PK值按物理字段去重且其他core继续；NULL主键为执行失败。
-
-原空安装发行入口仍要求16表空，Verify/BeginScan/Finish不重空；同Init原RR的Attest→protected writer→post读取生命周期可行，当前protected writer/phase与已提交epoch的新授权均未交付。ReadLease没有SQL只读解析器；本固定scanner只执行SELECT，不能利用Init RW写seed代替受保护初始化。维护Plan/Init正例保留缺epoch mismatch；非空C0 owner RR仅证明reader，不证明维护postphase或严格v2运行权威。
-
-历史V0-WL章节描述纯层交付时范围；本轮新增受控读取调用，不扩普通main、迁移、权限或在线资金写入。当前架构与精确验证见[统一架构](../architecture/README.md#同租约-84-表来源与钱包读取)和[本片记录](../verification/source-wallet-reader.md)。下一串行依赖是protected pre+basis、init/post/epoch及全资金接线，然后继续C1/C2/C3、商品、扩展、生产/HA与最后性能。
-
-
-## basis v1 与 strict proof v2 叶子
-
-[basis合同](../../specs/022-self-service-payments/c0-basis-reader-contract.md)冻结`Read(ctx, Query, schema)`，不接受Header/expected/authority。静态109表descriptor、22项manifest和15type/16send profile以原canonical字节及固定SHA嵌入；同q自读环境/原列/PK和内建发送闭包，全部通过后才读业务record_send。tenants仅接受原8列或精确第9 birth delta，basis只编码原8。PG major16且三encoding UTF8；精确minor及locale stored/actual version进hash，不以本机C/C证明其他生产环境。
-
-U为uint64be，F为U(len)+bytes，N为U(0)或U(1)+F(bytes)。header按冻结顺序写域NUL、DB/schema OID、PG major/minor/encoding、locale/version与三份静态原件；逐表写F(name)、U(column count)、F(PK紧凑JSON)、U(COUNT)，逐行F(raw row)。不加入PID/xid/nonce/as_of/phase/owner。PK record仅为binary keyset游标与资源，不重复hash；页128，COUNT与全EOF实际行数一致，整页继续读空页。
-
-窗口资格同时限制剩余业务行/PK+row字节和单记录，两CASE有界传输；false行保留触发Resource。Go验证record envelope的字段数/OID/长度/NULL/固定宽度及PK/row逐payload绑定，variable原字节保留。业务全109共享100000行/64MiB，单PK262144B/row1048576B；metadata另2048行/1MiB/单文本65536B。失败Facts整体零，六固定错误脱敏，Resource先于Close导致的ctx撤销；每行与大块SHA前后观察ctx，不创建连接/事务/goroutine。Summary只输出完成计数与四种SHA，没有Coverage或资金资格。
-
-[v2合同](../../specs/022-self-service-payments/c0-proof-v2-codec-contract.md)冻结21字段strict shape、无符号规范整数、UTF8/UTF16、顺序/转义/空白严格重编码、depth12/8192值节点/262144B。EncodeV2/DecodeV2唯一构造CanonicalV2；私有owned bytes、SHA、deep-owned bindings，Bytes/Bindings clone，值与指针fmt/JSON脱敏，nil/zero无效。manifest 1..256、严格ASCII basename升序、数组原canonical自SHA；其他合法摘要仅格式校验，由未来停服init issuer对实际basis/catalog/history比较。ordinary的sandbox/两个predecessor字段显式null；sandbox完整保留旧v1 strict/canonical资格、RawURL原件与SHA，再逐DB/三schema/八role绑定。旧v1原件不含peer state-directory字段，不能虚称认证；外层role的pg_禁止仍沿catalog Pins，差分测试明确这个外层交集边界。
-
-本片不消费第八kind，不新增ReadLease私有facts出口或phase capability，不修改迁移/ACL/main/HTTP/worker。protected pre+basis与init/post/epoch仍须另冻；当前通用Commit没有phase检查、ReadLease没有SELECT解析器。实现和独立golden/兼容差分/PG证据见[验证记录](../verification/basis-proof-v2.md)。
-
-## C0 最小seed与纯init INSERT计划
-
-[初始化合同](../../specs/022-self-service-payments/c0-init-planner-contract.md)冻结九组`LegacySeedRows`于`fundinglotverify`，供scanner与新`fundinglotinit`单向依赖。`ProjectLegacySeed(ctx,Facts)`重核原68表EOF、registry、报告及原共享预算，不执行SQL；独立投影view使用新ctx和独立rejected，深复制返回值，不改变原事实或继承旧ctx的取消。84表结果、缺完整coverage和任何不符均不符合出口资格。
-
-纯`Build`独立核原始账本与业务来源关系，A=ΣF+ΣQ−ΣV.R+ΣS(R−C)，H=ΣU.R，输出12组数据写集与恒空settlement/refund边，以及描述性Metadata。Operations/Lots/Events/ReservationLots专门INSERT DTO不含数据库生成stamp；epoch/attestation仅保留两行预算，不生成伪运行证明。UUIDv5以epoch原16字节为namespace，固定域NUL及U64BE字段帧；tag/字段序与表内PK字节排序逐项冻结，输入置换不改输出。
-
-九组输入和生成计划共享10万行/16MiB，metadata额外固定预留1MiB；省略stamp按XID20B/时间32B估算。这个界限不能替代未来完整68+输出资源重核及真实84post。纯层无数据库、Permit或writer，普通启动与七kind门禁不变；不写audit_events改变basis。错误封闭且零结果，真实专库与独立手算范围见[验证记录](../verification/init-planner.md)。
-
-
-## C0 protected phase、固定writer与post
-
-Permit.PlanFundingLots(ctx,epochID)只在原RO快照；InitializeFundingLots(ctx,expected)只在原RW快照。Expected恰含EpochID、BasisDigest、ManifestDigest、DescriptorDigest、RuntimeProofDigest五字符串。私有state永久latch/nonce/once128保持原busy；pre→basis→draft→writing→post→ready→committing→done累计30秒，公开Commit在latch后封锁。writer固定14组INSERT、builtin参数、完整RETURNING/EOF和DB stamp，epoch最后再flush；全68加生成投影+1MiB预留共享10万行/16MiB。post真实84资格/逐组计数、strict v2全部21字段与metadata、fresh catalog/history/identity，以及第二次109basis全相等后才能ready。
-
-先冻结[精确合同](../../specs/022-self-service-payments/c0-protected-init-phase-contract.md)，实现和测试分工后由根汇合；当前图与源码见[统一架构](../architecture/README.md#受保护钱包初始化事务)，实际执行边界见[验证](../verification/protected-init-phase.md)。候选DDL/ACL和固定001–022材料不变；原16表空发行门禁保留。actor是offline-maintenance类别，实际LOGIN另由owned identity复核。未知提交保留状态且禁止重试，独立非空epoch观察/runtime、正式迁移、维护CLI和全资金路径尚未交付；普通经营后的basis不能强等历史cutover基线。前面各纯层和reader章节保留其当期范围。
-
-旧 tenant 的 TEXT 身份校准见[phase 合同第6节](../../specs/022-self-service-payments/c0-protected-init-phase-contract.md#6-验收与交付)：空串与 SQL NULL 分离，完整来源图的 tenant 主键/外键及其索引统一接纳合法旧 TEXT，继续精确核关联和预算；新业务对象 ID、voucher 的 UUID scope 与在线 admission 不放宽。采购深层、周期预算 tenant scope 和支付命令的 scope 选择一并复核。历史 SQL fixture 与原在线 API fixture 分开记录。
-
-023-A CI并发观察校准仅影响测试：采用实际tenant tuple排队锁与XID等待边，保持真实分组/价格/revision快照和禁止重试掩盖死锁断言；不改生产锁序或资金路径。原本地整仓结果与后续补丁验证分开记录，详见[CI屏障记录](../verification/pricing-lock-ci.md)及[合同第10节](../../specs/023-periodic-products/a-contract.md)。
-
-
-## C0-O1 独立观察生命周期
-
-[ObserveFundingLots](../../internal/maintenancetrust/funding_lots_observe.go)独占 Gate 唯一 beginAttempted 与 busy，私有 snapshotObserve 复用原绑定与 raw-close watcher，不返回 Snapshot。累计 30 秒涵盖 RR READ ONLY 到原 ROLLBACK；前驱仍有 5 秒子预算、stageContext 取消关闭及锁内期限确认/ACK。完整入口与出口各自重采 catalog/history/identity/fresh stopped，RO终结确认 idle 后停止并等待 watcher，再在独立 5 秒内逆序释放双锁及关闭原 socket；全部完成才发布普通 DTO。所有异常零结果，Unknown 不由新观察覆写。
-
-私有 snapshot facts reader 只返回描述数据，原 authority wrapper 保留原 Installation/nonce/5秒子预算和退出验证；observer 不能构造旧证明。实际 84 表经原共享预算/EOF/八算法后，[ProjectEpochProof](../../internal/fundinglotscan/epoch_proof_projection.go)只从该次私有原行深复制双单例，不增加查询；[严格绑定](../../internal/maintenancetrust/funding_lots_observed_proof.go)核全部 v2/pins/manifest/current roots/实际原v1。它不使用初始化专属 postCounts 或经营后 109 basis 强等，历史计数与合计由独立 lot 重放核 immutable legacy/opening 集合。
-
-精确[合同](../../specs/022-self-service-payments/c0-epoch-observer-contract.md)、[架构](../architecture/README.md#独立停服-epoch-观察)和[验证记录](../verification/epoch-observer.md)共同说明本库级范围；没有正式迁移/ACL、生产CLI、APP RuntimeProof或在线资金writer变化。
-
-## C0-R1-A：版本化descriptor与最小列权限
-
-后续[R1-B组合合同](../../specs/022-self-service-payments/c0-runtime-composer-contract.md)先冻结V1纯格式API、APP strict文件loader、同raw两原件投影及独立fundinglotruntime。固定30秒发行/5秒窄核验，history用LIMIT23布尔guard先核22行/35B名称/64B校验和，再同RR核完整清单；adapter提前失败latch/cancel/pending，由caller fresh cleanup确认结束/必要关闭，不把pgx.Close或defer Rollback等同清理成功。当前按限定实际验证与PB证据缺口分别记录，不增加生产接线。
-
-新增`Profile{LegacyV1,WalletReadV2}`与`VerifySnapshotProfileTx/VerifyRuntimeProfileTx`，新proof保存显式profile并沿原tx/conn/PgConn/PID/top-xid/LOGIN绑定。入口仍累计5秒、Snapshot可RR RO/RW、Runtime只选定actual LOGIN的RR RO；不发行新Installation、不开关caller事务。原API固定LegacyV1，旧operations源SHA与拒绝条件保留。
-
-[静态派生器](../../internal/fundinglotcatalog/wallet_expected.go)只从已SHA认证的原根复制四column ACL、四APP effective SELECT与四条列级pg_shdepend ACL dependency（sandbox在两peer文档另保存同一依赖的镜像），完整新envelope再次固定SHA认证；其他静态节点只读共享、变更数组和节点owned，schema canonical不变。完整collector的raw/normalized bounds、compare和proof发行共用同一descriptor，旧metadata候选路径仍用旧profile。[独立Python复算](../../scripts/check-wallet-profile-roots.py)与Go逐variant摘要相同；[访问清单](../../specs/022-self-service-payments/c0-wallet-readset.json)按物理列去重并固定源SHA，scanner侧双向检查、PG侧逐列与实际SELECT/ReadWallet核可读。candidate SQL只给owner测试安装，不是已应用migration。验证与未验边界见[记录](../verification/runtime-read-profile.md)，历史cutover→current根映射与独立RuntimeProof已由R1-B实现，限定验收与PB门禁见下段；生产接线仍在后续。
-
-2026-11-03验收复核：组合库已汇合，实际执行的限定结果见[记录](../verification/runtime-composer.md)。[非空PB来源缺口](../../specs/022-self-service-payments/c0-runtime-pb-evidence-gap.md)在旧接口继续使真实held/window历史为Indeterminate；后续B-P1–B-P3以新来源证据和独立scope认证新历史，不放宽旧Unproven或重签旧原件。新组合范围见下节，完整经营与R2线上装配仍按各自门禁验收。
-
-## B-P1：周期预算不可变观察来源
-
-[候选](../../specs/023-periodic-products/b-prefix-candidate.sql)增加origin/head/journal三关系与operation/window不可变pointer；最后受审BEFORE在原scope→control锁序内捕获同份c/w，独立生成fresh journal，双向DEFERRABLE复合FK绑定kind/source/control/id/top xid，command另绑定原created_at。head仅按原ordinal+1前进且不反取control锁；函数固定search_path且为invoker，APP只取得候选最小列写入/函数权限，projection不新增权限。
-
-[`periodicbudgetprefix.Check`](../../internal/periodicbudgetprefix/check.go)接原完整PB图与来源投影，自己运行旧算法，分别验证origin、source、观察连续链与精确cut/tail，再扫描资金前缀推导held/spent/carry和窗口revision/tail，严格比对12/5字段回执。窗口存在按birth.ordinal判断，不搜索同金额的其他cut。合并100000行/16MiB逻辑预算，单字段65536字节；资源/取消/超时零报告。新scope只解决已认证命令的prefix gap，原Base与legacy membership/effect缺证不改。
-
-actual APP专库test-only reader不等于生产scanner或authority。精确安装/材料隔离由B-P2承接，新readset/basis/catalog与历史→current映射、pre/post/runtime组合由B-P3承接，正式追加迁移和普通启动另行交付；[精确合同](../../specs/023-periodic-products/b-prefix-contract.md)、[架构](../architecture/periodic-budget-prefix.md)与[执行记录](../verification/periodic-budget-prefix.md)共同保留本片当期范围。
-
-## B-P2：同事务固定历史与候选权限
-
-`Original22Manifest` 固定 22 项/2459B/原 SHA，逐名认证旧 SQL，不枚举 future current；`VerifyOriginal22SnapshotTx(ctx,tx,schema)` 仅在原 RR RO/RW 查询明确 schema 的 ONLY history，CASE 限制 name/checksum 传输，LIMIT23 检额外项，逐项拒绝重复/缺失/坏值。它不控制 caller 事务、加锁或发行维护权限，旧 APIs 保持。
-
-纯 `periodicbudgetprefixschema` 保存逐字候选及权限模板；仅测试支持的 `InstallTx` 限定实际专库 owner 与随机 schema，在私有 savepoint 中核 exact history/完整缺席后安装，独立核三表25列/rowtypes/12函数及新source不可UPDATE。有效权限含 SET/ADMIN 闭包、owner/高权/grant option，raw ACL 拒 PUBLIC/外部默认授权。成功 RELEASE，任一失败 fresh 5 秒回滚，清理不明必须放弃原事务；最终 COMMIT 丢回复不据此重装。完整 catalog/依赖/正文 proof 由 B-P3 承接，不开放旧 Gate 的 tx。详见[冻结合同](../../specs/023-periodic-products/b-prefix-install-contract.md)与[架构](../architecture/periodic-budget-prefix-install.md)。
-
-## B-P3：固定prefix读取、完整catalog与原事务组合
-
-按[冻结合同](../../specs/023-periodic-products/b-prefix-profile-contract.md)，`fundinglotscan.ReadPrefix`和`ReadWalletPrefix`分别读取71表/635列、87表/804列；Facts使用不同私有命名state，各自保留原七/八算法并追加prefix为八/九算法。journal两列generated discriminator同样传输、计量和逐值比较，错误进入`ObservationSourceMismatches`。同一次私有session共用100000行/16MiB物理预算并记录EOF/Err/Close；不拼接旧报告。新aggregate独立重算，要求`PeriodicPrefix.Base == Periodic`且prefix完整，旧`OperationSnapshotPrefixUnproven`原样保留，legacy两类缺证与缺origin继续阻断。三个无查询投影独立核registry、计数/预算、原core和prefix，再深拷贝seed/epoch/APP付款原件。新受审清单与源码SHA见[readset](../../specs/023-periodic-products/b-prefix-readset.json)，旧30项源材料不改签。
-
-`fundinglotbasis.ReadPrefix`复用唯一metadata/SQL/分页/hash核心，仅选择固定112表/1004列/131个PK字段的新descriptor，scope为`fixed_112_table_prefix_basis_v1`。header帧入实际选中descriptor原bytes；原manifest、send材料、v1 framing和旧109/976/128读集保持。basis单次100000行/64MiB，metadata2048行/1MiB；元数据sentinel新profile为relation/PK113、attribute1006，旧profile仍110/978。basis包含history三列，排除16张C0输出的指纹内容，`tenants.fl_created_xid`仍按准确nullable扩展核验。
-
-`PeriodicPrefixV3=3`只由`VerifyPeriodicPrefixSnapshotTx/RuntimeTx/InstallationTx`三个专用入口加载固定根。完整catalog含128张普通表，覆盖结构、函数原文、generated、raw/effective ACL、依赖与角色；静态根从原已认证材料和准确delta推导，不采用live回填。旧generic profile入口仍只接LegacyV1/WalletReadV2。新旧共同使用identify→actual LOGIN→collect→identify→opaque proof的唯一主体；Installation在同一5秒内保留原16张C0输出空集检查，新PB观察历史允许非空。APP内容读面87/804加history两列，不向worker/projector/peer扩授内容读取。三项新增PG16 builtin依赖仅由V3私有descriptor选择，旧接受表保持。
-
-`Gate.BeginPeriodicPrefixPlan/Init`在原Snapshot创建前固定profile，Init三条SET LOCAL后、首次数据SELECT前用一条固定C序ONLY128表SRE锁语句；旧Begin仍125表。`Snapshot.VerifyPeriodicPrefixInstallation`与旧安装入口共用原catalogUsed一次机会，交叉选择失败仍消耗机会。Permit仍由同事务original22 history、actual owner、fresh stopped、完整前驱和Init账户行锁共同发行；`VerifyPrefixSourcesMaintenance/VerifyPrefixWalletMaintenance`共享原kind6/7的once，phase保留第八位128，profile不能替换或重试。Plan自读pre71/basis112并生成draft，复核证据后只读COMMIT发布比较值；fresh Init重新完整读取，再按draft→固定writer→post87→原epoch→basis复读→fresh完整catalog/authority→ready→唯一COMMIT执行。原raw tx/nonce/busy、累计30秒和失败终结规则共同保持，固定C0 writer不生成或改写PB观察原件。
-
-`ObservePeriodicPrefixFundingLots`沿原Gate sole-begin/owner独占raw tx，在同RR RO重核V3 catalog、exact history、87表图、strict v2及fresh stopped，只有原ROLLBACK与独立cleanup完成才返回普通观察。`VerifyOrdinaryPeriodicPrefixApplicationTx/VerifySandboxPeriodicPrefixApplicationTx`在实际APP caller-owned RR RO中组合相同完整图和前后catalog，总30秒内核准后发行原wrapper/Conn/PID/xid绑定的RuntimeProof；sandbox继续要求原`LoadSandboxApplicationState`加载的本地manifest/nonce，并与不可变v1前驱比较，不能从数据库原件替代本地材料。两类消费者共用`fundinglotprefixcompat`固定12项历史→current映射，精确绑定六个旧LegacyV1/109descriptor与六个新V3/112descriptor发行tuple；旧六项材料和V2 codec/golden保持，不将经营后basis与cutover强等。
-
-实现已落地，scanner、basis与ordinary受保护全阶段已有专项PG证据；catalog/sandbox及最终回归状态以[组合验证](../verification/periodic-budget-prefix-profile.md)为准，模块和源码见[细化架构](../architecture/periodic-budget-prefix-profile.md)。候选仍建立在exact original22之上，不是正式追加迁移；普通migrate/provision/serve、生产维护CLI与在线资金尚未接入，不据库级组合宣布R1-B/R2或供应商/支付/1Panel验收完成。
-
-[采购屏障缺证](../../specs/023-periodic-products/b-prefix-procurement-barrier-gap.md)保留approved提案的更正前reservation revision与evidence数；更正后当前revision递增不等于历史提案错误，原`ProposalBarrierUnproven`不删除。该历史上的pre71完整读取不能授予aggregate coverage，owned V3 Plan必须在发行epoch前失败；审批消费的不可变revision/evidence/唯一成本事件绑定须另先冻结合同。[catalog解码优化](../verification/periodic-prefix-catalog-cpu.md)只对固定五字段权限对象走完整EOF快路径，其他输入回退原decoder，SQL/root/权限与5秒总界不变；2026-11-04正式双轮安装、drift和旧profile拒绝候选race矩阵已在原5秒界通过；原失败保留。采购历史门禁与B-P3整体仍未完成。
-
-
-## B-P4：采购决策与历史屏障的设计前置
-
-[设计稿 v0.1](../../specs/023-periodic-products/b-procurement-prefix-design.md)明确账户journal ordinal、configuration revision、reservation revision、evidence成员前缀及cost decision ordinal互不替代。真实准入须绑定持锁后的before配置/held/spent/异常阻断；派发另绑定prepared→sending、期限与PB检查。现有reservation→自动pause→event→账户金额→PB效果的暂态不能由任意AFTER触发器读取后冒称before。
-
-正常路径在`recordAttemptCost`之后才`finalizeProcurement`，冲突路径没有正常finalization；应在真实分支捕获成本资格和原incoming。批准消费提案出生时完整成员屏障，同额更正允许before/after revision相等但仍有唯一decision/event/correction/outbox；request级sticky delivery使用真实latest前驱。新纯层拟保留Base和原全部Unproven，逐项独立重放，不清零旧计数。
-
-[权限合同](../../specs/023-periodic-products/b-procurement-writer-authority-contract.md)冻结闭合数据库 mutation、独立 NOLOGIN 最小writer及实际session_user绑定方向。definer使用精确受信schema、pg_catalog、pg_temp，函数/关系schema限定；schema禁止APP/peer CREATE。原020 `pb_scope_sync`使用current_schema计算namespace锁，真实APP/NOLOGIN writer实验确认schema首位等待原锁得到55P03，pg_catalog首位会绕开。实验只证明锁域选择，未完成全ACL/default ACL/角色攻击或断连故障验收。
-
-独立冻结的[字节合同](../../specs/023-periodic-products/b-procurement-identity-contract.md)已实现为`internal/procurementidentity`：Version=1与固定SQL SHA、`SQLTemplate()`；六函数为STRICT/IMMUTABLE/PARALLEL SAFE/SECURITY INVOKER，PUBLIC EXECUTE撤销，无GRANT或安装器。TEXT转Go JSON字符串，Usage固定五个BIGINT，finalization固定17参数，ObservedAt归零且raw stage/content先编码；evidence保留Usage/Reason声明顺序，UTF8前像用内建sha256得到小写hex。NULL经STRICT为NULL；PG不可表示的NUL/非法UTF8不在等价域，业务UUID/usage校验另属未来根。
-
-真实受限APP LOGIN在随机schema上与原`billing.FinalizationInput/Usage`、encoding/json及Go SHA独立差分：768组Unicode/int64向量、控制/HTML字符、逐token极值、NULL、session字符串设置与search_path等通过，2顶层/8含子项PASS，无SKIP。精确材料、源码SHA与实验范围见[验证](../verification/procurement-identity-leaf.md)。默认main依赖不含新包；没有修改旧迁移或在线入口。CI仅在other分区命令环境显式启用identity专库开关，沿原独立PG、JSONL和期限；namespace实验/其他C0专项不自动开启；精确远端终态在下文单独记录。
-
-本轮[共同协议](../../specs/023-periodic-products/b-procurement-source-contract.md)、[账户](../../specs/023-periodic-products/b-procurement-account-contract.md)及[成本/request](../../specs/023-periodic-products/b-procurement-cost-request-contract.md)合同统一root/step/source/companion字段与封闭联合：root最后INSERT；step以逐kind discriminator和复合deferred FK精确双向闭合；有attempt的每canonical step除birth本身外接唯一node。四类PE cause先出生后被消费，8种PE及零delta仍有唯一journal；成本按实际mutation顺序重放，evidence完整成员cut与proposal出生/approval消费分别保存。audit_events/projection_outbox统一pp_root_id/pp_root_step/pp_source_kind/pp_source_id/pp_source_role/pp_created_xid六列及每槽双向ID，成本outbox指cost_outbox canonical source。Reconcile三action不新增原本忽略字段的校验，审批时刻与最终资金时刻分离；pending的原因及状态UPDATE按真实路径留存，内部metering冲突全回滚。
-
-[PB闭包合同](../../specs/023-periodic-products/b-procurement-pb-acl-contract.md)限定列DML和显式函数EXECUTE；allocation新SQL只INSERT七列，由BEFORE填upper/baseline/source_spent，不照抄原十列占位语句。writer不获配置写权，dispatch包含三scope，reconcile包含客户finish；APP顶层COMMIT与writer根内的invoker闭包分账。原PUBLIC函数ACL须在新候选收口且精确补授，旧profile/roots不改签。[锁权实验](../verification/procurement-account-lock-acl.md)已以actual LOGIN确认SELECT-only四锁42501、仅UPDATE(created_at)四锁成功、真实UPDATE被invoker guard拒绝及锁竞争55P03；无条件拒写guard不证明真实writer允许分支/原014组合。
-
-精确2223e40的[远端CI](../verification/procurement-identity-ci.md)10/10成功，identity实际PG 2顶层/8含子项PASS，无SKIP；旧本机整仓失败及原专项SKIP保留。[字段布局](../../specs/023-periodic-products/b-procurement-schema-contract.md)固定32新表及原件pointer、五个invoker只读validator与触发先后；[完整ACL](../../specs/023-periodic-products/b-procurement-full-acl-contract.md)列出W/APP终态、父表锁用单列UPDATE与拒真实写guard、共享audit/outbox谓词及APP顶层COMMIT闭包。[执行合同](../../specs/023-periodic-products/b-procurement-execution-contract.md)固定81个PP状态（含PP906未受证域）、原PB窄兼容例外、逐入口锁图/等待后语句、批计数与未知提交只读观察；未知COMMIT不得重放资金或模型。
-
-完整pp_record_attempt参数中expected_version/basis为BYTEA：has=false整组NULL，has=true两个bytes非NULL但可为空/任意bytes、rates各nullable，只在原实际消费分支比较。DB在原选价语句记录quote_selected_at，unmanaged无后验重价；managed保留account/PB等待后的重新检查。APP无attempt INSERT，私有complete_birth完成来源/效果后seal，外层只重建返回；单根整体statement_timeout=5s、lock_timeout=3s。route_decisions按Go五字段JSON字节核262144业务界，两列JSONB传输界为272144，保持完整uint64 weight与64位priority。
-
-[读取重放合同](../../specs/023-periodic-products/b-procurement-replay-read-contract.md)固定单core四域、全部原件/来源双向读取与旧十一项逐对象补证；原Base不清零。候选105/121表、144 basis/160 catalog及V4需完整新物料和实际保护链，旧V3/history/current不暗升。pure核OID宽度/一致性，实际APP身份由受审根与owned catalog/pins核定。RequestHead不将当前status永久绑定历史decision；原INET client_ip投影为PG16文本，不能跨类型直接FK。原PB实时检查另按八表sidecar授SELECT(xmin)，V4采集负attnum原始/effective ACL，旧collector与历史DTO/basis不扩xmin；账户command_created_at由独立DBclock写source，再由BEFORE派生原件，不以诊断时刻猜DEFAULT。
-
-[只读列检查](../../scripts/check-procurement-layout/main.go)及[候选物料](../../specs/023-periodic-products/b-procurement-column-layout-v1.json)现展开32新表715列、68 generated；四个新generated字段用于delivery多态cause、reset反向cause与new-settlement槽。647个非generated列不变；前版711列验证保留历史。[procurementprefixschema.SQL(schema)](../../internal/procurementprefixschema/materials.go)先验证六份原始SHA，校验schema合法UTF8/非NUL/1..63字节并quote一次，按columns→original columns→全部keys→checks→FK装配。所有FK显式schema限定、validated且DEFERRABLE INITIALLY DEFERRED；PK/UK非deferred。原18表准确110新增列无默认或backfill，逐组NULL/role CHECK和typed/RootStep边按[原件DDL合同](../../specs/023-periodic-products/b-procurement-original-ddl-contract.md)闭合。
-
-结构测试按original001–022+B-P1候选隔离安装，读catalog与固定布局比对，并核历史迁移、旧列/default、函数/user-trigger/ACL无变化；命名约束正负例只证明各声明边，不证明完整owner图或APP writer。宽TEXT复合UK存在btree大小和接受集风险，nullable MATCH SIMPLE外的NULL精确值及跨行闭合仍是实际validator义务。验证入口见[关系材料记录](../verification/procurement-relation-materials.md)。Make/CI只读布局检查不安装该SQL。
-
-[DTO实施合同](../../specs/023-periodic-products/b-procurement-core-dto-contract.md)固定40类原件482列及[原件union物料](../../specs/023-periodic-products/b-procurement-original-core-layout-v1.json)，完整继承相关旧source列并覆盖全部110扩列；32类前缀DTO保留715列及68个generated。[types.go](../../internal/procurementprefix/types.go)与[original_types.go](../../internal/procurementprefix/original_types.go)静态具名映射全部72数组及各自Scanned；整数/NUMERIC/OID/XID保留text，时间为pgtype.Timestamptz envelope，nullable text保留指针。[scalar.go](../../internal/procurementprefix/scalar.go)先逐物理cell共享100000行/16MiB总界、65536B单字段及两列route_decisions272144B例外，bool/time固定1/32B；循环每256步核相同context与绝对deadline，不先分配JSON索引或big.Int。
-
-[base_projection.go](../../internal/procurementprefix/base_projection.go)仅用本次原件确定性构造旧23数组173字段，不接受caller Base或proof；全部72数组资源预检先成功，再逐int32实际宽度和finite微秒时间转换，任一丢失风险返回固定错误与零结果，nullable text/time新分配并保留NULL/空串。独立测试对照旧scanner固定23 DTO/列序、旧readset和110扩列，不依新writer计算oracle；定向race已通过。随后[私有实施合同](../../specs/023-periodic-products/b-procurement-replay-implementation-contract.md)增加共享replayWork、逐UTF8字节长度tupleKey、来源/请求/账户叶子和从本次投影独立执行的Required枚举；十一键集合以手算与原checker逐项Unproven长度交叉验证，不接收caller报告。排序与扫描沿用原绝对deadline。**未导出Check**：完整来源、AttemptCost剩余历史cut、完整原Base调用与aggregate尚未完成，局部Candidates不直接成为Proven；详细范围见[模块细图](../architecture/procurement-replay.md)和[本片验证](../verification/procurement-replay-leaves.md)。
-
-续片实现[成本历史](../../internal/procurementprefix/attempt_cost.go)与[Reconcile/finish](../../internal/procurementprefix/finish_replay.go)两个私有子域，分别核冻结采购价与客户售价、node成本变化、三action和最终资金时钟、真实账本/PB效果；来源新增严格路由JSON、原18表追踪联合及request26/attempt15冻结列双向核验。账户提案/批准audit金额已校准真实Money字符串ABI。finish历史request/delivery cut与历史PB闭包尚未齐，Complete=false；后续人工来源序的收口见下文，两个子域不冒充完整AttemptCost。完整范围和回归见[续片验证](../verification/procurement-cost-finish-replay.md)。
-
-2026-11-04续片补齐来源域current request/attempt末项、永久dispatch身份及managed journal、p出生/自身最后journal和三处严格Usage JSON；完整链坏序不能充作空历史，新source也不能借legacy NULL豁免。finish按各自deadline使用三个独立墙钟样本，允许时间回退，已释放分支不得恢复收费；[专项与回归](../verification/procurement-current-source-clocks.md)记录实际范围。后续按[收口计划](../../specs/023-periodic-products/b-procurement-replay-closure-plan.md)实现人工P→A→R偏序、原case最后人工来源、proposal/actor消费与派生normal decision的真实before_latest桥；旧人工来源缺失保留私有LegacyCases，当前reason可由自动流程修改。来源域同时独立核Reconciliation/finish完整行内NULL/角色/result/金额/profile及mode/reason/deadline联合；既有结算的reason接受集不缩减，墙钟不互排。人工last-source项已移除，finish仍保留未派生decision的latest/sent观察与历史PB absence/命令动态快照两项Unimplemented。实际范围和回归见[人工顺序验证](../verification/procurement-reconciliation-order.md)；Complete=false、Qualified为空、715列与无公共Check边界保持。
-
-本轮继续按[来源值与连续性实施合同](../../specs/023-periodic-products/b-procurement-replay-implementation-contract.md)补齐40类原件本地值、四类采购命令与采购审计/消息的严格JSON、报价与账户/采购事件行内业务联合，以及attempt/account/member跨链连续性。自动采购成本保留NUMERIC100、人工Money为int64，旧TEXT身份、部分未知报价和平台signed余额的接受集分别保留；错误账户journal不进入正确attempt动作序，错误计数不依赖map遍历顺序。实现、独立反例和最终回归见[验证记录](../verification/procurement-source-values-continuity.md)。该片交付时尚缺PB操作JSON与跨行效果；后续本轮已按独立合同补齐，准确范围见下一段。
-
-本轮按[PB操作JSON](../../specs/023-periodic-products/b-procurement-pb-json-contract.md)、[命令与消息内容](../../specs/023-periodic-products/b-procurement-payload-relations-contract.md)及[精确资金/PB效果](../../specs/023-periodic-products/b-procurement-effect-relations-contract.md)三个合同，加入来源域独立叶子：原生bool/UTC6/日历与长度framing指纹，四类command快照和typed audit/outbox的真实内容、归属及双向集合，客户ledger/tenant与Key PB及供应商PB的原件精确效果。已知业务槽旁全NULL重复原件不能冒充legacy；今天余额、退款额、渠道revision和后来配置不倒填历史。源码与实际验证见[模块细图](../architecture/procurement-replay.md)和[本轮记录](../verification/procurement-source-relations.md)。历史PB命令动态快照与absence、业务cause与资格、逐对象Qualified、完整Base和aggregate仍未齐，来源Complete=false、Qualified为空、无公共Check。
-
-另已形成[历史观察B-HO1设计草案](../../specs/023-periodic-products/b-procurement-historical-observation-design.md)：request序与PB scope序共六表候选，复用已有normal decision前驱及正向PB event桥，补未派生decision的latest/sent与未配置scope/首配导入观察。草案未实现、未安装、未验收；需要全writer/guard/锁图、独立reader/replay、ACL/basis/catalog新版本共同交付，不就地改签715列或回填旧历史。本轮不改变正式迁移、部署、权限或在线资金链路。
-
-
-[账户命令候选](../../internal/procurementaccountwriter/materials.go)按[冻结合同](../../specs/023-periodic-products/b-procurement-account-writer-contract.md)提供20函数/29触发器和[列ACL材料](../../internal/procurementaccountwriter/materials/permissions-v1.sql)，其两个公开definer根仅处理create/configure；私有函数与deferred validator保持invoker，APP顶层COMMIT只授只读传递闭包。绑定标识符安全引用，先选择不出现在标识符中的dollarquote delimiter，再一次性替换schema/角色/OID，避免合法$$名称闭合函数体。原件source先出生，原account RETURNING/旧revision trigger、command/audit/step精确闭合后最后seal root，legacy及未实施域保持PP906；actual APP LOGIN限定专项已通过，完整故障矩阵仍待完成。未接其他八类根、普通main或正式权限装配，实际结果由[本片记录](../verification/procurement-account-prefix.md)列明。
-
-[exact-link合同](../../specs/023-periodic-products/b-procurement-exact-link-contract.md)及[固定关系清单](../../specs/023-periodic-products/b-procurement-exact-link-inventory-v1.json)提出保留native原定位FK、对其余字段双端逐列IS NOT DISTINCT FROM。tracked父/子写在BEFORE拒绝非RC，子FOR SHARE后以新statement重读父，父等待后反向枚举当前子；legacy和RR只读不新增限制。[独立实验](../../internal/procurementprefixschema/exact_link_experiment_postgres_test.go)6组PG race场景已通过，仅验证长TEXT、NULL、等待/重读、双端最终态及RR拒绝原语，现有685约束未改，完整逐边guard/来源/权限及宽TEXT接受集仍未验收。
-
-D1整体仍缺剩余受控根/全域validator/guard正文、完整触发顺序和ACL装配、四域纯重放、宽TEXT全域替换、最终reader/basis/catalog/profile与actual APP完整矩阵；I1完整writer、A0及B-P3未完成，不解除十一项Unproven或R2门禁。无正式迁移、默认业务import或线上权限装配变化。
-
-### B-P4：更正原件、PB关系与账户故障续片
-
-本轮按[更正原件](../../specs/023-periodic-products/b-procurement-correction-original-relations-contract.md)、[PB配置与观察](../../specs/023-periodic-products/b-procurement-pb-operation-relations-contract.md)和[PB事件重放](../../specs/023-periodic-products/b-procurement-pb-event-relations-contract.md)合同扩充私有来源域。两类成本cause独立绑定全局operation、原correction内容及attempt/proposal出生桥；周期预算分别核完整配置版本、changed/no-op和观察来源，以及真实source镜像、allocation/window/control三层桶。legacy残余只证明金额边界相容，不能推定历史cut；命令快照动态金额、scope absence/首次完整导入、B-HO1和逐对象资格仍保留。准确源码、验证及架构见[最新记录](../verification/procurement-pb-relations.md)与[细图](../architecture/procurement-replay.md)。
-
-[账户故障矩阵](../../specs/023-periodic-products/b-procurement-account-writer-fault-matrix.md)补203项实际有效权限逐项撤销，以及operation/account两种锁的真实超时与精确取消；APP拒绝提交后九表逐值恢复baseline，独立清理随机schema/角色。此为真实专库账户候选证据，不扩充业务根或固定SQL，不视为完整writer/profile、生产支付或部署验收。715/482/173列字段边界、旧迁移和在线链路不变；来源Complete=false、Qualified为空且无公共Check。
-
-新叶子共享唯一replayWork、context与原绝对deadline，所有物理PK和业务键只消费多值索引的唯一项。操作配置按revision、观察按ordinal、资金按event seq，各自排序且不以XID或墙钟互替；UTC日/月日历与NUMERIC100整数独立复算。原件关系错误按真实表/自然PK计数，缺失对象不造假键；取消、超时或资源失败由完整入口返回零结果。
-
-
-### B-P4：动态前缀、DML失权与下一真实根
-
-按[动态快照合同](../../specs/023-periodic-products/b-procurement-pb-snapshot-prefix-contract.md)实现私有独立raw重放：command自己的event_seq决定资金前缀，window birth ordinal决定存在性，精确核历史carry、窗口H/S/revision/latest-tail。今天金额与其他叶子报告不作oracle，legacy完整NULL不虚构cut；可靠可定位的坏后缀只从其seq起失效。重复control/索引bucket只处理一次，错指外部allocation不污染合法兄弟；共享work/context/原deadline与错误零结果保持。
-
-[必要DML合同](../../specs/023-periodic-products/b-procurement-account-writer-dml-fault-contract.md)固定138个grant、232次create/changed-configure失权及50次未使用授权正控制。actual APP调原根、W准确单项true→false→true、原42501、九表全行与完整ACL恢复均通过真实PG；最终账户包10顶层/478子项、纯核220顶层/1123子项race全PASS且零SKIP/FAIL。catalog正式3顶层/37子项race另在原5秒界通过；旧失败与修复过程不删除。准确命令及范围见[本片记录](../verification/procurement-pb-snapshot-dml.md)和[catalog记录](../verification/periodic-prefix-catalog-cpu.md)。
-
-[完整attempt出生根合同](../../specs/023-periodic-products/b-procurement-attempt-birth-writer-contract.md)及四份上位合同已校准，仍仅设计：upstream INSERT先于source的原件出生许可保留；p BEFORE按pb_procurement_stamp→procurement_reservation_identity→拟zz_pp_attempt_birth_p，末序hook取真实NEW.pb_admitted_at，一次完整生origin/reserved transition后派生p pointers；p RETURNING后闭合PE/A/PB/journal/node/head，private closure唯一seal。replay root/source均NULL，不为旧attempt补证；不用pending source、预采时间或caller phase。原p identity不查origin，后续p/journal/root/step边须真实deferred，CHECK/UK不延迟。
-
-真实request自动birth、command+reserve新版guard/validator、exact-link、精确ACL与actual LOGIN是A0–A6显式前置；不能把函数叠到旧账户v1而绕过非command的PP906。下一根尚未实施，完整writer/profile及R2仍待交付。来源Complete=false、Qualified空，无公共Check；legacy精确cut、历史absence/完整首配、B-HO1、业务资格/逐对象依赖、完整Base/aggregate继续保留。715/482/173列、旧迁移/profile及线上/部署/权限无结构变更；当前模块与源码入口见[统一架构](../architecture/README.md#b-p4-动态快照与必要-dml-续片)。
-
-### B-P4-A0 原规则与独立 A1 装配
-
-[五函数材料](../../internal/procurementattemptrules/materials/attempt-rules-v1.sql)已按[冻结ABI](../../specs/023-periodic-products/b-procurement-attempt-rules-contract.md)实施；前四函数IMMUTABLE/SAFE，current quote为VOLATILE/UNSAFE，均INVOKER/非STRICT/显式NULL/PUBLIC撤权。route复用原pp_json_string_v1且保持原字段顺序、64位priority、uint64 weight和262144 Go bytes界；expected只核BYTEA存在性联合，按需二进制Equal，不decode或给ignored字段新增业务上界。current quote用单MATERIALIZED clock+LEFT LATERAL，无quote仍一行actual instant。原validID/route/Equal/选价语句的actual APP PG差分已通过，失败fixture与修复单独归档，见[验证](../verification/procurement-attempt-rules.md)。
-
-[A1](../../specs/023-periodic-products/b-procurement-request-birth-writer-contract.md)独立装配roots/steps/request_origins/request_heads四表71列和request四列；[schema材料](../../internal/procurementbirthschema/materials.go)固定5键、8CHECK、10真deferred FK，不先装完整685关系。[writer/ACL](../../internal/procurementrequestbirth/materials.go)已实现7函数/16trigger/5deferred，source→head→三pointer UPDATE→step→最后seal，原018/020继续运行；窄locator+双端逐列比较维持原TEXT/NULL域。W三锁列UPDATE由guard拒真实赋写，多余root锁权已移除。原APP21列INSERT保留，完全等价raw也自动birth；只认证初态，未认证完整Reserve或客户资金来源。当前五关系只读闭包不查询未装未来表，旧账户六trigger替换仅未来组合前置。
-
-新增[预算](../../specs/023-periodic-products/b-procurement-request-birth-budget-contract.md)、[grant故障](../../specs/023-periodic-products/b-procurement-request-birth-grant-fault-contract.md)、[raw](../../specs/023-periodic-products/b-procurement-request-birth-raw-contract.md)、[钱包等待](../../specs/023-periodic-products/b-procurement-request-birth-wait-contract.md)合同及各自独立测试，最终actual APP PG race整包23顶层/423子项、零SKIP/FAIL、36.078秒；旧5顶层/22子项已在其中，不另加总。预算九配置逐scope核marker/allocation/window/event及独立钱包金额，另验零价、input-only、组价不回落和快照、pending/Release/recovery及三处真实业务效果失败回滚；fresh enabled按原下一UTC周期生效，不据此证明active cap。真实钱包FOR UPDATE与pg_blocking_pids定位选价后等待，跨scheduled价仍保留原quote，跨request/Key期限完整回滚；原lock timeout 55P03及精确backend取消57014均在释放锁前收取失败、核18表不变，随后新请求正控制成功。
-
-raw专项6顶层/92子项覆盖等价21列INSERT与原reservation companion、隔离级别/权限层、26个冻结槽首写PP902和失败后25P02、四表误授DML及22项真实capture错边。无reservation的raw INSERT在原020 deferred COMMIT报23514，不是商业Reserve成功；有companion的raw提交仍不证明Go资金/Key/PB/审计流程。request guard证明值不可变，不扩称同值赋写一律拒绝。grant专项固定291次必要失权，逐项核有效true→false→true、原42501、18表完整回滚与ACL精确恢复；另有两项W allocation SELECT失权仍成功及一项PUBLIC重叠正控制。原020的身份未变AND条件短路allocation子查询，所以这两读不是当前pointer路径的必要授权；PUBLIC隔离后的W EXECUTE故障与只撤冗余直接grant的成功分账，不能把最小ACL写成每条grant必需。SQL及固定摘要未变，首轮失败日志保留，最终范围见[验证记录](../verification/procurement-request-birth.md)。
-
-2026-11-04后续冻结父行/PB等待/COMMIT回执/catalog四合同并新增四独立测试。父行八项核随机APP真实blocker和资格重读，owner变更后解锁前采26表baseline；ALL IMMEDIATE先报原020的23514，单origin_complete提前报A1 PP902。PB两scope按精确原LockCustomerTx确认阻塞，两项跨价保留120，四项期限失败全回滚。测试socket只截实际目标Q之后真正C/COMMIT成功整帧，原Store传输失败/零结果；独立owner证实完整已提交图与唯一资金，三种原幂等观察快照不变。纯wire六控制单列，含timeout半帧续读。catalog用独立固定原DDL/A1材料参考，核五关系104普通列/19generated/38关系约束/8索引、七完整函数/20trigger、全部grantee原始与有效ACL及系统列/OID；78项漂移在同一事务内准确拒绝，回滚重新全核。PG16 OID的JSON字符串用查询显式::bigint统一为数值，固定类型/源pins不改，首轮失败保留。
-
-最终整个包32顶层/528子项race PASS，零SKIP/FAIL，62.292s；五顶层静态/纯wire，其余27真实PG，包含前轮23/423。rb_*残留0/0，catalog仅显式测试调用，不自动升级安装资格/profile。active预算cap/争用、真实UTC窗口跨期、旧父锁全体撤权和其余未验攻击另验；fresh控制遵原020下周期生效。正向settled须真实finalization/decision链，A1不临时赋latest或补造证据，详见[记录](../verification/procurement-request-birth.md)。
-
-独立 [A2材料](../../internal/procurementattemptbirth/materials.go)已实现38函数/68trigger、12表262列/七原表38扩列/137约束及精确ACL。首轮12顶层/25子项后补齐原规则/Reserve兼容、逐grant失权与catalog漂移，最终actual APP专库race为47顶层/1648子项PASS、零SKIP/FAIL、535.086s（41顶层真实PG，六静态）；详细[验证及保留失败](../verification/procurement-attempt-birth.md)与[机器记录](../verification/procurement-attempt-birth-hardening.json)分别给出范围和原件。1339项grant实验包含1334必要失权与五项真实撤权后提交成功的控制；110项漂移属于13类、15个隔离fixture，不把保守授权清单解释为每项都必需。账户/供应商PB配置、15处DML故障、共享硬限额与等待跨scheduled报价均实跑；每次安装在COMMIT前核固定catalog，另核提交后。birth→p复用原双列UK保持NULL激活，未新增宽索引。A4剩余组合/同步/期限/未知提交、A5 executor、全域profile与R2正式接线仍开放；普通billing.New与001–022不变。模块、时序和角色责任见[细图](../architecture/procurement-attempt-birth.md)。
-
-## A4 同步/期限与 A5-S1 协议叶子
-
-新增[同步合同](../../specs/023-periodic-products/b-procurement-attempt-synchronization-contract.md)和[期限合同](../../specs/023-periodic-products/b-procurement-attempt-fault-deadline-contract.md)使用独立实际APP backend/PID、精确pg_blocking_pids和namespace锁对象确认顺序。管理绑定先提交则新attempt为managed；attempt先提交则保留unmanaged历史，后来绑定不补生旧采购事实。supplier首次配置先行生成new allocation；attempt先行由原Commander真实legacy_import，不改原admission marker。并发configure只允许已准确核准的合法增量，账户/head完整其余字段必须逐值保持；双租户共享300预算只允许一笔240采购hold。
-
-锁故障核原55P03与定向57014，等待跨Key/request期限核PP103/PP409；同一frontend根先等tenant后等account，query_start一致，首锁在2.5秒附近释放，第二锁不足3秒时由累计5秒statement timeout终止。全34表快照、旧已提交前缀和新request恢复控制分别核对。真实24小时financial deadline不能在180秒fixture内压缩伪造；准确范围与原件见[A4验证](../verification/procurement-attempt-synchronization.md)。
-
-[A5合同](../../specs/023-periodic-products/b-procurement-prospective-executor-contract.md)分S1协议、S2事务/观察、S3原API/HTTP、S4真实APP矩阵。[procurementexecution](../../internal/procurementexecution/query.go)首片只依赖标准库/pgx，不导入业务包：固定三根限定查询、参数私有快照、quote原字节BYTEA及SQL NULL联合；恰一行typed decoder关闭/排空Rows，scan/codec形状错误为本地PP903且保留原cause，独立服务器/stream错误不被零行掩盖。账户before/after的JSON null与SQL NULL区分，NUMERIC100不截int64；attempt replay保留旧TEXT ID和非标准cost_status，applied才核新UUID/prepared/unknown。
-
-固定PP按入口域分类，禁止从Message/Context推断PB异常域。原三根A2材料没有可信PB域tag，因而S1保留非PP原执行错误，完整兼容门仍开放。无连接叶子不提供事务、unknown观察器、NewProspective或HTTP；后续构造器保留原外层validator，普通New不探测候选或失败fallback。只有确定COMMIT后发布DTO，可能已提交则unknown且不重放；S2–S4实际实现/验证仍须单独交付，详见[协议验证](../verification/procurement-execution-protocol.md)。
-
-[S3适配合同](../../specs/023-periodic-products/b-procurement-executor-adapter-contract.md)先冻结局部接线：原billing Sequence/UpstreamModel→route validator后调用固定根，quote不经TEXT/float中转；账户configuration/target/expected与actor/operation校验顺序保持，校验后ParseInt。私有runner接缝只供包内测试；公开构造器仅接受pool/schema，不探测SQL。错误全零DTO；billing As、采购sentinel Is及原PG cause同时保留。HTTP执行域与unknown显式503、typed业务先于raw23514，未分类数据库错误仍用原fallback。
-
-本轮S2/S3已实现并完成[限定验收](../verification/procurement-execution-runner.md)：Runner保留Acquire连接直到确认COMMIT或清理，attempt最多三次仅对确认rollback/idle的40P01/40001，account不重试；不替换caller总ctx。真实COMMIT成功整帧被截断后零DTO/typed unknown且独立APP RR RO可见唯一已提交事实。驱动EOF清理的第二socket逐首包认证为准确原PID/secret的16字节CancelRequest，不能误称第二业务会话；仅一个Startup。共享5s清理预算涵盖rollback与Close，Release后无权再Hijack。原HTTP admissionError也先处理unknown避免context cause降级504，原raw context/队列仍504/429。
-
-[Observe详细合同](../../specs/023-periodic-products/b-procurement-executor-observation-contract.md)已由[observe.go](../../internal/procurementexecution/observe.go)、[rows](../../internal/procurementexecution/observe_rows.go)、[共享关系](../../internal/procurementexecution/observe_shared.go)及[账户](../../internal/procurementexecution/observe_account.go)/[attempt](../../internal/procurementexecution/observe_attempt.go)实现。Acquire前核原Runner/stamp、schema/query/参数及捕获身份；一个新的caller子context最多5秒覆盖唯一Acquire、RR READ ONLY、固定LOCAL设置、14组投影和必需validator。每次核列名/OID/NULL、精确基数并排流，NUMERIC100/xid8不截断；独立Go JSON SHA256与准确回执匹配，当前probe主因先分类，再连接旧COMMIT cause。ROLLBACK和必要Close共享新的绝对5秒清理预算，健康idle才Release，Release后不再读取连接；清理失败覆盖presence。仅返回State/Reason，不发行mutation/dispatch许可。PB配置/operations/B-P1观察整图并非当前validator已认证范围；[真实APP观察专项](../verification/procurement-execution-observer.md)不替代完整legacy/损坏关系/并发snapshot验证。
+[采购错误分类](../../internal/procurementexecution/errors.go)仍由服务端映射到稳定的用户错误码。原始 SQL 规则对照仅由 [P1-PC-01 的测试](../../internal/billing/procurement_attempt_rules_postgres_test.go)加载，不进入服务进程。
 
 MVP前的新功能按[ADR-005](../decisions/ADR-005-pre-mvp-single-path.md)只接现行正式schema及业务入口；不增加旧协议DTO、历史字段联合或新旧双运行适配。遇到未发布的数据模型调整，明确升级为开发库重建或一次性迁移，避免长期兼容分支。已隔离的proof候选不进入默认main/HTTP/worker，也不作为新功能依赖；后续采用新模型时须显式替换并清理旧实现。租户/资金/预算/用量正确性继续由领域事务和有意义的实际PG测试保证。
 
@@ -1265,7 +937,7 @@ MVP尚未发布，不实现旧内部金融历史自动转换：023遇既有金�
 
 2026-11-08 媒体商业入口续片：`migrations/024_unified_text_metering.sql` 追加 media profile、商业 request/attempt/observation、reservation/settlement 及 funding-lot 边，`internal/billing/media.go` 在固定账户锁序内完成单次金额 ceil、FIFO 预占、settlement/release、审计和 wallet validator。图片/TTS server fixture 已走真实 PostgreSQL 钱包事实，Realtime 有数据库路径收尾同一 media settlement；task 仍未接该入口，媒体结果和 Realtime session/turn 尚未持久化。
 
-2026-11-05完整选择值在线续片：[routecost.NewQuote/ParseStoredQuote](../../internal/routecost/quote.go)以不同Input/StoredInput区分已解析值与SQL原件，known需完整supplier Rates及非空原version，unknown率字段真NULL；canonical逐byte核及schema/rates digest双核，同UUID异schema定义也拒混用。Limits复制输入/输出slice，核supplier mask、单位/C序、规范int64、约分与分母≤1_000_000；Exceeded仅big.Int有理比较。catalog沿原route profile与同一quote_clock读取完整原件，NewPlan先校实际channel/upstream、完整schema/cap绑定及原硬界；CostExclusion返回(reason,error)，非法policy/Quote/cap不是cost_unknown，账务存储错误映射invalid_meter_snapshot。routing成本优先委托CompareExactCost，采购初筛委托ReservationAmount；RecordAttempt按原batch后完整相等比较，account/PB锁后新RC语句再核，PrepareDispatch读原attempt版本及同域Rates并复用原最后锁后at（$4）选价，不另采时钟。普通Store删除prospective分支，显式ProspectiveStore仅收FrozenAttemptInput/原procurementexecution.CostQuote，保留13参字节与错误cause且不嵌入普通资金Store。历史SQL/pins/迁移范围不升级，test-only冻结输入拒绝边界不是原业务oracle；55439仅编译。受限SET ROLE APP禁标量报价链有局部PG/race证据，完整商业矩阵、发布指纹/其余HTTP和完整guard按存储4.2.2继续，不启用双运行或后补快照。
+2026-11-05完整选择值在线续片：[routecost.NewQuote/ParseStoredQuote](../../internal/routecost/quote.go)以不同Input/StoredInput区分已解析值与SQL原件，known需完整supplier Rates及非空原version，unknown率字段真NULL；canonical逐byte核及schema/rates digest双核，同UUID异schema定义也拒混用。Limits复制输入/输出slice，核supplier mask、单位/C序、规范int64、约分与分母≤1_000_000；Exceeded仅big.Int有理比较。catalog沿原route profile与同一quote_clock读取完整原件，NewPlan先校实际channel/upstream、完整schema/cap绑定及原硬界；CostExclusion返回(reason,error)，非法policy/Quote/cap不是cost_unknown，账务存储错误映射invalid_meter_snapshot。routing成本优先委托CompareExactCost，采购初筛委托ReservationAmount；RecordAttempt按原batch后完整相等比较，account/PB锁后新RC语句再核，PrepareDispatch读原attempt版本及同域Rates并复用原最后锁后at（$4）选价，不另采时钟。受限SET ROLE APP禁标量报价链有局部PG/race证据，完整商业矩阵、发布指纹/其余HTTP和完整guard按存储4.2.2继续，不启用双运行或后补快照。
 
 [共同域合同](../../specs/028-unified-metering-media/u-domain-contract.md)冻结并实施`inference`：opaque Profile/BoundPlan/QuoteSnapshot/Observation/FinalQuantities，provider独占六文本parser，底层数量/费率/数学只有metering一套，两包共用strictjson。文本stream选择json/events；retrieval明确0输出价/界/量。known/unknown报价区分缺版本与显式unknown原版本，unknown不生成零金额。Observation分侧确认，人工客户核对绝不据此确认供应商成本。
 
@@ -1363,7 +1035,7 @@ MVP尚未发布，不实现旧内部金融历史自动转换：023遇既有金�
 
 纯函数 `routing.Select(inputs) -> []Decision` 不做 I/O，同一输入同一输出；抽签值、统计快照和候选事实全部在输入里，回放因此可重复。
 
-**033 当前实现接口（2026-11-20）**：`routing.NewDynamicPlan` 扩展同一 `Plan`，`Engine.acquirePlan` 以 binding 为候选、credential 为组内成员；`RouteDecision` 固化 `dynamic-v1` 的 policy/request/candidate/stats/draw，`ReplayRoute` 不接收 DB 或 provider。`catalog.PublishDynamic` 在原 model 锁与 expected revision CAS 内写 `physical_models/model_bindings/route_policy_versions`；`CandidateSnapshot` 读取冻结能力和真实15分钟统计。`billing.RecordAttempt` 在原事务写 attempt、物理供应商快照、采购预占和一行决策；`Release` 可在原事务写 `attempt_id=NULL` 的失败池。`server.parseChatRoute` 只剥离 Chat 的 `route`，`X-Moni-Session` 只进入 `(tenant_id,session_id)` 的 route session。`cmd/moni-aigate route-replay` 使用 PostgreSQL READ ONLY 事务逐行输出回放。旧 `upstream_attempts.route_decisions` 在 current 012 一次性回填后删除；历史 ProspectiveStore 的五字段 ABI 仍只在 `historical` 构建标签内，不是当前运行路径。媒体、任务和 Realtime 不调用这些接口。
+**033 当前实现接口（2026-11-20）**：`routing.NewDynamicPlan` 扩展同一 `Plan`，`Engine.acquirePlan` 以 binding 为候选、credential 为组内成员；`RouteDecision` 固化 `dynamic-v1` 的 policy/request/candidate/stats/draw，`ReplayRoute` 不接收 DB 或 provider。`catalog.PublishDynamic` 在原 model 锁与 expected revision CAS 内写 `physical_models/model_bindings/route_policy_versions`；`CandidateSnapshot` 读取冻结能力和真实15分钟统计。`billing.RecordAttempt` 在原事务写 attempt、物理供应商快照、采购预占和一行决策；`Release` 可在原事务写 `attempt_id=NULL` 的失败池。`server.parseChatRoute` 只剥离 Chat 的 `route`，`X-Moni-Session` 只进入 `(tenant_id,session_id)` 的 route session。`cmd/moni-aigate route-replay` 使用 PostgreSQL READ ONLY 事务逐行输出回放。旧 `upstream_attempts.route_decisions` 在 current 012 一次性回填后删除。媒体、任务和 Realtime 不调用这些接口。
 
 ## 030-A 外围接缝（2026-11-10）
 

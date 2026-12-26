@@ -23,9 +23,10 @@ EvidenceError = common.EvidenceError
 SHARD_NAMES = [
     "billing-0", "billing-1", "billing-2", "billing-3",
     "server-0", "server-1", "server-2", "server-3",
-    "attempt-0", "attempt-1", "attempt-2", "attempt-3",
     "identity", "other",
 ]
+IDENTITY_PART_COUNT = 4
+PART_COUNT = len(SHARD_NAMES) - 1 + IDENTITY_PART_COUNT
 TEST_NAME = re.compile(r"(?:Test|Fuzz|Example)[A-Za-z0-9_]*")
 BENCHMARK_NAME = re.compile(r"Benchmark[A-Za-z0-9_]*")
 
@@ -128,8 +129,8 @@ def expected_args(part: dict) -> list[str]:
 
 
 def part_index(plan: dict) -> dict[str, dict]:
-    if not isinstance(plan["module"], str) or not plan["module"] or not isinstance(plan["shards"], list) or len(plan["shards"]) != 14:
-        raise EvidenceError("v2 requires exactly 14 logical shards")
+    if not isinstance(plan["module"], str) or not plan["module"] or not isinstance(plan["shards"], list) or len(plan["shards"]) != len(SHARD_NAMES):
+        raise EvidenceError(f"v2 requires exactly {len(SHARD_NAMES)} logical shards")
     result = {}
     allocated = {}
     class_tests = {}
@@ -147,7 +148,7 @@ def part_index(plan: dict) -> dict[str, dict]:
         parts = shard["parts"]
         if not isinstance(parts, list):
             raise EvidenceError(f"v2 parts must be an array for {expected_name}")
-        expected_parts = 4 if expected_class == "identity" else 1
+        expected_parts = IDENTITY_PART_COUNT if expected_class == "identity" else 1
         if len(parts) != expected_parts:
             raise EvidenceError(f"v2 part count is invalid for {expected_name}")
         for part_position, part in enumerate(parts):
@@ -466,8 +467,8 @@ def verify(manifest_path: pathlib.Path, specs: list[str], source_override: tuple
         all_skips.extend(key for key, count in skips.items() for _ in range(count))
     if seen_shards != set(parts):
         raise EvidenceError("v2 shard set is incomplete")
-    if len(seen_databases) != 14:
-        raise EvidenceError("v2 requires 14 distinct clusters, with only identity parts sharing")
+    if len(seen_databases) != len(SHARD_NAMES):
+        raise EvidenceError(f"v2 requires {len(SHARD_NAMES)} distinct clusters, with only identity parts sharing")
     validate_schedule(manifest["workers"], intervals)
     if sorted(all_skips) != sorted(baseline_set):
         raise EvidenceError("v2 skip events differ from the reviewed repository baseline")
@@ -490,7 +491,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         count = verify(pathlib.Path(args.manifest).resolve(), args.spec)
-        print(json.dumps({"status": "PASS", "reused": count, "shards": 14}, separators=(",", ":")))
+        print(json.dumps({"status": "PASS", "reused": count, "shards": len(SHARD_NAMES)}, separators=(",", ":")))
         return 0
     except (ValueError, OSError, KeyError, TypeError, AttributeError, IndexError, StopIteration, UnicodeError, subprocess.CalledProcessError) as error:
         print(f"FAIL: {error}", file=sys.stderr)

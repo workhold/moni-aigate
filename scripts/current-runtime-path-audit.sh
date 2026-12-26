@@ -41,10 +41,10 @@ rg -n 'command: \[(migrate|provision|worker)\]|CMD \["serve"\]|ENTRYPOINT|go bui
   compose.yaml Dockerfile Makefile
 
 section 'historical and compatibility call sites'
-rg -n 'ApplyThrough|VerifyThrough|Original22Manifest|VerifyOriginal22SnapshotTx|LegacyV1|WalletReadV2|funding-lot-descriptor' \
+rg -n 'ApplyThrough|VerifyThrough|Original22Manifest|VerifyOriginal22SnapshotTx|LegacyV1|WalletReadV2' \
   migrations internal scripts --glob '*.go' --glob '!**/*_test.go' || true
 printf '%s\n' 'test/fixture-only historical call sites:'
-rg -l 'ApplyThrough|VerifyThrough|Original22Manifest|VerifyOriginal22SnapshotTx|funding-lot-descriptor' \
+rg -l 'ApplyThrough|VerifyThrough|Original22Manifest|VerifyOriginal22SnapshotTx' \
   migrations internal scripts --glob '*_test.go' | sort || true
 
 section 'compile-only and vet'

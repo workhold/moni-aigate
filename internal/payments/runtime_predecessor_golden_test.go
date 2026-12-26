@@ -9,11 +9,11 @@ import (
 
 // Test-only bridge: the production codec remains private and unmodified.
 func TestRuntimePredecessorIndependentGolden(t *testing.T) {
-	raw, err := os.ReadFile("../maintenancetrust/testdata/predecessor_v1.json")
+	raw, err := os.ReadFile("../testsupport/testdata/predecessor_v1.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	digest, err := os.ReadFile("../maintenancetrust/testdata/predecessor_v1.sha256")
+	digest, err := os.ReadFile("../testsupport/testdata/predecessor_v1.sha256")
 	if err != nil {
 		t.Fatal(err)
 	}

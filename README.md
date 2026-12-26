@@ -48,7 +48,7 @@ moni-aigate 的上游既可以是模型原厂，也可以是其他收费聚合�
 
 采购报价支持按“渠道 + 精确上游模型”设置独立输入/输出单价与生效版本，不会把客户售价直接当作成本。
 多渠道可绑定同一采购账户共同消耗预算；当前没有供应商真实余额或外部账单自动同步。
-采购历史核验正在按 SDD 扩展：账户配置、逐次预占与周期预算的新链路已通过[隔离数据库专项验证](docs/verification/procurement-attempt-birth.md)，仍作为开发候选，尚未接入常规启动；该隔离历史研究不作为现行来源与媒体的前置；当前部署使用下述001–023。
+离线采购执行器、旧钱包证明和预算前缀实验已[归档](specs/044-adr005-archive/spec.md)。现行采购账户、预算和预占继续走正式业务事务。
 商品/订阅、自动原路退款、拒付及生产支付按[交付计划](docs/design/delivery-plan.md)继续推进；周期预算不等于订阅商品，退回平台钱包不等于现金退款，人工线下退款状态机也不代表外部转账已自动执行或验证。
 
 ### 协议范围
@@ -112,7 +112,7 @@ make build
 ```
 
 `init-env` 生成随机秘密，文件权限为 `0600`，不覆盖已有文件。它不会替你建立外部 PostgreSQL 数据库或 LOGIN 角色。
-当前常规安装使用完整 **001–023** 迁移；`specs/` 中隔离研究 SQL 不属于安装步骤。
+当前安装使用 `migrations/current_mvp.sql` 和顺序追加的 `current_NNN_*.sql`。研究材料不参与安装。
 **MVP 前采用单一当前模型**：023会拒绝已有金融历史或非零余额的旧库。请保留旧库及备份，使用独立空数据库；本版不承诺旧内部金融数据无损升级，也不会自动补造来源。
 继续启动前：
 
@@ -271,15 +271,9 @@ make verify-mvp
 每项行为先补齐规格、状态机、接口/数据合同、故障与验收边界，再修改实现。
 主要入口：[四阶段路线](docs/design/phase-roadmap.md)、[New API 与 Sub2API 上游接入路线](docs/design/upstream-integration-plan.md)、[035 接入合同](specs/035-external-upstream-integration/spec.md)、[商业 MVP 规格](specs/001-commercial-mvp/spec.md)、[HLD](docs/design/HLD.md)、[LLD](docs/design/LLD.md)、[能力路线图](docs/design/new-api-roadmap.md)、[交付计划](docs/design/delivery-plan.md)。
 
-MVP 前按[单一路径决策](docs/decisions/ADR-005-pre-mvp-single-path.md)优先完成架构与业务能力：新功能以当前模型为准，开发库必要时重建，不承诺未发布版本的数据兼容，不增加新旧双写或自动回退。隔离历史核验候选暂不扩展，不作为经营功能交付的前置条件。
+MVP 前按[单一路径决策](docs/decisions/ADR-005-pre-mvp-single-path.md)优先完成架构与业务能力：新功能以当前模型为准，开发库必要时重建，不承诺未发布版本的数据兼容，不增加新旧双写或自动回退。冻结候选保存在[归档标签](https://github.com/workhold/moni-aigate/tree/archive/adr-005-frozen-candidates)。
 
 每次代码、测试、依赖、迁移、部署、CI 或设计合同变化，都同步复核统一架构并保留[变更记录](docs/architecture/changes.md)与 [SHA-256 清单](docs/architecture/architecture-manifest.json)。Make / CI 默认只读检查，不自动刷新；具体流程见[贡献指南](CONTRIBUTING.md#架构同步与检查)和 [AGENTS.md](AGENTS.md)。
-
-采购历史核验仍是开发期候选，普通启动不会安装对应 SQL。源码关系、当前已实现的校验与剩余观察缺口见[采购模块细图](docs/architecture/procurement-replay.md)；数据库材料与当前执行接缝见[采购尝试验收](docs/verification/procurement-attempt-birth.md)和[显式执行器验收](docs/verification/procurement-execution-runner.md)。局部校验通过不代表完整历史证明或正式迁移已交付。
-
-采购历史核验候选已实现固定三入口的事务、业务/HTTP 适配和[只读回执观察](docs/verification/procurement-execution-observer.md)。提交结果未知时，可在新只读快照中核对准确原件，观察结果不授权重新派发或重复写入。实际事务范围见[执行器验收](docs/verification/procurement-execution-runner.md)，模块关系见[采购架构](docs/architecture/procurement-attempt-birth.md)。完整历史认证与常规启动接线尚未交付；候选材料不属于部署步骤，MVP 前暂不继续扩展其历史兼容范围。
-
-[字段布局合同](specs/023-periodic-products/b-procurement-schema-contract.md)可用 `make procurement-layout-check` 单独检查。它只比对候选表列与设计物料，不安装数据库；部署请遵循上面的常规迁移与启动步骤。
 
 ## Roadmap
 

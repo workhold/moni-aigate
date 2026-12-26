@@ -296,8 +296,6 @@ def write_private_files(private: pathlib.Path, shard: str, run_root: pathlib.Pat
     }
     for key in ("HOME", "GOCACHE", "GOMODCACHE", "GOPATH", "GOTMPDIR", "TMPDIR"):
         values[key] = env[key]
-    if shard == "other":
-        values["PROCUREMENT_IDENTITY_DATABASE_URL"] = DATABASE_URL
     if shard.startswith("billing-"):
         values["PROCUREMENT_ATTEMPT_RULES_DATABASE_URL"] = DATABASE_URL
     runner.write_text("".join(f"{key}={values[key]}\n" for key in sorted(values)), encoding="utf-8")
@@ -892,8 +890,8 @@ def build_manifest(plan: dict, evidence: pathlib.Path, run_id: str, created_at: 
     if workers not in (1, 2):
         raise RunnerError("v2 workers must be one or two")
     expected_parts = [part["name"] for shard in plan["shards"] for part in shard["parts"]]
-    if len(results) != 14 or any(result["errors"] for result in results):
-        raise RunnerError("v2 evidence requires all 14 successful logical shards")
+    if len(results) != len(v2.SHARD_NAMES) or any(result["errors"] for result in results):
+        raise RunnerError(f"v2 evidence requires all {len(v2.SHARD_NAMES)} successful logical shards")
     entries = [entry for result in results for entry in result["entries"]]
     if [entry["name"] for entry in entries] != expected_parts or any(entry["exit_status"] != 0 or not all(entry["cleanup"].values()) for entry in entries):
         raise RunnerError("v2 evidence has incomplete parts, exits, or cleanup")
@@ -905,8 +903,8 @@ def build_manifest(plan: dict, evidence: pathlib.Path, run_id: str, created_at: 
         if previous is not None and (previous != "identity" or shard_class != "identity"):
             raise RunnerError("database system identifier was reused across shards")
         identifiers[identifier] = shard_class
-    if len(identifiers) != 14:
-        raise RunnerError("v2 evidence requires exactly 14 distinct clusters, with only identity parts sharing")
+    if len(identifiers) != len(v2.SHARD_NAMES):
+        raise RunnerError(f"v2 evidence requires exactly {len(v2.SHARD_NAMES)} distinct clusters, with only identity parts sharing")
     return {
         "schema_version": 2, "suite": "go-race-parallel", "run_id": run_id,
         "created_at": created_at, "commit": plan["commit"], "tree": plan["tree"],
@@ -990,10 +988,10 @@ def run_selected(shards: list[dict], run_one, workers: int = 1) -> list[dict]:
 
 def attempt_scope(shard_count: int, workers: int = 1) -> str:
     if workers == 2:
-        return "workers_2_full_go_race" if shard_count == 14 else "workers_2_partial"
+        return "workers_2_full_go_race" if shard_count == len(v2.SHARD_NAMES) else "workers_2_partial"
     if shard_count == 1:
         return "workers_1_canary"
-    if shard_count == 14:
+    if shard_count == len(v2.SHARD_NAMES):
         return "workers_1_full_go_race"
     return "workers_1_partial"
 
@@ -1002,7 +1000,7 @@ def execute_attempt(args: argparse.Namespace) -> tuple[pathlib.Path, dict]:
     if args.workers not in (1, 2):
         raise RunnerError("only workers=1 and workers=2 are implemented; workers>=3 is forbidden")
     if args.workers == 2 and args.shard is not None:
-        raise RunnerError("workers=2 requires --all-shards so the complete 14-shard attempt cannot be stitched")
+        raise RunnerError(f"workers=2 requires --all-shards so the complete {len(v2.SHARD_NAMES)}-shard attempt cannot be stitched")
     if not RUN_ID.fullmatch(args.run_id):
         raise RunnerError("run_id must be 32 lowercase hexadecimal characters")
     started = utc_now()
@@ -1054,7 +1052,7 @@ def execute_attempt(args: argparse.Namespace) -> tuple[pathlib.Path, dict]:
         errors.append(f"private credential cleanup failed: {error}")
     manifest = None
     merge_seconds = 0.0
-    if len(shards) == 14 and not errors:
+    if len(shards) == len(v2.SHARD_NAMES) and not errors:
         merge_started = time.monotonic()
         try:
             manifest = merge_complete_evidence(source, evidence, plan, args.run_id, images, results, args.workers)

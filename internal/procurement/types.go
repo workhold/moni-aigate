@@ -18,8 +18,7 @@ var ErrConflict = errors.New("procurement_operation_conflict")
 var ErrForbidden = errors.New("procurement_forbidden")
 
 type Store struct {
-	Pool        *pgxpool.Pool
-	prospective *prospectiveAccount
+	Pool *pgxpool.Pool
 }
 
 func New(pool *pgxpool.Pool) *Store { return &Store{Pool: pool} }

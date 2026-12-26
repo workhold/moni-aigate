@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T12:33:05Z",
-  "review_reason": "按逻辑模型历史保护商品路由，公开披露与预占匹配活动版本，值班可查历史，新增两个管理归属索引及多角色回归。复核发布、授权、请求、结算及限定本地验收边界。",
-  "snapshot_sha256": "f9022b8c5db5314453cbc8da130ee22cbfe5cf764e239386b75670254ffd0e0a",
-  "architecture_sha256": "05a094995624d3e543bf87229bcbd3a2d669053a3fcd2540620920cf8a7201b4",
-  "history_sha256": "0acda51e59ad86a31a830dfe9ce488ee9108ed0ccd2fcee54d36888e82aee292",
+  "reviewed_at": "2026-12-26T15:43:23Z",
+  "review_reason": "保留生产结算重放的原始编码差分测试。原六组检查迁入 billing 现行采购规则专项，复用独立专库开关和固定样本，无运行时、权限或迁移变化。",
+  "snapshot_sha256": "20cd060ddc442d69666583f4a0f968003cf67f3fc95774f7538915d59f44dc88",
+  "architecture_sha256": "2d73933c6c3d0ee70515527a5bff05b5bb7621d8b2e3c65a21b88470a4c4a970",
+  "history_sha256": "80ec05fc9f62663448e14d321324e93c104a5766b2ff6edb12395f67a6a012af",
   "files": [
     {
       "path": ".dockerignore",
@@ -29,7 +29,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "ecd4a58b07a3916d982268d33a375c3fab0b3b336e722f1bc0a875e720e3e651"
+      "sha256": "989af72f4f49fb8678ad94e81a5986398bfacdb421fbcba6d31847412f9f9eb1"
     },
     {
       "path": ".gitignore",
@@ -45,11 +45,11 @@
     },
     {
       "path": "Makefile",
-      "sha256": "589a677154db0dcab9aa8076c01297aa9274c77d9698cd59c1efb91f897ae55a"
+      "sha256": "5b1336afcd1223d1a53ca1e26c4bf631711c65d2a8b8fe65a110ed223dc2e2e8"
     },
     {
       "path": "README.md",
-      "sha256": "009eac4d7d578ecb08bfde0d67dda25c67b176d3b1d15b1a36f1fb53cd652676"
+      "sha256": "1af355ec6519941c3780f1bb98f2e6a85ed76fa2410d28aeadce759d55d0d35c"
     },
     {
       "path": "cmd/moni-aigate/main.go",
@@ -125,7 +125,7 @@
     },
     {
       "path": "docs/architecture/maintenance-gate.md",
-      "sha256": "fca4752bef685ffb1c8665a4a20208dbdc00701baf28904915561a24d0243bbd"
+      "sha256": "63c18612ebfed3432b9cbb726ba0afea3895400dd454b190cf115388ded44de6"
     },
     {
       "path": "docs/architecture/operating-reports.md",
@@ -185,15 +185,15 @@
     },
     {
       "path": "docs/decisions/ADR-005-pre-mvp-single-path.md",
-      "sha256": "c16ada25d06419c3cdd4104a14f2f62df7084c89b2ce44f902585ed75d8bfb6f"
+      "sha256": "d15c82a990cf3f3c69388974fab8f548cf51a635f6271da21d9dacf815b9ac37"
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "7fb3300c617fe15b9ed8cbe0ae8a2d781c0e29e580f7737c5fcf4644b2ad1800"
+      "sha256": "f8f2ef990ee4d8e196d95a46737a70c047e380733ad15cfc410a0d1dd0c0b470"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "46ee22df2ac3739920bef8deb689f5f58d1d22d607022b18f758d663b63af9cf"
+      "sha256": "2cb7a70d74052e4a3ef52b38d660dc48456fccd017794226ec0a5aae460349c9"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -277,7 +277,7 @@
     },
     {
       "path": "docs/runbooks/deployment.md",
-      "sha256": "304bd13589e8a3046922a8cfc9580ab30d8184e6205a7b5222b9e5f0830d346b"
+      "sha256": "c5b0a56245f9c8a1010bd05bbedca5741ab5537749d3b352ae96fc3a42a9f198"
     },
     {
       "path": "docs/runbooks/development.md",
@@ -3248,40 +3248,8 @@
       "sha256": "9be4a1f0ee272c562ee48caee35ed6d324e2f7b41599801ce5a2d1226e7a843d"
     },
     {
-      "path": "internal/billing/funding_financial_read.go",
-      "sha256": "62297f7f1381db1f762564e375695de1017514a6447e382633eeadd6e8e3616c"
-    },
-    {
-      "path": "internal/billing/funding_financial_read_test.go",
-      "sha256": "da419a07c69fc987f3741acfedba682ad7b2601e973543c79f9aff3c20f5e14c"
-    },
-    {
       "path": "internal/billing/funding_integration_test.go",
       "sha256": "f0bfd330dabfd0779f319a2c8b1c960adc6624ffec08540ad685b4d7731a00ce"
-    },
-    {
-      "path": "internal/billing/funding_ledger_facts.go",
-      "sha256": "1eba5297bf2f12e9625a043c02b1d2ea754addad0f7866af45c58525fd697c49"
-    },
-    {
-      "path": "internal/billing/funding_ledger_maintenance_test.go",
-      "sha256": "e336403cc7d701c05efa082649544b03ee3eedf9744aa892720eb2549cee6adc"
-    },
-    {
-      "path": "internal/billing/funding_ledger_query.go",
-      "sha256": "6a92a95f3f6e12d92803c3b4501f5fb8424100caf414f3fd5b2341063a64e773"
-    },
-    {
-      "path": "internal/billing/funding_ledger_read.go",
-      "sha256": "31b625935c83d335e2b5a632352dcf5b2e066f9c7a5b1a04532e45a07fbc1015"
-    },
-    {
-      "path": "internal/billing/funding_ledger_read_integration_test.go",
-      "sha256": "6b4a458069128e0c66a0bc93b303af02ff27660a115a88bf012a3112a3d06b0b"
-    },
-    {
-      "path": "internal/billing/funding_ledger_read_test.go",
-      "sha256": "3d553aabc806d52c1cd1c7700f3e8d3faf0c6ec18e09b721678e0fdcce8ba332"
     },
     {
       "path": "internal/billing/funding_sandbox.go",
@@ -3292,28 +3260,8 @@
       "sha256": "df7d3d61a961c9470012790dc123b89af03755467769ce3e2353d16c927c0e4a"
     },
     {
-      "path": "internal/billing/funding_source_capture_facts.go",
-      "sha256": "28356c9fec09386f6ba37fc530d9345e664a4260ff05b0358487ea2c4b37f005"
-    },
-    {
-      "path": "internal/billing/funding_source_capture_read.go",
-      "sha256": "dfc7d57f57c0fb779ac7c9e20b68c7097aa2dec5ab2261a37e6c5b32cddd77c0"
-    },
-    {
-      "path": "internal/billing/funding_source_facts.go",
-      "sha256": "77b09e4d81d599e886d3d0dbedeba1bba7098ba31611aa47fce96ae7f97c9cfb"
-    },
-    {
       "path": "internal/billing/funding_source_query.go",
       "sha256": "7ca3a26593b428407286b5daeaf06d42a4c5833b2dcec8f41dbc50cacab6e78c"
-    },
-    {
-      "path": "internal/billing/funding_source_read.go",
-      "sha256": "6f819c8f5085d02e8d9cfcc479976749707cba9a911a05d8c28e7dab46945304"
-    },
-    {
-      "path": "internal/billing/funding_source_read_test.go",
-      "sha256": "5075e6f5ee85bc29781b3b6a7913afb2a50affd5d2f3783a9961467390bc8d16"
     },
     {
       "path": "internal/billing/funding_verify.go",
@@ -3412,44 +3360,12 @@
       "sha256": "3964bc0f2cb5d1e27ffc93bb4228441f9fba0f370401b3ee7eb92bcfee2a831a"
     },
     {
-      "path": "internal/billing/procurement_approval_read.go",
-      "sha256": "d247b36daf174b0fced988cf6b7d5c0fdf7eb51e29a273945a0060b7a6370e19"
-    },
-    {
-      "path": "internal/billing/procurement_approval_read_test.go",
-      "sha256": "f62e64d6a4195f813c50ba967a36fcf659e2c2b08b581d826d105b35e54a0dfa"
-    },
-    {
-      "path": "internal/billing/procurement_attempt_facts.go",
-      "sha256": "b5e1aa085dfa83fa8ea8f9ca48cf9ee6a6b47c1687ad6edddcafe5f537630d4b"
-    },
-    {
-      "path": "internal/billing/procurement_attempt_read.go",
-      "sha256": "9ff76ac4bb289d7919f8fa353ae93da8d42cf75e74efaab051d457fad9ebd108"
-    },
-    {
-      "path": "internal/billing/procurement_attempt_read_test.go",
-      "sha256": "096aaf15409d3fc1d47aa555e9f082f8f9f390c26504fd5232357a7ddf511715"
-    },
-    {
       "path": "internal/billing/procurement_attempt_rules_postgres_test.go",
-      "sha256": "6fc2e695d077675302aa6ca43563df399e3c6777d194271f3eb79d1f529a6843"
+      "sha256": "ef30889e64dfa8c674f391eaac2e29fa4cfe8eec1be77ab439a7e34c40875025"
     },
     {
-      "path": "internal/billing/procurement_budget_facts.go",
-      "sha256": "4bc2fb066724d38c47472d37c33ad65f8a5057a683120d3668f852d2f383ce47"
-    },
-    {
-      "path": "internal/billing/procurement_budget_read.go",
-      "sha256": "e99faa7f421394e2ca98b26d95aec3a7cf3eff7d365236b9feb29b2ab25135af"
-    },
-    {
-      "path": "internal/billing/procurement_budget_read_test.go",
-      "sha256": "c26ddcf467c003c46f71e319d1249b65fa4be80c05626c0ca48a31a1ccc8c09c"
-    },
-    {
-      "path": "internal/billing/procurement_command_read.go",
-      "sha256": "85d1000c6b7e66a56305e7110a20ba40bc150314e9fa9c507b0588a3be42f4b4"
+      "path": "internal/billing/procurement_identity_postgres_test.go",
+      "sha256": "73f7a7d29f9c009ee331b3d5ed74134e3cd75c2657ab72b05bc7195c4901839b"
     },
     {
       "path": "internal/billing/procurement_integration_test.go",
@@ -3466,14 +3382,6 @@
     {
       "path": "internal/billing/profit_economics_integration_test.go",
       "sha256": "8af22e76f018e43cfe89be11f910f6228374a13295d29bff1b5771c2253b7a00"
-    },
-    {
-      "path": "internal/billing/prospective.go",
-      "sha256": "400d70ded352609e6e6f54d95d5677605fab86b5fa75a6c3bdc5b05102c0ced3"
-    },
-    {
-      "path": "internal/billing/prospective_test.go",
-      "sha256": "9b52b25c36821754a92ae016cb0c4a9aef1d0999bee8707c624c3dd6a22b48ea"
     },
     {
       "path": "internal/billing/query.go",
@@ -3524,10 +3432,6 @@
       "sha256": "b2d814e7461ca3545a83c3e1eba61e17fe36462aecea171fd4aec5d8195de6cf"
     },
     {
-      "path": "internal/billing/route_decisions.go",
-      "sha256": "76ca82fdb73bfc114a3df55e5b261815d40633beeab76e465b70582b90a8863a"
-    },
-    {
       "path": "internal/billing/settle.go",
       "sha256": "38b3c458c70958475c836e83244cd0c4ba43561d85b04b5d84b0f29aa8375c3c"
     },
@@ -3550,6 +3454,14 @@
     {
       "path": "internal/billing/test_cost_helpers_test.go",
       "sha256": "c15d211500f498d957baab9eca949b2872b5e263efa6b1f16abac9bf1d265ca3"
+    },
+    {
+      "path": "internal/billing/testdata/attempt-rules-v1.sql",
+      "sha256": "2ef4058cfe04ded0df1db4f571c3f46fed74e426430f517c1f5f09e37c134fdb"
+    },
+    {
+      "path": "internal/billing/testdata/identity-v1.sql",
+      "sha256": "05f4476b25158624ed08d1e6497ac41580bb3c50550ff7164f7ea08c8be3eacc"
     },
     {
       "path": "internal/billing/types.go",
@@ -3964,866 +3876,6 @@
       "sha256": "33dee88752c0e7a89c16e96db3ed8ade062c805ebade065b0e63584ebb44d26c"
     },
     {
-      "path": "internal/fundinglotbasis/basis_test.go",
-      "sha256": "d4a5392ea718dc9e77602f5a0bb7a4016a0ad0d7d7b92d758cd79a21097be5b4"
-    },
-    {
-      "path": "internal/fundinglotbasis/independent_postgres_test.go",
-      "sha256": "f3fac38699df0563877ba3cf7e3666c299c231550cbf52cd4c9067b45106fe19"
-    },
-    {
-      "path": "internal/fundinglotbasis/materials.go",
-      "sha256": "3756dc0bb44f6c8326b8c6f0c48775d0c24a9ee9599af115690be61fcb84c269"
-    },
-    {
-      "path": "internal/fundinglotbasis/materials/descriptor-prefix-v1.json",
-      "sha256": "104914e6176e3d02a289e4e0acf0d476a69dcfb2e8772cf29336b520a7ec82bc"
-    },
-    {
-      "path": "internal/fundinglotbasis/materials/descriptor-v1.json",
-      "sha256": "54f701af2f993fd9dd6fb6db21f2cc323704ab6d2e962610413d044fdaa0c4e5"
-    },
-    {
-      "path": "internal/fundinglotbasis/materials/manifest-v1.json",
-      "sha256": "ba5e965dabdbee6469f0cfa45c26b244fe7bfecde11ce85ecb33fffd9c14b1de"
-    },
-    {
-      "path": "internal/fundinglotbasis/materials/send-v1.json",
-      "sha256": "1bd800f0014a159d1528e716275263c7b6c97e6fb91a037d034e1fbbe028684b"
-    },
-    {
-      "path": "internal/fundinglotbasis/metadata.go",
-      "sha256": "41a6ad62f345389393cde75c09ac3d2afde1056902a9574eb329b0d01cb83883"
-    },
-    {
-      "path": "internal/fundinglotbasis/prefix.go",
-      "sha256": "201c55b2b9d34e4e9714f9146d4f57bb461766a5ca0c0472c35f0c7417c3400b"
-    },
-    {
-      "path": "internal/fundinglotbasis/prefix_postgres_test.go",
-      "sha256": "82f281a4bce5ab7f3681ac78e33f1deb134ba0c7baa3822c98b77ef70047351d"
-    },
-    {
-      "path": "internal/fundinglotbasis/prefix_test.go",
-      "sha256": "8c8be9ad417e6e4915fdb1c6c268a581e4b5afa1c734c7b92a72f13563d3c08e"
-    },
-    {
-      "path": "internal/fundinglotbasis/queries.go",
-      "sha256": "7051572ccaf0a40400c5a66a7cd4e3b7aa761dc793d7efa09a074aa0992f6ca9"
-    },
-    {
-      "path": "internal/fundinglotbasis/read.go",
-      "sha256": "70592a3df37c0cb626b675bffac28fe690b19a03d4f1d5248072fd3772915f1d"
-    },
-    {
-      "path": "internal/fundinglotbasis/record.go",
-      "sha256": "850c8a4affc95e14075e79fd0ea4c5109d04f4afa77174728f9106e82b4d6043"
-    },
-    {
-      "path": "internal/fundinglotbasis/types.go",
-      "sha256": "1f9d78c361dfc84b6dfe9d89f7ad3211e674a23f74023cc1635e14e9972c4c7f"
-    },
-    {
-      "path": "internal/fundinglotcatalog/canonical.go",
-      "sha256": "700faa1a08abd07a3ac002bf1e516ad15c3fac924e547807c0393438aa3b2918"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector.go",
-      "sha256": "c2badaab1504a723f58f435389e0e60f810b4992303c24f594a3c485608208d4"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_bounds.go",
-      "sha256": "045a9aafa75d1dc70a509ed469b8b1e2d99f806e51fa6a203bf2bbfe0216eeaa"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_bounds_test.go",
-      "sha256": "f48a8bbf9c00c19ec3de24cb6f3ad870009fb00d0f9de63349dc509d4e203e73"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_builtins.go",
-      "sha256": "3b97bde1c4984b0d2bdde05cbd4f1da90dc0bd541ede731d41213a33e6f6d98a"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_decode.go",
-      "sha256": "62bb0b9980e10dcd7efc6d8bd14edd97142cc45d105cee2d92ba5764d7fd22a5"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_normal.go",
-      "sha256": "480e9f0c742e45e7f4754eaaa711e25d67ce51e58e528f936592694b7d90a4dd"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_preflight.go",
-      "sha256": "0944c34525fc0ba0b809afa434cefd33b28bdaf7fc65930e4f7c94d08d819aa4"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_preflight_test.go",
-      "sha256": "850026d595e77e1711f67c4215dc86679cd16e617ba205a1e14f07c0614720c5"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_privilege_decode.go",
-      "sha256": "24e37cee51af88405d292e50e93d4c105c9bc5dea7ce32c788b3884259944dd9"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_privilege_decode_test.go",
-      "sha256": "666cf18b01e1fd9e0d39b9d1b9900a42c58a0dacf90d722c755345d7c9b747c6"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_privilege_plan_test.go",
-      "sha256": "196533d1c572f38b9ff07641536d547e2aa60e20c3f5efb73e9f3efecf3276fb"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_pure_test.go",
-      "sha256": "b08ba1b41fa02a69a40d5248be7930cbd76afc2df8b5b5cf627731255a8d2dc8"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_queries.go",
-      "sha256": "56d638a30be057961c95022715c96422b1f35469a86b09c02d15627c6bbfcc2b"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_query_plan_test.go",
-      "sha256": "dd2ae876dedeaafe26241787a22c9208cb51296efac9c6e571eed73ddb9e2393"
-    },
-    {
-      "path": "internal/fundinglotcatalog/collector_resolve.go",
-      "sha256": "e63f58d66173bc78055112aa0a27537ab3ff96c111486e8cd8c610c20ed6308f"
-    },
-    {
-      "path": "internal/fundinglotcatalog/descriptor.go",
-      "sha256": "56ea1be0ebe72ceecbfa50dc62924a767f1a33d04b4e376fee4f5f1a5a119b91"
-    },
-    {
-      "path": "internal/fundinglotcatalog/descriptor_compare.go",
-      "sha256": "e45a784313b60e6a5a4052c8b08581b0ec1d218b358f2671d9fc3601ce726733"
-    },
-    {
-      "path": "internal/fundinglotcatalog/descriptor_compare_test.go",
-      "sha256": "a87f12055b883fd70223af18867d80cfa18a037b42b4467f4dacdf9f3bd6cdc4"
-    },
-    {
-      "path": "internal/fundinglotcatalog/descriptor_fields.go",
-      "sha256": "825c5ed7eabcbaf7c28d3f05b4bac0997cb42d07ef06c62a9245eef963107302"
-    },
-    {
-      "path": "internal/fundinglotcatalog/descriptor_types.go",
-      "sha256": "a2678c4428c9b3c5565a3b93e541a609378bd4f51abe2a4dfe0c043ca764d179"
-    },
-    {
-      "path": "internal/fundinglotcatalog/descriptor_validate.go",
-      "sha256": "da55c6af38fb2adac9133c45c136f4e6528107df257734ec9554af6c18e1fc79"
-    },
-    {
-      "path": "internal/fundinglotcatalog/expected.go",
-      "sha256": "9e9b9ef4e43e8f302b62a5eb6c9f1289ebc0bcd06f7bf8f3adb795d67849f666"
-    },
-    {
-      "path": "internal/fundinglotcatalog/expected/ordinary-v1.json",
-      "sha256": "a25e8a070e0808854ea2c12fa6b006a72879555ccc9e45a151d4287d78feeff2"
-    },
-    {
-      "path": "internal/fundinglotcatalog/expected/periodic-prefix-v3-delta.json",
-      "sha256": "2db8c8fc92e3cf56b2a5b335dd643818ed43d8b3c3e80a8bdb021a047be5bcb2"
-    },
-    {
-      "path": "internal/fundinglotcatalog/expected/sandbox-v1.json",
-      "sha256": "a3a7f855a5ac58ee583dce071c02707499c2a9e3d4bd2ec8b7b1b60228d55c4f"
-    },
-    {
-      "path": "internal/fundinglotcatalog/expected_embedded.go",
-      "sha256": "b3b6f313e666003725ddd2cd002d7ace766285f06e82ff677f3a84684302ee99"
-    },
-    {
-      "path": "internal/fundinglotcatalog/expected_raw_parser.go",
-      "sha256": "e5036038786bac2a6e5593406425173a0b225ac0103be6b825f5b94ba690861d"
-    },
-    {
-      "path": "internal/fundinglotcatalog/expected_raw_parser_test.go",
-      "sha256": "738c97da3e3613587b7f8534517f3d6b4f437c994b0e27fdfee0702b621259b2"
-    },
-    {
-      "path": "internal/fundinglotcatalog/expected_spans.go",
-      "sha256": "8567056430408d978b72f3f2b25c398e8ef6bbfff437202bd1e6266a9ce0a727"
-    },
-    {
-      "path": "internal/fundinglotcatalog/expected_spans_test.go",
-      "sha256": "10c0cca7fc9d7b3a683d874719944f9547dac39513113b4fc5b490150f1ae141"
-    },
-    {
-      "path": "internal/fundinglotcatalog/identity.go",
-      "sha256": "129d1a675e16331966ad61b0e317d6f993825ea14cf67ac856789ef4b87abf5a"
-    },
-    {
-      "path": "internal/fundinglotcatalog/peer_capture_test.go",
-      "sha256": "d698ba4cb86e7028d15525838b416d6db12fbc85aaacd92889a1d8321a8d49dc"
-    },
-    {
-      "path": "internal/fundinglotcatalog/peer_fixture_test.go",
-      "sha256": "8e8e5a0e80540eed197ebbdb8cf2f36758f16d5fc6c77150e84e5944e50160e6"
-    },
-    {
-      "path": "internal/fundinglotcatalog/peer_timing_test.go",
-      "sha256": "d1673101d2ca377ae6e8d0cd73cb568cc659888c286d2127af1a4cf6deadd0b7"
-    },
-    {
-      "path": "internal/fundinglotcatalog/peers.go",
-      "sha256": "8e06412c574950a8fe1bfaa25fe5516d14bc6866e9a07501bfb3b984cc4f70f0"
-    },
-    {
-      "path": "internal/fundinglotcatalog/prefix_expected.go",
-      "sha256": "5b69d48e29dc675452a60436fa9607b3af3d225e28e92febb944c814b5cbf7af"
-    },
-    {
-      "path": "internal/fundinglotcatalog/prefix_profile.go",
-      "sha256": "493b992b4c24a665bc89c291141039d893ed1e12a2758748460db30687cce789"
-    },
-    {
-      "path": "internal/fundinglotcatalog/prefix_profile_integration_test.go",
-      "sha256": "4845c0066c57b64d19a12d37fbb037ae0fb85f080a87b21d080ef85c5324ab79"
-    },
-    {
-      "path": "internal/fundinglotcatalog/prefix_profile_test.go",
-      "sha256": "ef8df2b8ae729beafc0bec0f48001fa85b7731afcbe4754168488aea111aa2d9"
-    },
-    {
-      "path": "internal/fundinglotcatalog/prefix_rejection_integration_test.go",
-      "sha256": "f0255e3319d4174c0fbd1c6ce86765ee4ce856f2cf40ff6749b60654b1e5c838"
-    },
-    {
-      "path": "internal/fundinglotcatalog/profile.go",
-      "sha256": "8f349ba2406e599ee0f52967a6a558d25de7879712c955ef0e8ba508bb3b1624"
-    },
-    {
-      "path": "internal/fundinglotcatalog/proof.go",
-      "sha256": "df97fb8cd9ddfb326215d1d42d705c3c29f0a7080ad51b34ca4eee25aa6572d4"
-    },
-    {
-      "path": "internal/fundinglotcatalog/proof_integration_test.go",
-      "sha256": "a4f0af73699d99b0b566a8d13583966afd62de82fb98ccc802888d3ea516fb70"
-    },
-    {
-      "path": "internal/fundinglotcatalog/proof_test.go",
-      "sha256": "fd82cd5135c5ad5784cfd135d5c5b6157736c7de9e29353f55076e79fa3acde7"
-    },
-    {
-      "path": "internal/fundinglotcatalog/types.go",
-      "sha256": "e0b172debaf6d7af2cd217c08f32959c0d5521b3e34f5d8795b74313d67851b2"
-    },
-    {
-      "path": "internal/fundinglotcatalog/variants_fixture_test.go",
-      "sha256": "c90485ed8b1d79ff47cdfa0d157f5c7b06380db62c0ec987739b2bdd0fa801f2"
-    },
-    {
-      "path": "internal/fundinglotcatalog/wallet_expected.go",
-      "sha256": "bcfd96d2728a4544089f8dc82b80549108ff2a8a1b607607fd3cb12e941f823c"
-    },
-    {
-      "path": "internal/fundinglotcatalog/wallet_profile_integration_test.go",
-      "sha256": "89e5f83082d11e069ddc2dca364bf2ef75699e7d704aac9e8cf7587534d039a7"
-    },
-    {
-      "path": "internal/fundinglotcatalog/wallet_profile_test.go",
-      "sha256": "103cb76d0ffd550943bb7279b8bf12ffabb75b8c116a82e89b387e3c8d4a1284"
-    },
-    {
-      "path": "internal/fundinglotinit/build.go",
-      "sha256": "b98d93effb8a56192d7780d9df46909f3fe79014d3b2e85057c4beaef9b33efe"
-    },
-    {
-      "path": "internal/fundinglotinit/generate.go",
-      "sha256": "1214b1f9fe97184d2151b4097c86f697ee53c7e179d07f00e936dd25ed7600ba"
-    },
-    {
-      "path": "internal/fundinglotinit/ledger.go",
-      "sha256": "44fdd475068158d9dcbdb693186dfbef7a1c4102a048c5d610dec32aaa8e91a2"
-    },
-    {
-      "path": "internal/fundinglotinit/planner_core_test.go",
-      "sha256": "f9c650cadf069217ff3ba63ab2f4618f1ee2811e7e8fcb28d888ee7f725fee01"
-    },
-    {
-      "path": "internal/fundinglotinit/planner_external_test.go",
-      "sha256": "b779b2a4ee43de9bed4356ef061a412ec3a037fe55591bf99f397a23e5b60ce0"
-    },
-    {
-      "path": "internal/fundinglotinit/sort.go",
-      "sha256": "3ae8a09f15cfa7e6017b62afc3343a27d5517c70879a214a27023a44a4eacf15"
-    },
-    {
-      "path": "internal/fundinglotinit/sources.go",
-      "sha256": "10aa1824afc51664fe20ef4ab517f1796cf6592949ddf1962b57242af2bd7a77"
-    },
-    {
-      "path": "internal/fundinglotinit/testdata/README.md",
-      "sha256": "5a0a70e4d7513b888e3c7df2a1762ef31775bfdd18a76567b67965f69980f145"
-    },
-    {
-      "path": "internal/fundinglotinit/testdata/mixed_golden.json",
-      "sha256": "ddf5a6a6334e8f5f6c72982bce4339e397436d7685bd19f597929a9de1f8f0a2"
-    },
-    {
-      "path": "internal/fundinglotinit/types.go",
-      "sha256": "08495b19d54c220177acb93c9189bc4d7deb59a8647b5faa787b6ee861fd7c04"
-    },
-    {
-      "path": "internal/fundinglotprefixcompat/expected/compatibility-v1.json",
-      "sha256": "9e35abdac16b9a1c9df1e644f89f9c0cf52d3f686b83c90a1623b600fbd1dd9c"
-    },
-    {
-      "path": "internal/fundinglotprefixcompat/materials.go",
-      "sha256": "e0179a058948f1757842407953ac64cb5fec9cb5c10ae91c79778b5ad845aa11"
-    },
-    {
-      "path": "internal/fundinglotprefixcompat/materials_test.go",
-      "sha256": "bb05db84c40128e1cdb891fbb5d849ebd0283b58641537bd94487f2dfe87779f"
-    },
-    {
-      "path": "internal/fundinglotproof/codec.go",
-      "sha256": "36a32185c3bda50bb0c3947513ef815873ee9fd4e788276d4a5e109b7026bb20"
-    },
-    {
-      "path": "internal/fundinglotproof/codec_test.go",
-      "sha256": "5669b3196764baef9a915182766275ca29d6b09ee844591d70d88510d79f9511"
-    },
-    {
-      "path": "internal/fundinglotproof/strict_test.go",
-      "sha256": "1d766abeaf4d7034cee27f6e8dea0aa2bb80cb3f2777d8c49d149e21d699912a"
-    },
-    {
-      "path": "internal/fundinglotproof/testdata/generate_golden.py",
-      "sha256": "67c493729a29507d94337fddb8de8dddbd7e4efb7b926bdeaca0de53cdb887e3"
-    },
-    {
-      "path": "internal/fundinglotproof/testdata/ordinary.json",
-      "sha256": "b2aaed4dd053602715b993c78be33d9da04e5e5407b2886349c8cfdcfb85a3a5"
-    },
-    {
-      "path": "internal/fundinglotproof/testdata/predecessor_128keys.json",
-      "sha256": "3d93d9cb91071b759eafbfb88f22c58c15fe9dec83d774cfbd89e0a521015060"
-    },
-    {
-      "path": "internal/fundinglotproof/testdata/predecessor_1keys.json",
-      "sha256": "d78a12de58fef9e438793abc895dc8f136fa1456bfdf8870222970597ac29596"
-    },
-    {
-      "path": "internal/fundinglotproof/testdata/predecessor_v1.json",
-      "sha256": "1a6c1815c400ddf7b051c0c12f0fe203ff43484251aabd34d8f9361ab704b67c"
-    },
-    {
-      "path": "internal/fundinglotproof/testdata/sandbox.json",
-      "sha256": "da8c961c2a0f0ef83d087f93eacfc540fa043994c460e1843923b9aaf854a424"
-    },
-    {
-      "path": "internal/fundinglotproof/testdata/sandbox_128keys.json",
-      "sha256": "d741c571ac203406b30745a725e415b2adb530a8562764219f71048d44bd8acf"
-    },
-    {
-      "path": "internal/fundinglotproof/testdata/sandbox_1keys.json",
-      "sha256": "4c364d4363e41a42c73ca641d552b02cc6555cdb082d898f4e6e01fc7346f920"
-    },
-    {
-      "path": "internal/fundinglotproof/types.go",
-      "sha256": "2675e92a6f805c6cb9088e7e8885dc6bfb5031a94e51f6d212181e397639bb49"
-    },
-    {
-      "path": "internal/fundinglotproof/v1.go",
-      "sha256": "04e89af52e1c81c9bd97beb3a9c58dfb0c296ce6dc239723d70cbe521e622dd4"
-    },
-    {
-      "path": "internal/fundinglotproof/v1_public.go",
-      "sha256": "b7fde1830e33404e7120dca3ee24c2be4e7ca0475a5ac41a54bfd05a2534c2c2"
-    },
-    {
-      "path": "internal/fundinglotproof/v1_public_test.go",
-      "sha256": "791195c71d40af630b54f62b318da927f48e05d1d13d3de851419b44a6d6c938"
-    },
-    {
-      "path": "internal/fundinglotruntime/application_codec.go",
-      "sha256": "76af7df1cdf38fc493c0b81de8b8225e341cacc199ef12204f68cdc4b073ae1f"
-    },
-    {
-      "path": "internal/fundinglotruntime/application_codec_test.go",
-      "sha256": "e62a2301910d8cafaf7ea7ff40e8d3f100589df51b8c0fc614f0c388267f605b"
-    },
-    {
-      "path": "internal/fundinglotruntime/application_files.go",
-      "sha256": "3c44aa71c8829c675d054141fa70705fa596bd7ff215faf342bafd7c7cf2c1a2"
-    },
-    {
-      "path": "internal/fundinglotruntime/application_state.go",
-      "sha256": "232a416a7502d1c93f8ac6a4ed8e36aba845ccd6f8a87a4382ecfe7f6ef66328"
-    },
-    {
-      "path": "internal/fundinglotruntime/application_state_test.go",
-      "sha256": "1defc6103aa7a6c7562c4efb8f715e9e000cf2c49e10381b0a58e98656ec606d"
-    },
-    {
-      "path": "internal/fundinglotruntime/expected/compatibility-v1.json",
-      "sha256": "5add8e6ffde8f792547aff8b205b0c34b6ea6ec13ac19f2ab823902e8a987f4b"
-    },
-    {
-      "path": "internal/fundinglotruntime/prefix_bindings_test.go",
-      "sha256": "ae1cedcfdeef806a30b22caaf831a42bf8ddf46b5bdd887f3935b57ef82ad9a4"
-    },
-    {
-      "path": "internal/fundinglotruntime/prefix_compose.go",
-      "sha256": "4cc073fd4ca881b125867558eacd2638159b32deb5c92ba677f0b5ccdefcbd66"
-    },
-    {
-      "path": "internal/fundinglotruntime/prefix_materials.go",
-      "sha256": "30b7f2be9ae9d20f8f39b37b9405227e41317ba50a41e33b6b9d9d278a5cb8f4"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_bindings.go",
-      "sha256": "39836749b59895f31021531dc523677c780d8e4867a10e469ac3500fa04c8e78"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_bindings_test.go",
-      "sha256": "4a2fc11628572de38f681b1aec7c3a9ec2d26ad5f2a2e93c7db8bd579149f19f"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_compose.go",
-      "sha256": "8686ae08ffcc4e7db59b63cc78a096598de51cef1cc8563fe6f134730f05961c"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_history.go",
-      "sha256": "3808594527cce3467a4231e5f0a59cc7583ad8e1a10ed8e20b0d00b195dae82b"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_history_test.go",
-      "sha256": "780865dba69f768ecb99c71d5fdbc61690c51be2287ce2326a7843bd4af469b8"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_materials.go",
-      "sha256": "3656426dc55fa8bcc1c7d178aa6d8b981805d5c8203338073f2e1555b0438e5f"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_materials_test.go",
-      "sha256": "28dd91183286bc2376c0d156a1ffa235343fe1c20f472e53c12ad97ab053ecc1"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_rows.go",
-      "sha256": "cff6aff3a4504fae848d1a8fd41e5291138a694510d1c4b735e4e9981230cb31"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_rows_test.go",
-      "sha256": "b180aa64819b6473032abe679f536104e86a00bc0e842b244243d5f026be7117"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_types.go",
-      "sha256": "60dd89ba9b07acbeb325a1c89958a875ef1314f3c454ce5aa465d3bafd2941e4"
-    },
-    {
-      "path": "internal/fundinglotruntime/runtime_window.go",
-      "sha256": "b922d225746b926190fbadb8e45fd9633454c40a4b0a3353514168a7887cf898"
-    },
-    {
-      "path": "internal/fundinglotscan/application_payment_proof_projection.go",
-      "sha256": "7885abfaf99825802b5358db2a6944d0c7a852f9ba13cb1370b8428cc136976c"
-    },
-    {
-      "path": "internal/fundinglotscan/application_payment_proof_projection_test.go",
-      "sha256": "d44fde5527b9d558a44ff09454d741b71c0b45a9c5478978d802c0f4e04cb1bc"
-    },
-    {
-      "path": "internal/fundinglotscan/binding.go",
-      "sha256": "f5e93a7dd5d6c3d7443817d2e8ea63139191004a0263445cc03ac3d3bbb03c7e"
-    },
-    {
-      "path": "internal/fundinglotscan/checks.go",
-      "sha256": "8f388b6b1a41373bccdb9a6416e7b87a8db1f07f31e9c3612cfd396d114574ab"
-    },
-    {
-      "path": "internal/fundinglotscan/epoch_proof_projection.go",
-      "sha256": "d9b7b18e99fd4860b9131a83d4011416b58bae9a55a69c4ee56b5a48717e9d7e"
-    },
-    {
-      "path": "internal/fundinglotscan/epoch_proof_projection_test.go",
-      "sha256": "a167201936d2a31781f702de2b7a01656b369813f979e04d77e73534fb3d9c54"
-    },
-    {
-      "path": "internal/fundinglotscan/prefix_checks.go",
-      "sha256": "1b7d299e9f567b957653ce808de799a8d0785fb3f4b3196d4c1520741f62a9f8"
-    },
-    {
-      "path": "internal/fundinglotscan/prefix_projection.go",
-      "sha256": "d969c98a62029e474b65fbec534996bc5c4278e118be1a64f4e9a09f7bc31138"
-    },
-    {
-      "path": "internal/fundinglotscan/prefix_projection_test.go",
-      "sha256": "9261defd8dcff51a4bb43dc30bf5025819f44c7106e053cc23af4a208f556773"
-    },
-    {
-      "path": "internal/fundinglotscan/prefix_qualification.go",
-      "sha256": "fc23cdaaef71bb79790e00cc296fb97b47c16137852f6a24ff1d9940dc38fedd"
-    },
-    {
-      "path": "internal/fundinglotscan/prefix_reader.go",
-      "sha256": "066c58c510980e64d10837d8ce4079b62e00f3003ec1e750b22f7ab1af5dc10b"
-    },
-    {
-      "path": "internal/fundinglotscan/prefix_reader_postgres_test.go",
-      "sha256": "0d68a33aedae51c333cf8eee865e89b81de3cb776f257efa56d4e3e020ccb23b"
-    },
-    {
-      "path": "internal/fundinglotscan/prefix_reader_test.go",
-      "sha256": "4be2e5e809b8b6bb7ed64bfbe25cb6c9c739986da4738935d639d22ee09e6d1b"
-    },
-    {
-      "path": "internal/fundinglotscan/prefix_readset_test.go",
-      "sha256": "d09b6503acc2472b48f22d6607898795e0e40ce2637eebca80e11dfa5bb93b0f"
-    },
-    {
-      "path": "internal/fundinglotscan/prefix_types.go",
-      "sha256": "aaad2149582af0cd5c3e5e52e594c60e7181ae75ebbfb90371a75e70146f84ec"
-    },
-    {
-      "path": "internal/fundinglotscan/projection_funding.go",
-      "sha256": "0eaf7726b68e2034bc8de2912ad283c54a0de59e5fced55ae16b521c98fa5949"
-    },
-    {
-      "path": "internal/fundinglotscan/projection_periodic.go",
-      "sha256": "c96f492a6f5e2fa0a0c33608de16d3caec912c4fbed9d29a0c6a7d53a238661d"
-    },
-    {
-      "path": "internal/fundinglotscan/projection_periodic_test.go",
-      "sha256": "b34d0faea288285eb33b1b2d5923210d5b124226f68236b032f7a87d7da4ca2e"
-    },
-    {
-      "path": "internal/fundinglotscan/projection_prefix.go",
-      "sha256": "01071afba0268b2dfadfa460502f351e0d5496e9373840a9d20da9b2d41c39a5"
-    },
-    {
-      "path": "internal/fundinglotscan/projection_procurement.go",
-      "sha256": "b4f27391f07cb0f891f06608efb0159bb8467264b35fd4db9fe0e577f713de10"
-    },
-    {
-      "path": "internal/fundinglotscan/projection_procurement_test.go",
-      "sha256": "6993b1fc38d22cf858c6ff150f3e2f5c0f3d825a95d997be9b7ccc0e9b431dd6"
-    },
-    {
-      "path": "internal/fundinglotscan/projection_sandbox.go",
-      "sha256": "cb02504dc9c9ba4d12f23fbf840babf9e12ab2da5233ebc1ad3b8758c50df58d"
-    },
-    {
-      "path": "internal/fundinglotscan/projection_sandbox_test.go",
-      "sha256": "dad9d784860232c4d8d1f571aa4fb9bc7beff630261767996b9a655732cf3497"
-    },
-    {
-      "path": "internal/fundinglotscan/projection_wallet.go",
-      "sha256": "fc2bb315784a7f34ad76f74eee03e638af1f8bc36f9f1812dc1a3d3c7f9ab11a"
-    },
-    {
-      "path": "internal/fundinglotscan/projection_wallet_test.go",
-      "sha256": "c0205e0297a1c2510f1da2044b9ced1b31cde194823b4320ee0ee6c2a880723d"
-    },
-    {
-      "path": "internal/fundinglotscan/reader.go",
-      "sha256": "976fd3ba6887a6a7be0394959faee9f27744cc895989fbb5a5742d61c64356dd"
-    },
-    {
-      "path": "internal/fundinglotscan/reader_postgres_test.go",
-      "sha256": "ee68f3dcec8e88bf56ca5f573976e845a5bee8d92bf311779a00732f7f1bb51a"
-    },
-    {
-      "path": "internal/fundinglotscan/reader_test.go",
-      "sha256": "0217fae8e1c820082831f142fd367a5f063ed3767e8b3c1674ed0a20a691b41a"
-    },
-    {
-      "path": "internal/fundinglotscan/seed_projection.go",
-      "sha256": "76e327cfb0ea9d9b7a8f5be4a83e5f9b07cda57459d7bae8e703c049746959ce"
-    },
-    {
-      "path": "internal/fundinglotscan/seed_projection_postgres_test.go",
-      "sha256": "410cc2e4df10ba9da2f6f712b9f01d99c2094a23a35b83babc28fc4139f2f2e2"
-    },
-    {
-      "path": "internal/fundinglotscan/seed_projection_test.go",
-      "sha256": "037ab9ff48e110215bdae96e19940f6cabbd096827755e2ff2efa817eaffa8e8"
-    },
-    {
-      "path": "internal/fundinglotscan/types.go",
-      "sha256": "dcb95465dc6c7821745d18ca75c9a1a1757434ada424288b12e66640b53d9710"
-    },
-    {
-      "path": "internal/fundinglotscan/wallet.go",
-      "sha256": "54a47095b373c5335af24f4c116a315345f1e9078d583c6f03014813f39cc064"
-    },
-    {
-      "path": "internal/fundinglotscan/wallet_reader_postgres_test.go",
-      "sha256": "54585e56c12092ec3d0f6e7c7da53f6b3ff558fc3df83e8d60ae0b43f86d40ff"
-    },
-    {
-      "path": "internal/fundinglotscan/wallet_reader_test.go",
-      "sha256": "2bd2685119e4195f493de53f7ceb7d12c8bd8434a80bff95dde377aac9c96c63"
-    },
-    {
-      "path": "internal/fundinglotscan/wallet_readset_test.go",
-      "sha256": "562040a249e3dafad4c958d2fd5dd0549aee7b456c56255c7a751721c3433932"
-    },
-    {
-      "path": "internal/fundinglotverify/customer_key_graph.go",
-      "sha256": "99b7cb007ee6320c747909c9222bc28fc9a69a1680f99ef1a2c36d706212bc45"
-    },
-    {
-      "path": "internal/fundinglotverify/customer_key_graph_test.go",
-      "sha256": "27c028f45744489ae530bf9b0c83c3cb84063725d0e6183b01be66b9b7ce9b2d"
-    },
-    {
-      "path": "internal/fundinglotverify/funding_graph_rows.go",
-      "sha256": "15d63f16a54b95f1091c91a60e2aca05286a81efb8118983ded8a060f3f0ddd3"
-    },
-    {
-      "path": "internal/fundinglotverify/funding_source_graph.go",
-      "sha256": "126b0a08a10d20f56373bb1bf8c16f3296726aa4184d157bb406fc9658532f18"
-    },
-    {
-      "path": "internal/fundinglotverify/funding_source_graph_checks.go",
-      "sha256": "faaa0c4dbac49a83634828f4c86d0a4b060da921513885bfd431ad349018c86d"
-    },
-    {
-      "path": "internal/fundinglotverify/funding_source_graph_test.go",
-      "sha256": "f7289d5a54a729a49252db42ad1268a0ad1c94b5f3babf6ac58b64cae249d83c"
-    },
-    {
-      "path": "internal/fundinglotverify/funding_sources.go",
-      "sha256": "68d84f99bddb2617f468c8692965f2b503fd160a28c3b56d3ef15aa17a8f0724"
-    },
-    {
-      "path": "internal/fundinglotverify/funding_sources_test.go",
-      "sha256": "aa04b266f2de1f70c80c4f1f70bebca59c731788d1511c270f874f4cb6bc3d2f"
-    },
-    {
-      "path": "internal/fundinglotverify/ledger.go",
-      "sha256": "dcccbb5f02e07f685429140461e5d6ff32df5eed08a9c44556e89892cb74f74a"
-    },
-    {
-      "path": "internal/fundinglotverify/ledger_fuzz_test.go",
-      "sha256": "2d540d2c2979111307a423817e241ee0dfe29b6971064a6c3f7b3577ffcbdacb"
-    },
-    {
-      "path": "internal/fundinglotverify/ledger_test.go",
-      "sha256": "67adf812a9b3f5dc600855e02e9576fff0b013354a392499b44f981d11846197"
-    },
-    {
-      "path": "internal/fundinglotverify/legacy_seed.go",
-      "sha256": "09b42a7d888231edc16648cebf07f6b8b2339860340e7cb71eca9f9e695ad968"
-    },
-    {
-      "path": "internal/fundinglotverify/legacy_tenant.go",
-      "sha256": "63447f422ff49b583c03c0d624336171f532e060d7f22188984fbc1f8cce353d"
-    },
-    {
-      "path": "internal/fundinglotverify/legacy_tenant_domain_test.go",
-      "sha256": "8d574385fcfd49631f4f474b5d17934aa2ddacd0c5cbef031a1943e03fcd9d2b"
-    },
-    {
-      "path": "internal/fundinglotverify/legacy_tenant_scope_test.go",
-      "sha256": "ce107294a5be668eac2b9b6afd97c9ee52ab5e406986f6a7ff16e8829984041f"
-    },
-    {
-      "path": "internal/fundinglotverify/periodic_budget_graph.go",
-      "sha256": "495c91a24d506951d8a2cea1c6de050ea5a7c4fd6c2e06e10a0df3465e5bc695"
-    },
-    {
-      "path": "internal/fundinglotverify/periodic_budget_graph_commands.go",
-      "sha256": "a6a36a7cc7406894b03abe6544e513f632f0157ba9a4e15f00f032954a20d8db"
-    },
-    {
-      "path": "internal/fundinglotverify/periodic_budget_graph_history_test.go",
-      "sha256": "99c8627b4242169c7aea3b37e9a2233f6c3f7b9bbd201d706ef9bdcdcb0680f9"
-    },
-    {
-      "path": "internal/fundinglotverify/periodic_budget_graph_index.go",
-      "sha256": "87ee6fa913ffeb0876c72e5dd15492d6df9c4ad6207c34fca058f0334cae3918"
-    },
-    {
-      "path": "internal/fundinglotverify/periodic_budget_graph_replay.go",
-      "sha256": "38af94dc57f7ff9f0d2171611a872f2a5cf8b81be4e98099cccbc870411ac26b"
-    },
-    {
-      "path": "internal/fundinglotverify/periodic_budget_graph_sources.go",
-      "sha256": "a9121942fd78340dea8c4fdca874a967b1930d1537f027e7917aaf8f4049dc0f"
-    },
-    {
-      "path": "internal/fundinglotverify/periodic_budget_graph_test.go",
-      "sha256": "af077d07b6659f1bc65460696cd6ab5a8ae86bf46cf0bf1412addae44848e2c6"
-    },
-    {
-      "path": "internal/fundinglotverify/periodic_budget_graph_values.go",
-      "sha256": "00affdd4a6f2ebde4e7df19bde425b2c1ef2bd6eb89bee98ad6d65a50efc1b4d"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_approval.go",
-      "sha256": "24d59fb4394bdcaefaa12a4355dd46619210fcc37bbc1b7cb448d6ca5725bd36"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_approval_test.go",
-      "sha256": "58965c8fa8d4cad81bd089554f8b430b8fe76352fc7a8c033b2aa5ed6cfd1de6"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_attempt.go",
-      "sha256": "240699bae8dc36dccd7ad1c01e7f580233e0f6927b9dbfc3f0cf25b2ef758460"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_attempt_test.go",
-      "sha256": "ba251af0fe256fa5e4eabec02b60b2c3ab251a4b8a7b155d7bc1016b5734f562"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_budget.go",
-      "sha256": "475da6e8e62554f8608a178691d2351fe76bbe3bf772d4e80fbea88e9beaa136"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_budget_test.go",
-      "sha256": "84a7820c54444e20837d0722f273ed3bce88a83e263fad67bb52618a3f3e4f4a"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_command.go",
-      "sha256": "b43a488cce5c742bf249ac86ffb2bd01fd44e5ed2834824dd3dce9a303ffcca4"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_command_test.go",
-      "sha256": "59cb4eeaee07becc1f03f9891345621bd613517f28c79010ca0dc6a6bf501a7c"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_cost_journal.go",
-      "sha256": "57725c1f5d44da59740eab1ddebe7f29e1b900089dada9df131bdc29cb693801"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_cost_journal_test.go",
-      "sha256": "c4f8ec6b85111cddf49b089e646a5ce95d63698dcd1f7cc1946aa718b28a7c62"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_evidence_graph.go",
-      "sha256": "0d89b0741054e04c801b0db5b528c7080f6b69cf07a5e97aaecb67b84c553da9"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_evidence_graph_accounts.go",
-      "sha256": "01c28f99a19f79c61fe8a923e17c8d8aa56242fc8f03d5bdd0c19cac918423f8"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_evidence_graph_events.go",
-      "sha256": "56a684d5ad7d2686b11e05d034074cfe22c26546c60602b6f977bacea2cd7f5d"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_evidence_graph_evidence.go",
-      "sha256": "913f0662afcba036628f55ad7c603c1d690d65eab12b826c28a7419e56379125"
-    },
-    {
-      "path": "internal/fundinglotverify/procurement_evidence_graph_test.go",
-      "sha256": "e4996c8a55c079506254ef15b8579d1b1206060d3f0fae5ff6d615ad8f876f1d"
-    },
-    {
-      "path": "internal/fundinglotverify/sandbox_capture_links.go",
-      "sha256": "826b94c04b653603eb7e136610c642c0d1fab995d91e883c740783c8f1e90aaf"
-    },
-    {
-      "path": "internal/fundinglotverify/sandbox_capture_links_test.go",
-      "sha256": "73d2a011bd34f053969d4aedea480745239698323c052653e8f9f330218c4433"
-    },
-    {
-      "path": "internal/fundinglotverify/sandbox_source_graph.go",
-      "sha256": "67ed4b5a4abd0958e018791b5b4b4f9f12762cef8d4a58cdd14ceb495b52153d"
-    },
-    {
-      "path": "internal/fundinglotverify/sandbox_source_graph_commerce.go",
-      "sha256": "f42d31181bc6751761270eed4f55cafff06f7802772d15ddd4bd1aee21c90ea9"
-    },
-    {
-      "path": "internal/fundinglotverify/sandbox_source_graph_evidence.go",
-      "sha256": "9887d29c375002d6d2dbfbd4fd73294c4f5b710d99f974cc151fa7864c6c0930"
-    },
-    {
-      "path": "internal/fundinglotverify/sandbox_source_graph_funding.go",
-      "sha256": "55922ccf442dd6af29482ff4426fa7b82182673a3a86f8cc879cddb38fe0fce8"
-    },
-    {
-      "path": "internal/fundinglotverify/sandbox_source_graph_test.go",
-      "sha256": "ae70df350c0870ade6ef0eaf402ba73f58956b452b091c465d817bac9ac89951"
-    },
-    {
-      "path": "internal/fundinglotverify/sandbox_source_graph_wire.go",
-      "sha256": "607888962a911195ab9b4c568771a40a38dcbb9e84d9294dce17933f9af48e7d"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots.go",
-      "sha256": "47ef6d3c303fa69f28518d5e4a83c7b6cf7eeed655c033b11b6f0c4dc7a8b4f4"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_check.go",
-      "sha256": "b09235387e872d5715ca4ddfa22259c823f7780714ada38c4738c1291f030d9d"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_events.go",
-      "sha256": "017412787f6bbf65b641a4a0df111a692578c0271d5b1f84edb24424875b2dd6"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_fuzz_test.go",
-      "sha256": "270ab9c65f3dcbf142a5ed848637cbebbc2a1de3015b6dead10fc4614fea9c4e"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_index.go",
-      "sha256": "33acb020e5ac60cddd7931879e446fffb3e0db6392cba9de3affee36e0f83444"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_internal.go",
-      "sha256": "b65816681799d2281f52a7ea989fcbbdb75964beedd65734c9b3536228be2fb0"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_legacy.go",
-      "sha256": "79263e49379ff3f971769f153a88c524904afb5fcef7ffdd64bf5b8d2e5c5094"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_refund.go",
-      "sha256": "22756987adc080cad05438535a33c4ed2f8d92ed9452b0152d1b89d913fc9db0"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_replay.go",
-      "sha256": "6191d5f748665628452ecf8be13364a015632fa8f1361c4cedd94a416ac95838"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_root_test.go",
-      "sha256": "a28d7e4af3f94f8aa284d0d9cb928c92d2055a5049e45f16d052e207bf28d21a"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_shape.go",
-      "sha256": "8ccfc94d425fffc485d9ae22d61171cbaee2b101c7a15732802c6bb131889fa9"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_sources.go",
-      "sha256": "91db09bda162255f4659a73bdcd6f87399db99271c44a41a1ce83153894e1965"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_sweep.go",
-      "sha256": "e918d2e6ab5d38718f2dd0acb87215599212a8a3d6a1393f1d9832c774053d5b"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_test.go",
-      "sha256": "640f7a4958f48b52221e1d8492e71a372efa3875d4b507d7403e4e78cfc7cbc0"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_lots_values.go",
-      "sha256": "e855486b03e806931ce8a32c96a87e6e5c7fa329d6126736cceffef8679d9f5d"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_sequence.go",
-      "sha256": "8d4a87546117c2651084403dded42aca6a12b66fc807df648ef25581e9ba4a54"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_sequence_check.go",
-      "sha256": "651db75da90428e03ece1413e420e630bbea2bdb97c32ee85fd6903618b14a2f"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_sequence_fuzz_test.go",
-      "sha256": "901d4a1ae121587b86cb0d82e9641b4f7a4f6409621af063ec7006a8e323b48d"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_sequence_test.go",
-      "sha256": "3a4f35ee763b403ffcdb22c4690be310e1b1b18614874dc2823e4f6b1137e238"
-    },
-    {
-      "path": "internal/fundinglotverify/wallet_sequence_values.go",
-      "sha256": "96deceeb0b0fb4e00b32b9eaa755f1aba4f23c0fbbde81861c2c8dd8794e52d5"
-    },
-    {
       "path": "internal/identity/identity_integration_test.go",
       "sha256": "832f3982e9df09409493d39da72bb5cd422109ecc090c5b4f5f9cb92d9c53c61"
     },
@@ -4966,406 +4018,6 @@
     {
       "path": "internal/mailworker/worker_test.go",
       "sha256": "83cde671c5128de3eb66d7aca2d1bea4d99c748dc5102514e83408a3382619e6"
-    },
-    {
-      "path": "internal/maintenancescan/complete_sources.go",
-      "sha256": "02e45faabd6ab16212a4cf42f19b57bb0d294ef0a262accaa2cc154812b63076"
-    },
-    {
-      "path": "internal/maintenancescan/complete_sources_test.go",
-      "sha256": "26b263784c378262e5c56762a48ecd1eb41fc28720a09928d176abf5feeb88cc"
-    },
-    {
-      "path": "internal/maintenancescan/funding_financial.go",
-      "sha256": "0809cb5e0fdc07ef593023b2791e636a7d520f83f10c880997fc335db1d326ef"
-    },
-    {
-      "path": "internal/maintenancescan/funding_financial_test.go",
-      "sha256": "27395e80013271623234c86fff60a5dab6a9d901d7d4cd94a82eac6f041ddea5"
-    },
-    {
-      "path": "internal/maintenancescan/funding_sources.go",
-      "sha256": "c4adae91a0db2435a816fb0f75d8f38e46744f730c2a56de922422614632d20d"
-    },
-    {
-      "path": "internal/maintenancescan/funding_sources_test.go",
-      "sha256": "d1589984dd4f62330f57c29303f1d5ef6a2631b14f89f59970f14414e278ea1e"
-    },
-    {
-      "path": "internal/maintenancescan/ledger.go",
-      "sha256": "c7d30f588886f753e9ec3e06268db6ee0f5b134248ad9b158bebcf0200be7b3e"
-    },
-    {
-      "path": "internal/maintenancescan/ledger_test.go",
-      "sha256": "1e8c8192f76dd7f53f438ecf8d0cc08b0f0e7a8e26a8add167b588062e38d818"
-    },
-    {
-      "path": "internal/maintenancescan/periodic_budget.go",
-      "sha256": "7d19dc45cdb18f412de630f5e7d1613b8ecc1062817bbeffbd65cb639f84ceb1"
-    },
-    {
-      "path": "internal/maintenancescan/periodic_budget_test.go",
-      "sha256": "f4e914340150ad9c470033a0eba6c8b81903c57c538b0508a6c7e865b82e4054"
-    },
-    {
-      "path": "internal/maintenancescan/periodic_prefix.go",
-      "sha256": "3edc301391973972cd5344c4e8b8c6d8d21ceeed6281220fee8db95620d0253b"
-    },
-    {
-      "path": "internal/maintenancescan/periodic_prefix_test.go",
-      "sha256": "06b2b2993460df8bf6135b14634342926c3a6bd11cc1613388a4ef01859cdfba"
-    },
-    {
-      "path": "internal/maintenancescan/procurement.go",
-      "sha256": "8096b33defebcd2a17b4e2f9ace491950d20480ac532cfb1d2c066fa1d1b26bb"
-    },
-    {
-      "path": "internal/maintenancescan/procurement_test.go",
-      "sha256": "28da02ae1fb6e9678ab9a66122e086eeb2842b49bb8f7b7d7bb6f91f389e2905"
-    },
-    {
-      "path": "internal/maintenancescan/sandbox_capture_links.go",
-      "sha256": "7571fec7e35b027c566ef65d890524edef60bfe6db867a2efa7e0ae0955c3700"
-    },
-    {
-      "path": "internal/maintenancescan/sandbox_capture_links_test.go",
-      "sha256": "148daf41b62c4a407afc6d875d9527ed50805b171f003168c6cc9a34d418695e"
-    },
-    {
-      "path": "internal/maintenancescan/source_wallet.go",
-      "sha256": "874f5f2cd0f7d8c9e44d06e04fffbb7fb9898a64b1b2d67cff0e610ef7739ebc"
-    },
-    {
-      "path": "internal/maintenancescan/source_wallet_test.go",
-      "sha256": "7660b9347bd08df1290f476326d32dede0012a89b313e8fb16dc0c4cc87786c6"
-    },
-    {
-      "path": "internal/maintenancetrust/authority_accounts.go",
-      "sha256": "04b1f06826875c337d689ef3f8bdf2686f98bb007bbb178b350a5af07162adce"
-    },
-    {
-      "path": "internal/maintenancetrust/authority_accounts_test.go",
-      "sha256": "08c0e73da80bf89829803dd11a75cb9af223ab2128f0ddfec7ef9752e4ea7c2c"
-    },
-    {
-      "path": "internal/maintenancetrust/authority_budget_integration_test.go",
-      "sha256": "2ef3086ca31be53ace5c854dcbe1ddf5324ed06efc1599746bcd502ce5160389"
-    },
-    {
-      "path": "internal/maintenancetrust/authority_identity.go",
-      "sha256": "fabf4d932f767ee08ef0ab343fe6e7c13374d248fdc89dfc8cc46ba2788c96fe"
-    },
-    {
-      "path": "internal/maintenancetrust/authority_identity_test.go",
-      "sha256": "d86d4b153d35fc805a738f97429a81285f1d838743fb4f04997332147bd4fbef"
-    },
-    {
-      "path": "internal/maintenancetrust/authority_manifest.go",
-      "sha256": "c26bef7b19087c386f09ad1bc0b69679348dbfc1d609ec1410e523fcd86149b7"
-    },
-    {
-      "path": "internal/maintenancetrust/authority_manifest_test.go",
-      "sha256": "91e28faf6fdcad682c37f62e7f68ed350c9e166a064de2c21dc2ffee96539471"
-    },
-    {
-      "path": "internal/maintenancetrust/authority_profiles_integration_test.go",
-      "sha256": "d6bddfff6c308f686fc0d8f37a765083fa56ec4b9aedef47130b3ee88ebdace9"
-    },
-    {
-      "path": "internal/maintenancetrust/authority_sandbox_fixture_test.go",
-      "sha256": "0fb401abdcd32c8b69e30a43d96e0d180d0733a1071a96c1745907cbd064a09c"
-    },
-    {
-      "path": "internal/maintenancetrust/authority_sandbox_integration_test.go",
-      "sha256": "b29279449fb827ac0dc5f9eec4e22e9e1c43688a689c35206d11fb1c77341faf"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_commit.go",
-      "sha256": "1e92c86931621cade1a8ca4e4b3ee63645240799aa400a302797d50ca94aebaf"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_legacy_integration_test.go",
-      "sha256": "aa555f699045822b03dc0cc8d429c15476d676b56e37319cf86d53270d666257"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_observe.go",
-      "sha256": "6497750034f862db623735de41d82c00d7de4ea9bd2009fba11a360a58234b01"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_observe_business_integration_test.go",
-      "sha256": "6e75b7c43a3a34db64b6135bf46f7836c6055a49c415620d7dc57d820fafea7e"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_observe_integration_test.go",
-      "sha256": "678f8ebd4ea6a5ae8f6e672237d66db63a6aa5d0dd7821fc4975edf07d09b5dd"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_observe_rows.go",
-      "sha256": "ead909bb25f8bb837826a71376b5bafdba78e44f44bf2574d25c37ac357b5108"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_observe_test.go",
-      "sha256": "e949c58f10b0401618749fd186e479d6c7e999cbb3a40ad7e1119030883e4290"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_observed_proof.go",
-      "sha256": "a36f14cca4d68a34f67e09aa7a23c480e74d08e9882fc9af63decc55762669d2"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_observed_proof_test.go",
-      "sha256": "45cfb000c233e89f5b4335a405e9be2caab0c2d6aa5f0bac936914507c34d1dd"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_phase.go",
-      "sha256": "141c3f7b54bbdf2f4578abce57d838f16a20a47d658805678e259c82e1d8a55b"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_phase_integration_test.go",
-      "sha256": "b4f6ac10e9233782ae6456a5b612fbf70893626af1e18e0ed8be0a8d668cb3ab"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_phase_test.go",
-      "sha256": "edbc90a723699122da4cba94d6c4a2a3661e63d2ef60351a0dd83d3937241901"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_post.go",
-      "sha256": "e6e5246c6cd96babef74736a5315f8f8e1feb2f6f8318d50384ee7ccb2ce0f8e"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_prefix.go",
-      "sha256": "c341115c4b08035b7a3d07cf20aefe346e6dc13a92a4ac56a04fa460b35d5d24"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_prefix_business_integration_test.go",
-      "sha256": "903cfaeeb148fb451df47a34ec6e014cf243dd7bbd889a25627ff13f15bcee47"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_prefix_integration_test.go",
-      "sha256": "1d9d9273a3d816b6854b2481912d23be2d86070b289cf14363400428b940f3de"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_prefix_legacy_integration_test.go",
-      "sha256": "220c744bcfe3ebac232bbfda4fdfcbd58ef22c7ec480f141a141171ce9c0bcf3"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_prefix_observe.go",
-      "sha256": "6aa3c9d543038677dea875ca02472bdce6448e27f7c68377a612bf84d6ab353f"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_prefix_observed_proof_test.go",
-      "sha256": "6b657ef5291d141b14b1304defd9d7ce61484628c7bbe98bf5bd3850ce714d44"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_prefix_sandbox_integration_test.go",
-      "sha256": "4483a07dafc8f4dff69df2edbc76e29c543bedc2dc485a14b3a90c0357132fa2"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_proof.go",
-      "sha256": "7fff5f2f984e7f7a343071733c3c6c26724438303e4c35b7d7d6e8424fa96be4"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_proof_test.go",
-      "sha256": "bba19567e7767fdaf93e8712b046d436930e4c612e92a14a370d6470b30980f9"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_rows.go",
-      "sha256": "104ab76a0271b05eaba72b16866e32192f25104ed10fb138455e90d0c7a74e53"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_run.go",
-      "sha256": "203cde4949406bcb02bfd7327b3961d6143b41af91d8b98a67174a49a5ee5aed"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_runtime_integration_test.go",
-      "sha256": "a4d07e757302cb533b9adea294ff452f99e3fe3cc4193232b47d17c283255700"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_runtime_procurement_integration_test.go",
-      "sha256": "7fd270504a8730681e23b5efb300f7bd60925b7f6051d54012cd8b156d59709a"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_runtime_profiles_integration_test.go",
-      "sha256": "3f003aafd4d707c1b36a339238d58484d38c3fcb33cc09f5e29ef1903b4e86f1"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_runtime_resource_integration_test.go",
-      "sha256": "73aac9132eddc2031815d811f036b181df6f3b09d620e729ef8968d801477d56"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_writer.go",
-      "sha256": "aa4e9f609980bdf3e3b6f806816bc97fc9fa3e1ef0e05771f21167a02ed89619"
-    },
-    {
-      "path": "internal/maintenancetrust/funding_lots_writer_test.go",
-      "sha256": "952ee1ad87b367b994d19a3a3f09f3ac30c655a5281db66eeb059dfac8a161e0"
-    },
-    {
-      "path": "internal/maintenancetrust/gate.go",
-      "sha256": "a5e126c7be78478129197e2f65e235237ffdc4f5d792858caa2468e34285576f"
-    },
-    {
-      "path": "internal/maintenancetrust/gate_integration_test.go",
-      "sha256": "243a11a09851781268ba5578a1a0412993ff1b828b68c966a7dd1109fb9f3e6a"
-    },
-    {
-      "path": "internal/maintenancetrust/gate_test.go",
-      "sha256": "014d7323ff0d9f5f0243ca600367e3e952cc92fee3dcaa5d7012bfabbbd0eb0a"
-    },
-    {
-      "path": "internal/maintenancetrust/identity.go",
-      "sha256": "20567bab4adb61eb99456d4de44a40f6b3d1b2d1e2068cfad30a63c71eeb8df4"
-    },
-    {
-      "path": "internal/maintenancetrust/lease.go",
-      "sha256": "0e2a29ba7ad3302417e7f35944bc69e05c18c0374c1315439d1ef9c7dee20642"
-    },
-    {
-      "path": "internal/maintenancetrust/lease_codec.go",
-      "sha256": "2eea1848b649dbcaa14a01ae23789809169a509b754f3dae2e3772ea06ec7e7c"
-    },
-    {
-      "path": "internal/maintenancetrust/lease_codec_test.go",
-      "sha256": "30c1982b0dfe1036d09d780eb361b2bfd048f790c1ed0a8fa1dee949f1576195"
-    },
-    {
-      "path": "internal/maintenancetrust/lease_complete_source_integration_test.go",
-      "sha256": "daa2a2e459e59f3766339182551d32a49f383de0c6e06aa5ba791749b3a5472d"
-    },
-    {
-      "path": "internal/maintenancetrust/lease_integration_test.go",
-      "sha256": "5d9a0809cecf1e33daeb63757fddff3898cd546bde6c24f903c42f12742833de"
-    },
-    {
-      "path": "internal/maintenancetrust/lease_rows.go",
-      "sha256": "2e06d096edf36b3b54ea6741595c79e3ee07a4be98ae3d85774240b054ca8063"
-    },
-    {
-      "path": "internal/maintenancetrust/lease_rows_test.go",
-      "sha256": "c3951512cdb50e30f16c01026ccdb985f030f70b72f015dcf79294b5240b1f16"
-    },
-    {
-      "path": "internal/maintenancetrust/lease_source_mode.go",
-      "sha256": "7a8e20d9888ba0745f91161b55d19f04c4ff82961d1a9ba56a741583e26a2351"
-    },
-    {
-      "path": "internal/maintenancetrust/lease_source_mode_test.go",
-      "sha256": "573cbdfbb8325596586c2568986c0f9d6a160b53623b660a22d7dfb40cb6294d"
-    },
-    {
-      "path": "internal/maintenancetrust/lease_source_wallet_test.go",
-      "sha256": "3a1b8090bd6a6130c2a1d0386b0c68ab173d3c09d24368617c231af091b886c5"
-    },
-    {
-      "path": "internal/maintenancetrust/lease_test.go",
-      "sha256": "3ae4d02766997b22b342a8ad261da201c38d2c71c73c364295f5b3bccff00aa5"
-    },
-    {
-      "path": "internal/maintenancetrust/maintenance_facts.go",
-      "sha256": "b4595ebfb2ae30af949c774be4654f00793c191b77e2c2898e8e5f7216149621"
-    },
-    {
-      "path": "internal/maintenancetrust/maintenance_facts_test.go",
-      "sha256": "d32be3731bfedbcc767c9f7fb5289cbfa3254aeeb287738b14f7d7d8d07ab6aa"
-    },
-    {
-      "path": "internal/maintenancetrust/periodic_prefix_profile.go",
-      "sha256": "32b066ea4b670989a967ee1758c3ffc3beb22cc8f800d96b0e2613fabe153727"
-    },
-    {
-      "path": "internal/maintenancetrust/periodic_prefix_profile_test.go",
-      "sha256": "baf3ae45358bf537571660099c6558426aa6c143f0b70ba69d4794eccaec4cff"
-    },
-    {
-      "path": "internal/maintenancetrust/permit.go",
-      "sha256": "f1a5fde256e0acf5f8933a9f9b73f4b5f5d4620256de083a0e6fb3ad05d3cbab"
-    },
-    {
-      "path": "internal/maintenancetrust/permit_integration_test.go",
-      "sha256": "331d766cbed20522937984d333b7a8e38d60b7134ae5415a8083daf4f749b2d2"
-    },
-    {
-      "path": "internal/maintenancetrust/permit_test.go",
-      "sha256": "1aa30f453b5b1e47a188b888b1b8c1c2b6204115755da7773065b3a06bda6deb"
-    },
-    {
-      "path": "internal/maintenancetrust/predecessor.go",
-      "sha256": "da941343444fc31e26928cbc2b6843c8f92fed498c0714420a18a6a680874ea8"
-    },
-    {
-      "path": "internal/maintenancetrust/predecessor_codec.go",
-      "sha256": "7aa1ff8206abb8477b2001ad0cf1dbd48c68cbbdad22b69906f39e235ab95246"
-    },
-    {
-      "path": "internal/maintenancetrust/predecessor_codec_test.go",
-      "sha256": "86d63a9c16d2a60d043fef328b4c52b7161f825eddf9b17d873780d2637a340a"
-    },
-    {
-      "path": "internal/maintenancetrust/predecessor_postgres_test.go",
-      "sha256": "7b7ca8c352bc18bc4aabf8f3ee3ac2e6fe7c275613a545a6b34961706f5c69d2"
-    },
-    {
-      "path": "internal/maintenancetrust/predecessor_rows.go",
-      "sha256": "665ec4b6a3b1f9aabded7dee8de28f545a25639b0557282b7e9c3fa39a349020"
-    },
-    {
-      "path": "internal/maintenancetrust/predecessor_rows_test.go",
-      "sha256": "ab297c99fbbe62cedfda99ecce698b0ad0c02b5b5af7de58db28d18eaa240a05"
-    },
-    {
-      "path": "internal/maintenancetrust/predecessor_sql.go",
-      "sha256": "84c9d806e80c1ac832b13ed377c3bd174e87f6c914ffe1f82ce3a3be8d492b90"
-    },
-    {
-      "path": "internal/maintenancetrust/predecessor_sql_test.go",
-      "sha256": "d3e72b95f51ba4e8c0c1574ca566ce9b810a6e44e2725c9d9a646ec3db5ba6e6"
-    },
-    {
-      "path": "internal/maintenancetrust/proof_v2_compat_test.go",
-      "sha256": "4509df6f42b12dc239681539cbeeb0123ca4389b51cff6861ccc9314db80c3ac"
-    },
-    {
-      "path": "internal/maintenancetrust/sandbox_export_test.go",
-      "sha256": "7f4b54db5022bfb8294cdbbbf9ebda9c7a191aefce2dd2a507f6b712d814bd9f"
-    },
-    {
-      "path": "internal/maintenancetrust/sandbox_external_test.go",
-      "sha256": "434fb458debbd4cf7874fe62e01fa8759c205fd9c106b17c9b3c33999810c3ea"
-    },
-    {
-      "path": "internal/maintenancetrust/snapshot.go",
-      "sha256": "5955489c353e946ce00c290ddc736f84d4f9cf80d0ca66c7d9480299865b78a3"
-    },
-    {
-      "path": "internal/maintenancetrust/snapshot_fixture_test.go",
-      "sha256": "34cce473281b4217a9e0f1be6288c101292595bded6bc407779e086abd0bf05a"
-    },
-    {
-      "path": "internal/maintenancetrust/snapshot_integration_test.go",
-      "sha256": "0e7092fc48366746620e717060460df4fc23364f0405cabd1e56b146b778c1e0"
-    },
-    {
-      "path": "internal/maintenancetrust/snapshot_tables.go",
-      "sha256": "bc6eacd2b7d5e9dd307bff4aafef0e6d70c1b052175b85c8ec199fb2b47d22de"
-    },
-    {
-      "path": "internal/maintenancetrust/snapshot_tables_test.go",
-      "sha256": "afad10b012ece7accdc538be4c9550ee9fb447d5736b8f90b49d6722e6edb765"
-    },
-    {
-      "path": "internal/maintenancetrust/snapshot_test.go",
-      "sha256": "66e9a6ebe58cd96630a4ecfcf397d5e527852f4680a7a95c532e942720e93df0"
-    },
-    {
-      "path": "internal/maintenancetrust/testdata/predecessor_v1.json",
-      "sha256": "1a6c1815c400ddf7b051c0c12f0fe203ff43484251aabd34d8f9361ab704b67c"
-    },
-    {
-      "path": "internal/maintenancetrust/testdata/predecessor_v1.sha256",
-      "sha256": "ac633a6064ab10a84032017fb51e304edc18445460834ce3bcdef732236c24f5"
-    },
-    {
-      "path": "internal/maintenancetrust/v1_codec_compat_test.go",
-      "sha256": "7241228df9f801734c01a1dbd0ec3ac5e96600df9903e23879cd15217a1a3788"
     },
     {
       "path": "internal/media/input.go",
@@ -5820,18 +4472,6 @@
       "sha256": "2a0584cadf144264bb6f752f2a5fa263b60079551a5df5b7cac1f3d6dedf945c"
     },
     {
-      "path": "internal/paymentrefundschema/c1m.sql",
-      "sha256": "e8b6552533793a4c9c4af6f865b5b2796bceaf02253a9e1c9081847eaa2343b3"
-    },
-    {
-      "path": "internal/paymentrefundschema/schema.go",
-      "sha256": "7218b426e642e06458c5f61a50f91856c7260634414b738eee2723754b1b1f6b"
-    },
-    {
-      "path": "internal/paymentrefundschema/schema_test.go",
-      "sha256": "454325a0c6cf9011bc5a5dbedc902c32ed819e4c2340b5d34bfb7378c733dbcb"
-    },
-    {
       "path": "internal/paymentruntime/catalog.go",
       "sha256": "d3bfc6ff02ccc0b03d067ae5b055a2f6a696e1996c6c495215ef2e4b4b22cd7a"
     },
@@ -5965,7 +4605,7 @@
     },
     {
       "path": "internal/payments/runtime_predecessor_golden_test.go",
-      "sha256": "963702a38eb188303fb29503bcd53861976a231c31150a99c8fac7bee4d6804a"
+      "sha256": "e3cd69798e2ac36f9a269ae08c4b82ad0e65c43531576b30c28a6527498770a2"
     },
     {
       "path": "internal/payments/runtime_test.go",
@@ -6021,7 +4661,7 @@
     },
     {
       "path": "internal/payments/v1_codec_compat_test.go",
-      "sha256": "62dfc2b0fc4002caf41556d88a533d46c93a826679c29dd798e28a88c81150fe"
+      "sha256": "f504c60740a52df8aee7ca93b9ea397bb189a99bbbf928e4b93b7a78fea9da51"
     },
     {
       "path": "internal/paymentsandboxqa/application.go",
@@ -6037,7 +4677,7 @@
     },
     {
       "path": "internal/paymentsandboxqa/application_predecessor_golden_test.go",
-      "sha256": "2cde412b1175f0e4160911832ccab15e2ca2a2c56f44e8ad1e68cfa26b555a0f"
+      "sha256": "18ad07b8400e7164040874dc57b26e4f2c162623342ba87646b231fc5c276d0d"
     },
     {
       "path": "internal/paymentsandboxqa/application_test.go",
@@ -6162,26 +4802,6 @@
     {
       "path": "internal/periodicbudget/input_test.go",
       "sha256": "9982d2254d6d89aa6c3e532dc5860d18b60ba6e116239ec2b928f2de7ea82b19"
-    },
-    {
-      "path": "internal/periodicbudget/prefix_concurrency_integration_test.go",
-      "sha256": "a0fcdf3d10d681ff647fc4a92c0f3a4f477f86934447752cbf50959e5e13cbbd"
-    },
-    {
-      "path": "internal/periodicbudget/prefix_contract_integration_test.go",
-      "sha256": "dcb108c29963cb1aa0e1e703b505c547d2ca106501e2a3aa34cfd33c40ca8ffb"
-    },
-    {
-      "path": "internal/periodicbudget/prefix_fault_integration_test.go",
-      "sha256": "a843ae8b2030b244790c10a377515a2b364430ef0f64976e39ee5376c585b80c"
-    },
-    {
-      "path": "internal/periodicbudget/prefix_fixture_integration_test.go",
-      "sha256": "4dddda80c0ce3b4cfaef79e937d65103f4dc2614575afbb3d25b41a1c417a8b7"
-    },
-    {
-      "path": "internal/periodicbudget/prefix_install_integration_test.go",
-      "sha256": "416a494ca420b1973fcd7ba49e841a0899e5fe921c2a9797870541728586be61"
     },
     {
       "path": "internal/periodicbudget/reader.go",
@@ -6316,42 +4936,6 @@
       "sha256": "96b2c824bb705de9707bc1c3e0f9351eaffa7e13b709b130b75cc8a8d7bfd0e7"
     },
     {
-      "path": "internal/periodicbudgetprefix/check.go",
-      "sha256": "50dab3183eb3238a42b1d9376643522fdeaeefe82ee461fcd0920ac67545b6b8"
-    },
-    {
-      "path": "internal/periodicbudgetprefix/check_test.go",
-      "sha256": "3a51afba18a854f047bd245f9328291357f27b3c7fc2971fc52b9771a2fac514"
-    },
-    {
-      "path": "internal/periodicbudgetprefix/snapshot.go",
-      "sha256": "d17c42a92f45cfb912337320ecbc55627eb581c9d808ab19a8dd749db688a402"
-    },
-    {
-      "path": "internal/periodicbudgetprefix/types.go",
-      "sha256": "ea508f59ab2d9c322ee56911b1c88d0d07124506f617e6d57e7ad20de7e2cf67"
-    },
-    {
-      "path": "internal/periodicbudgetprefix/values.go",
-      "sha256": "562321d310e50fb4d67757e5daa8dde983b7e933e21a6d2bd5acf273ad8b4fa4"
-    },
-    {
-      "path": "internal/periodicbudgetprefixschema/materials.go",
-      "sha256": "e1f0e17975acd821f5b079d0d1cfb0b7234a886f7340a6b54cd7b2cd85fbdf7e"
-    },
-    {
-      "path": "internal/periodicbudgetprefixschema/materials/candidate-v1.sql",
-      "sha256": "b225c3ff61b735d6830aed1d25edc27bc4784f8e251cb2c1d656196d8d9c630e"
-    },
-    {
-      "path": "internal/periodicbudgetprefixschema/materials/permissions-v1.sql",
-      "sha256": "aaea2994d5a79726df8b5c1767b5adb054d14ee8cb81fa12b43b87d24a2f28bf"
-    },
-    {
-      "path": "internal/periodicbudgetprefixschema/materials_test.go",
-      "sha256": "bf841fa565a61f067a612e1cf28eda8c052e0e1e3be7d51beb4ce8ffea18b21d"
-    },
-    {
       "path": "internal/pricing/pricing.go",
       "sha256": "84e3fa0dd61f3c3b3f4904ec4f8afeeb09f111a6f9fa03c3a59a0ac2590c4dbb"
     },
@@ -6364,740 +4948,28 @@
       "sha256": "613275ad630eae57034356d848cc9adb170e024ef7f8e5671bffce9317a5e415"
     },
     {
-      "path": "internal/procurement/prospective.go",
-      "sha256": "c314edc203e35f657543ff6739a2f1038fa1426da36c86cc5a65073a51985f1b"
-    },
-    {
-      "path": "internal/procurement/prospective_test.go",
-      "sha256": "a0427f97980fa6701c8e6a9f85e90a3e1de49c15f60344abd1b39fe5d8ea64b8"
-    },
-    {
       "path": "internal/procurement/store.go",
-      "sha256": "0e42661366bd12341467663759de140a7b72a2b0583861d423c36091ae77fe31"
+      "sha256": "99c5475ec3066751702175ad0a555f5081bf8056565c2a82b5aaf35d662a883a"
     },
     {
       "path": "internal/procurement/types.go",
-      "sha256": "59ba9c5feae23f8c93ab50ac5e14e13c4cc8a56dc9ec06e19822b11edfdeadc5"
+      "sha256": "d34b23c065ed100c05406daf6c63c8eeabef9d59e6d64bd10979a4df5bcee6fe"
     },
     {
       "path": "internal/procurement/types_test.go",
       "sha256": "098f9bc4a667928a992b10e36155ecd076072bd73a37b21a1f9b3208ceb786f0"
     },
     {
-      "path": "internal/procurementaccountwriter/account_dml_fault_postgres_test.go",
-      "sha256": "0d90fb7a6dc7f0dfd92ad44b2e2b114ff53ae46a6c74cfc99a276b8e2081f734"
-    },
-    {
-      "path": "internal/procurementaccountwriter/account_fault_postgres_test.go",
-      "sha256": "2cdf5a0ee53bf54b350bdc8ba7976df0121c54434024cf680925214378c92b43"
-    },
-    {
-      "path": "internal/procurementaccountwriter/account_postgres_test.go",
-      "sha256": "621d7387fda3eb6c16a62c117c7dd0ed02fa604b958d881e467c787eb15a236d"
-    },
-    {
-      "path": "internal/procurementaccountwriter/materials.go",
-      "sha256": "58fe7f1103c774047429aaebd0ebe1355ee1d0b1f4e1c1595df712cbb88cdfe4"
-    },
-    {
-      "path": "internal/procurementaccountwriter/materials/account-writer-v1.sql",
-      "sha256": "b00efdf4f28d89a0065dd45779f7f6614a9cf229dda38599c311e11fb9cd1665"
-    },
-    {
-      "path": "internal/procurementaccountwriter/materials/permissions-v1.sql",
-      "sha256": "d4cef1413d34fcd6e4013044b74257a8cc159688c5b9891864c5f9268d76aa53"
-    },
-    {
-      "path": "internal/procurementaccountwriter/materials_test.go",
-      "sha256": "25e9735dae6b0f97b07d164e242bee9aa17ca9e5fb35d927321c39629758a05a"
-    },
-    {
-      "path": "internal/procurementattemptbirth/attempt_deadline_postgres_test.go",
-      "sha256": "e2c71a1899f4a7e24f81accd140ca76ff747ea31e2a92cf211c8d3de601c9f19"
-    },
-    {
-      "path": "internal/procurementattemptbirth/attempt_fault_postgres_test.go",
-      "sha256": "3b84799328cd85b73cec42e3aecfac744499ee47ba54fccadfec5b1d40443f8c"
-    },
-    {
-      "path": "internal/procurementattemptbirth/attempt_grant_postgres_test.go",
-      "sha256": "936c04fbaaa604f49a8e4fefbdddad7cc16af2f2663dc42de2431988477d65ff"
-    },
-    {
-      "path": "internal/procurementattemptbirth/attempt_postgres_test.go",
-      "sha256": "5e8e56de9cb9cbbef586b08a5660b8a3a19fdb3365fac5617a6f9a4fc2f0a88b"
-    },
-    {
-      "path": "internal/procurementattemptbirth/attempt_rules_postgres_test.go",
-      "sha256": "8fce428da99dc03edb67c32a978317ea3d021e708e3fb2002285b0c9dda0c4be"
-    },
-    {
-      "path": "internal/procurementattemptbirth/attempt_sync_postgres_test.go",
-      "sha256": "21a88274a588d5468c4ec567fdbe50fc01cf04afd2dfb734094de3e1b695345e"
-    },
-    {
-      "path": "internal/procurementattemptbirth/attempt_wait_postgres_test.go",
-      "sha256": "89aeeb19e707484ac40484c589b5a2e03278ea7348913e814d1c1a8747b8418f"
-    },
-    {
-      "path": "internal/procurementattemptbirth/catalog_drift_postgres_test.go",
-      "sha256": "7c0a1607ddace14216d09c934aeb151b99228f233009d803c55ba2350ff65963"
-    },
-    {
-      "path": "internal/procurementattemptbirth/catalog_postgres_test.go",
-      "sha256": "bdf8b2cac7140280acb12a7d1a988b8304d497f60d9ba818059bcb036c193dff"
-    },
-    {
-      "path": "internal/procurementattemptbirth/executor_adapter_postgres_test.go",
-      "sha256": "010ba471d181b4c5a0d976875edaf480f4f877f4aab4654af51709562e7b7586"
-    },
-    {
-      "path": "internal/procurementattemptbirth/executor_postgres_test.go",
-      "sha256": "d2ddbd0c63ab2c099b48389d23915318e4c685f3b3f6c06ce0e8577a9c1a3abc"
-    },
-    {
-      "path": "internal/procurementattemptbirth/executor_wire_test.go",
-      "sha256": "e89c05f7eea8afb5cca936b1eadde5061ca2e8c54ee9ba9c3b45adafdbf9acaf"
-    },
-    {
-      "path": "internal/procurementattemptbirth/material_pins.go",
-      "sha256": "29db7fb317a51ab175bf4d3cdc9565b38320f413294acfb9cff9684f2b7741ae"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials.go",
-      "sha256": "0505cebc3511e618966106088217f78ed89faf418c660bfac6f2a6779159c734"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/a2-constraints-v1.sql",
-      "sha256": "21f5c2bd136663e0e39a055db4d77da5fd0a299be1a71c625d4838e331f05bd7"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/a2-original-columns-v1.sql",
-      "sha256": "4842d267a6c2763bfa61828aa6e431d8f60efb24d6998d9bbd33536df2d37053"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/a2-tables-v1.sql",
-      "sha256": "a77697b78c745379ac5f03a83792360e29923518c46c1dd98c70ce4fccfc2595"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/account-pure-v1.sql",
-      "sha256": "04494ffe1a078990f71323ecb356eccfecf17b7c9648a30d51d2c0feb4ccfa0f"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/account-writer-v1.sql",
-      "sha256": "0dda1de67afb5fdf16b479f9e0907aa320690f7698f93eab63a711434e6f0578"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/attempt-writer-v1.sql",
-      "sha256": "a69f442ae6326afbac6d54d02b47dd785bc8e4f0acdaff0e45cd95d7572496a9"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/authority-v1.sql",
-      "sha256": "579aaf0c25ceb10f6b49a81667681c1fc6073e1b6c6489f31532124124b82efe"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/catalog-v1.json",
-      "sha256": "3cda8495ddce784223dae6b3da647375db1765b52a2759c0803a9fe3e46f0ff4"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/guards-v1.sql",
-      "sha256": "695a33f87ed2632cd909f943d0c5105a61d9271368f134c5c33c64643e8228a1"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/permissions-v1.sql",
-      "sha256": "96d4ffc1682783b9d23da253559d3fd8def0ab3e8b9270c9a14f5302e244eaf1"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/preflight-v1.sql",
-      "sha256": "df9cc40c31a41799158a495f011e4a54e1cc6b66d04efc65a74a6cc074822377"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/relation-descriptor-v1.json",
-      "sha256": "511604460dc38ad2b378a89932850fb37aebeeef57920c42f837390b7cf4a494"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/request-capture-v1.sql",
-      "sha256": "84a8713e2cf162e78ea8af09c9871895ac0a7a2353958ee53c1fadb06d81076e"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/triggers-v1.sql",
-      "sha256": "be8254c968b11daa3e517cb38add2f4ab111a885391d7d6a5dd1171ced4521ba"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials/validators-v1.sql",
-      "sha256": "12aa892af011241f48e17315e031b6f04961efddd33a37fa584890a9524e829a"
-    },
-    {
-      "path": "internal/procurementattemptbirth/materials_test.go",
-      "sha256": "5aa9882ad6951c9e3c35175a16756fae4adcf1545b2199000d2fa3589bab94bd"
-    },
-    {
-      "path": "internal/procurementattemptbirth/observer_postgres_test.go",
-      "sha256": "9233199d54329b48a9230c2912ae73257f5b90495090a1845f9691830277a17b"
-    },
-    {
-      "path": "internal/procurementattemptbirth/observer_wire_test.go",
-      "sha256": "86e3b197a61bb44b56708e2921d7e91ca524545b0ff4838e4782fd7eb5d5ad28"
-    },
-    {
-      "path": "internal/procurementattemptbirth/request_compat_postgres_test.go",
-      "sha256": "1716d93c3b23fdeea82bba20e75d06e6034a891348a598fce9c24724c0a6625b"
-    },
-    {
-      "path": "internal/procurementattemptrules/materials.go",
-      "sha256": "7216c330d9e4496170d62246d808bc84cee3a5022de6490815eb7eadd30b4f2e"
-    },
-    {
-      "path": "internal/procurementattemptrules/materials/attempt-rules-v1.sql",
-      "sha256": "2ef4058cfe04ded0df1db4f571c3f46fed74e426430f517c1f5f09e37c134fdb"
-    },
-    {
-      "path": "internal/procurementattemptrules/materials_test.go",
-      "sha256": "0b9e999c9ba080a0a4dcacf5f59a187d479abb6597ea396cafdf4c12f7b95bd8"
-    },
-    {
-      "path": "internal/procurementbirthschema/materials.go",
-      "sha256": "a61414e563099df9612fe3b993c1e0bc23a2529cf1a26af734ebee5490f29978"
-    },
-    {
-      "path": "internal/procurementbirthschema/materials/a1-constraints-v1.sql",
-      "sha256": "471931a538b4a304c5b0999fcacb5e8bb24ddcce48d2cd785cd88e96b2f087aa"
-    },
-    {
-      "path": "internal/procurementbirthschema/materials/a1-original-columns-v1.sql",
-      "sha256": "2a0e056155a7947047bca5d1473ece29b575df34f2e6bf536d79704a8cfe08d7"
-    },
-    {
-      "path": "internal/procurementbirthschema/materials/a1-tables-v1.sql",
-      "sha256": "483e429714616143337db75318a23a01b755a7585088879e2ec465d4aa6b0d74"
-    },
-    {
-      "path": "internal/procurementbirthschema/materials_test.go",
-      "sha256": "664508f5c9a24b145978e6989cc0c6ef2c467edf8efdc6666cfe0b8eb20ea5ad"
-    },
-    {
       "path": "internal/procurementexecution/errors.go",
-      "sha256": "ad277eabc6a202bfc1ae910cd7a09b2cfd06e772c1e8a22d474043f842d72414"
+      "sha256": "017546daf68237d1304663369657f072fe0c1a6ffc803a6c7099921ec451f11e"
     },
     {
       "path": "internal/procurementexecution/errors_test.go",
       "sha256": "c662e5d2e453539bde7022432a49da91bbba412bbe842e33c74e077c966f19dd"
     },
     {
-      "path": "internal/procurementexecution/observe.go",
-      "sha256": "b6e08eaa950a704b5e1edf195e38307e3b359728744f429b32b3d9ae7fad43a0"
-    },
-    {
-      "path": "internal/procurementexecution/observe_account.go",
-      "sha256": "547ad14998e0770a063e93a6ee9c0e239d5646777bceb51dc575c878eb377eb3"
-    },
-    {
-      "path": "internal/procurementexecution/observe_account_test.go",
-      "sha256": "014a31a838fec78dcebfc626a4a6b2395cb06f38e004ac83cafc11eeb768715d"
-    },
-    {
-      "path": "internal/procurementexecution/observe_attempt.go",
-      "sha256": "aee51cea717eea60429ffbd13211ffa6972cbab748c36f8a26068c1a81776e5f"
-    },
-    {
-      "path": "internal/procurementexecution/observe_attempt_test.go",
-      "sha256": "87a74cd4c53f82a52b80919a58915653441ce404d323940124a51606ef9d9d90"
-    },
-    {
-      "path": "internal/procurementexecution/observe_rows.go",
-      "sha256": "94a137c245bc56b52f99048215073f6212eb76e06b8cc208a219b6ee2d7b8bf5"
-    },
-    {
-      "path": "internal/procurementexecution/observe_rows_test.go",
-      "sha256": "0b8d5bc48ed8ed46e3a7e9bd2de52e8d5f994b17df618dc8c261305cc5afc9dc"
-    },
-    {
-      "path": "internal/procurementexecution/observe_shared.go",
-      "sha256": "f755dce9d7ed9b68e9601af6c4a3488c7d01f69e443ac879eb74a39f1249ed7e"
-    },
-    {
-      "path": "internal/procurementexecution/observe_test.go",
-      "sha256": "a9ce6dcc140292d98cc9020103085a00b4063545d30da4127d4c8cf1a3301107"
-    },
-    {
-      "path": "internal/procurementexecution/query.go",
-      "sha256": "5c2e9e0b61e11772e9ca59e80c736d8b7b9c85083917b1a852719d7714354f35"
-    },
-    {
-      "path": "internal/procurementexecution/query_test.go",
-      "sha256": "06c908807b400c57fae14c392d31e97dc936f30899ebf7ccead09b6f272bdee8"
-    },
-    {
-      "path": "internal/procurementexecution/receipt.go",
-      "sha256": "bf665fabba6a297bfadc51c1caa8f4a15e0dc3a368764edd38254e0cfdbb45da"
-    },
-    {
-      "path": "internal/procurementexecution/receipt_test.go",
-      "sha256": "c5e022cf929a95a394954d9029d5acd01bee4bdde74880f6b8a54a9c0076ed8d"
-    },
-    {
-      "path": "internal/procurementexecution/runner.go",
-      "sha256": "6cf410b2a4a9c5f4bd6c9c9322ba002dc953294b5550d0a65183474572112036"
-    },
-    {
-      "path": "internal/procurementexecution/runner_test.go",
-      "sha256": "b6926bcfcbce578a2d67ce03ccb060f2ca4a216bdfcac230914831c5522472a1"
-    },
-    {
-      "path": "internal/procurementidentity/identity_postgres_test.go",
-      "sha256": "4e1f7865df87bfb470e3553f800329b1dfc9604d20ddc4bee10ffba76ae61fcb"
-    },
-    {
-      "path": "internal/procurementidentity/materials.go",
-      "sha256": "e1db1fcd0148a4d852423e4d891a6c4bb5a8c28782748f4b95d998d37e4b0ce6"
-    },
-    {
-      "path": "internal/procurementidentity/materials/identity-v1.sql",
-      "sha256": "05f4476b25158624ed08d1e6497ac41580bb3c50550ff7164f7ea08c8be3eacc"
-    },
-    {
-      "path": "internal/procurementidentity/materials_test.go",
-      "sha256": "fbcf53bddbca979ca977dc016e045492e82851dd2143b7fd55994c8be9548573"
-    },
-    {
-      "path": "internal/procurementprefix/account_replay.go",
-      "sha256": "8412d7873532e9efa3c0ccbbb07d17a8dfdb6e16cbacf33a4b7701643b3d5be5"
-    },
-    {
-      "path": "internal/procurementprefix/account_replay_barriers.go",
-      "sha256": "0f72f754594468d190f6f068ce2deb05ec15a342871ddedc2a35bbcbfa34c7be"
-    },
-    {
-      "path": "internal/procurementprefix/account_replay_evidence.go",
-      "sha256": "6ce6332732f0a4a1aab6f85bf3fe9a9a7cb6018b6d6ecdb7ceedb8c0395ffd75"
-    },
-    {
-      "path": "internal/procurementprefix/account_replay_json.go",
-      "sha256": "ec19f0cf4188010ffe675955120ed6ea0ba647a87bc11aed051413a7d939ae28"
-    },
-    {
-      "path": "internal/procurementprefix/account_replay_test.go",
-      "sha256": "6924c177fd15b4c1c4d02aaa4ed5c0dce6416c7da32ac5cdab6649aa607ac347"
-    },
-    {
-      "path": "internal/procurementprefix/attempt_cost.go",
-      "sha256": "3d5408742d77729e62c46dad13ac0f1a412b70aad8125eb09148c21be5278d1e"
-    },
-    {
-      "path": "internal/procurementprefix/attempt_cost_events.go",
-      "sha256": "6ac2b6387d3209aa11c97ed397060e14d7485be574ec434d43c28730ada002b3"
-    },
-    {
-      "path": "internal/procurementprefix/attempt_cost_objects.go",
-      "sha256": "12b58c0d3fafa26ce0736098e89bb76efb8a2faefc57830537f63a5ae1f326e8"
-    },
-    {
-      "path": "internal/procurementprefix/attempt_cost_test.go",
-      "sha256": "21434cd9190829e489d019feee4e70299efcb9bf84a2fc954954f5ebc327662e"
-    },
-    {
-      "path": "internal/procurementprefix/base_projection.go",
-      "sha256": "5c6e0a26fef55ee67d6bcd8239fbb39cf9861fdc64c7fbbc42427fcb609807a0"
-    },
-    {
-      "path": "internal/procurementprefix/base_projection_test.go",
-      "sha256": "6335803739e6cce5c5d4827f8c55183e8f651f4db000523c5517dd2d63fcb558"
-    },
-    {
-      "path": "internal/procurementprefix/finish_replay.go",
-      "sha256": "e8da15ce28a86c244eeb329af30e23c622e149ca6e8293a08132b8f983694ef6"
-    },
-    {
-      "path": "internal/procurementprefix/finish_replay_binding_test.go",
-      "sha256": "bcaeeb35bc4595a27cda291fddf1f69a6ede9355c07c05bce19f982e82780431"
-    },
-    {
-      "path": "internal/procurementprefix/finish_replay_clocks_test.go",
-      "sha256": "0a67d94c6fb237900bfdbfc5fa020481031afda942633727cbca499202acad10"
-    },
-    {
-      "path": "internal/procurementprefix/finish_replay_edges_test.go",
-      "sha256": "7adc371a9d35944082b5804101d89566df4d15f1c86da50f4422a9ecc7c1c0eb"
-    },
-    {
-      "path": "internal/procurementprefix/finish_replay_effects.go",
-      "sha256": "57fd17a54dd16d29a0a6a4d0319efeae1b22d4d562ba6f56daed78e9c8df2982"
-    },
-    {
-      "path": "internal/procurementprefix/finish_replay_json.go",
-      "sha256": "ad469ba4a86b583caee0f8341536b2ff8fc1ac516bf17291b9484e755dd97ae0"
-    },
-    {
-      "path": "internal/procurementprefix/finish_replay_test.go",
-      "sha256": "8354ecd26ca63707cdc4b626eceb4eb8ab84baaf6defd07c4492d81978509d56"
-    },
-    {
-      "path": "internal/procurementprefix/original_types.go",
-      "sha256": "29cab50c7d4e939ac7b5b9e0a82b05a973ef817545dc8fcaf098e9e9d76a8c5f"
-    },
-    {
-      "path": "internal/procurementprefix/replay_support.go",
-      "sha256": "69165ed17063f355db258fc77c51b5276a9dc92152ebb3aefee0175a3273a1f3"
-    },
-    {
-      "path": "internal/procurementprefix/replay_support_test.go",
-      "sha256": "5ed45a968f7cae52294291fa0f9d3aad76fde630881d2f5c09de13d59ff50152"
-    },
-    {
-      "path": "internal/procurementprefix/request_replay.go",
-      "sha256": "7a29706c41c8cdf4a7f21be35ff1e0e2eae43f87f4df6b63fefca0e4159bbb88"
-    },
-    {
-      "path": "internal/procurementprefix/request_replay_counters_test.go",
-      "sha256": "73fb506f0aff12e2526e9a94722bfb52a62ffa97a3818cbf19736b591f00ebe6"
-    },
-    {
-      "path": "internal/procurementprefix/request_replay_input.go",
-      "sha256": "1822634824cb43cafe4fcb2498ff2bcdc6bc29abe89934c99844176cb06384f7"
-    },
-    {
-      "path": "internal/procurementprefix/request_replay_test.go",
-      "sha256": "99a46d62cc0c20d898aceef492d6b41c4fba104dcecd673d1994112822d4a47c"
-    },
-    {
-      "path": "internal/procurementprefix/required.go",
-      "sha256": "9bec764d0cad14dd561e3a9dfdeb3f7287cf050c04377a20b7fc5857949d84d6"
-    },
-    {
-      "path": "internal/procurementprefix/required_parse.go",
-      "sha256": "947463d9fcda2344a94aef0dd90977037b55de7d997734e26cb9cc743eca211d"
-    },
-    {
-      "path": "internal/procurementprefix/required_test.go",
-      "sha256": "f6db9061af1fc168af3622deda80c6780d37fde3dddd50c4543677fef42c61e0"
-    },
-    {
-      "path": "internal/procurementprefix/scalar.go",
-      "sha256": "9feae93887086e88b439f58c506cebda8717dbeeccf51d0dac54986834044327"
-    },
-    {
-      "path": "internal/procurementprefix/scalar_test.go",
-      "sha256": "cc05c849160c5c70747e3a342310895ac5dc2337eed84f63d74aa1c6690e707a"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure.go",
-      "sha256": "02705e93272b04b04cdd91cc8c69ad2e0c2f07f1716ed65b23554c6096820fad"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_birth_snapshots.go",
-      "sha256": "22566b87ab59bb9f638a066df72b452a14e7356e5a249d8257d03ded36006cfa"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_birth_snapshots_test.go",
-      "sha256": "7458528ecd2a5e6bd35f477210c51aad71b192f421f57065c4e9d1b4a1572ca2"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_business_unions.go",
-      "sha256": "46ea933330f869d0f0a79458d2ec92c94f7aab64faf377cc6f2aa6a07eca4d80"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_business_unions_test.go",
-      "sha256": "fd183a0377d3564f38493dee9b47806b9e304d5530b00a33bd7810a6e8016c6c"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_canonical.go",
-      "sha256": "729026bbc69f70e3e0d8ef2512d463b08c8b506042f86d5e540a3bc1461fd2e8"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_chains.go",
-      "sha256": "7dfb8c054936a5d3fec9a838c76b4a4b071e35b89155dc272950e5beb61edd20"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_chains_test.go",
-      "sha256": "db6d08744e0342321b88e32743c782a2f4bff734615dece3948897994668930d"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_companions.go",
-      "sha256": "b48c13dd4e485f4feda5a7a07b23784fcf82f9041b9c48216db7556745f6f8d8"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_continuity.go",
-      "sha256": "fe2073ea06c23162d97e21b342f179c2b9d046f8ea6e8c548c8879dd2175a651"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_continuity_test.go",
-      "sha256": "6bacdfb06dc2f451501cd12b8333db14617f9b744c5194fa3c25505814555e18"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_correction_relations.go",
-      "sha256": "fc84acaf642817e42cf56aa6d968298e088a6129f62335aac992378da4a3a04e"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_correction_relations_test.go",
-      "sha256": "115d7895686e7e47d59c95552af37fd08309fbf28bb49e1b60cc9cf109ec2199"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_current_pointers.go",
-      "sha256": "9eff67e1cab492db6a1efe212ec0f67ae404692bf29943b5dbc2c0debfec85e5"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_current_pointers_test.go",
-      "sha256": "daad27bce08913e93134e2208489991ad5623b06e9b7f3de479f4239ea7e80ea"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_effect_relations.go",
-      "sha256": "3f38fe3ccf81be63cd4927992084c818a58f3136a65f550bffc52fca2a12be3c"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_effect_relations_test.go",
-      "sha256": "e23b973a8ef63d1775644e29b5306706ba3d054e3a72c40733a7ec197749216c"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_finish_unions.go",
-      "sha256": "28efdb289c148f48632c56f94b1678ce6da004429309f20ad404dd19ea6634d4"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_finish_unions_test.go",
-      "sha256": "b06900118fdd37a8c82de1e4246d68ab0d62275c194c705b363f95921dbd68a4"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_generated.go",
-      "sha256": "42a4e5c2e07339e6f8689e83daf5ea03bee1d035726fe5d62d4e1722ee19d1aa"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_generated_test.go",
-      "sha256": "03e4b24cf443b453a3a6a4e951aadbe295a2f55134795bdf0495bb761882127b"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_layout.go",
-      "sha256": "ec3316838de05666d87fa27c4c54e4f9bd0f40da758b632a089f251dd9fed880"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_original_unions.go",
-      "sha256": "dec29455309263b0c9c1076d3a34641c70b51ae71531c1a7be026cc8e9dedc38"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_original_unions_test.go",
-      "sha256": "09e01d1faf7b26af83653c00e20cad91d379dcf3a392002ba20833f8aa3ba229"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_original_values.go",
-      "sha256": "a8bab06e69861195167446ea19bb7adfb44f8a7df4214859ef76312d2442cb5b"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_original_values_test.go",
-      "sha256": "cf503150ca49204a7fdb59b870e8b6265ae46d87c1498bc211a80dd3169c4c77"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_payload_relations.go",
-      "sha256": "bf6610f0adda2a0b795b9b72daffc2af611750968512c9f9a5e6f59594a615e2"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_payload_relations_test.go",
-      "sha256": "1600b2a195990bba041c9b073ef4bc1122f69b5cc32d06f6c2bc72c6a60bbfd0"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_payloads.go",
-      "sha256": "dc211b9780ac033c0a39c36f4d26a0e29037b4371ecd3a8df6180993d3edbd2f"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_payloads_test.go",
-      "sha256": "04be6bf438c2c8ede839f76a644974e3407f0f181779c41ccb1059a2249dc19b"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_pb_event_relations.go",
-      "sha256": "f2666bee1859d8fda331b65d2690edec1fdedc29e7f35a577abe97342252d6f1"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_pb_event_relations_test.go",
-      "sha256": "b6149ed4d154bb160a715f23bfd22fdb350d11d7b7e5b1a1afbfff584e643320"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_pb_operation_relations.go",
-      "sha256": "c554bafec5dc43f3175dd28611b3e6185e99ee4d62c48dd923f73ff0a0e0d5f4"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_pb_operation_relations_test.go",
-      "sha256": "43b1bb0fd9ec4dfc1351d31de13432dfe30f05dcff2386107e2ba8580ac1a32e"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_pb_payloads.go",
-      "sha256": "96d061bbc593d405384cc76dee4b47eb64b3aff7648635d3beaae1895d32ac9a"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_pb_payloads_test.go",
-      "sha256": "2a3f82ac13f5ddaf1d43dbb641629113d88063868971eaae439ec7076ef1d336"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_pb_relations_integration_test.go",
-      "sha256": "2822b4b064c8a7f0e53e1429bcec5e148d620f258a4ef3ef848ff6895c7a8fd0"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_pb_snapshot_prefix.go",
-      "sha256": "bb9f737cd68dad8716d15e8bd40d2670252722f4405d906b82fe88cfd24fc69e"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_pb_snapshot_prefix_test.go",
-      "sha256": "f8732e1cd923d5e60f987a141666b88ce7366b01518908c4bbd8c5dbf0d0477e"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_pointers.go",
-      "sha256": "06b2ee9f64cab35c991d035963c3a832b153596897c0b1f59901838abe94d78e"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_reconciliation_order.go",
-      "sha256": "0ebf69110f13cb2dcb21366d5f7eb51caa5dbef9a0340d8a2e417ce324bfd7aa"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_reconciliation_order_test.go",
-      "sha256": "b862b01fe7a04f010e61fa8fbea05c86dba7910db715e06a02fa09202d5ec5d2"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_routes.go",
-      "sha256": "8186cb78b11e5cee0ec4ad95d83a68c620b4a8b3e87d3849d0d8976f09d750ba"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_routes_test.go",
-      "sha256": "213fef41a9160fa802bf719a43adc8ff56b77d3114a37d96e840b3814a24eef5"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_templates_test.go",
-      "sha256": "a1550faeea8d6d6ddbeeb33947eb3108fb19ae707faaae5be418abae133fa72a"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_test.go",
-      "sha256": "2ddfd15afe510f476e314e8752d3c5fc3c805fccb8708dfe866d0e806bddc0fc"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_unions.go",
-      "sha256": "815b5316e8f77ff9636680fce905a7dc04b63c29bd6ed2136c71e7f17d8954dd"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_usage_payloads.go",
-      "sha256": "863c18357a01ce8c0ba77591618ff23fd668c807e8f868d16a4fb33e48cb2162"
-    },
-    {
-      "path": "internal/procurementprefix/source_closure_usage_payloads_test.go",
-      "sha256": "f71fd095fd233996b25f11879eef4e619a29539aa226e48d2e2dfa7f1c143f56"
-    },
-    {
-      "path": "internal/procurementprefix/types.go",
-      "sha256": "bb5203e9594ae41e84c16489acf229627ac6f7112eb38776730d785dc90532b4"
-    },
-    {
-      "path": "internal/procurementprefix/types_test.go",
-      "sha256": "ea2978c5e1ce4a742246bc3f90af559de7b616013a8cda4416103bd2389543cc"
-    },
-    {
-      "path": "internal/procurementprefixschema/exact_link_experiment_postgres_test.go",
-      "sha256": "00d2f3f84c559b58778d3736ae286153d8185d5ae80d43e637e055ad86cec138"
-    },
-    {
-      "path": "internal/procurementprefixschema/exact_link_inventory_test.go",
-      "sha256": "cd3db3a593137cec1ae46aa074e2f2835c4bc88129c7526af2966285bab6adf3"
-    },
-    {
-      "path": "internal/procurementprefixschema/materials.go",
-      "sha256": "a81b6bca64a12d016e09f7151d420c9208c5faee0efb60464b16a565be814057"
-    },
-    {
-      "path": "internal/procurementprefixschema/materials/account-constraints-v1.sql",
-      "sha256": "fc990854a869952f54d212bc1e042c8b56991d8feff19827376b04c81b7862bf"
-    },
-    {
-      "path": "internal/procurementprefixschema/materials/cost-constraints-v1.sql",
-      "sha256": "460c7d02c1e6dd791118cb2d5e1327a6efb39f74a969a46995fb2e1932f7e2ae"
-    },
-    {
-      "path": "internal/procurementprefixschema/materials/original-columns-v1.sql",
-      "sha256": "51758a5ec48436615a71d4ca3db60bcc35408fd8a7c3884aea39dff3b51c9e0a"
-    },
-    {
-      "path": "internal/procurementprefixschema/materials/original-constraints-v1.sql",
-      "sha256": "66c5d54de859c70873f426220933691c31740e5e63e9c8833ea21964f410f01b"
-    },
-    {
-      "path": "internal/procurementprefixschema/materials/source-constraints-v1.sql",
-      "sha256": "4099f2303a39745d3112ca1a4e143bc884c356387a99e32da499396cfe9dda3a"
-    },
-    {
-      "path": "internal/procurementprefixschema/materials/tables-v1.sql",
-      "sha256": "fd849f1de5e21304b5c0f36b9a5f065e38be19d76efaee33d9ff338090f95fd6"
-    },
-    {
-      "path": "internal/procurementprefixschema/materials_postgres_test.go",
-      "sha256": "6e0520bea0336c2acfa4f736eb565481e50f9c628ac0321a117286393cd05543"
-    },
-    {
-      "path": "internal/procurementprefixschema/materials_test.go",
-      "sha256": "dceb95900048a4f1c784fad049f49f3b7ee2b9a08d06a1e06619ca554ea42d65"
-    },
-    {
-      "path": "internal/procurementrequestbirth/materials.go",
-      "sha256": "3676215ad6dc8ff4c74106b559db3edabd19bcaf802796d7e5eefb5322be36a3"
-    },
-    {
-      "path": "internal/procurementrequestbirth/materials/permissions-v1.sql",
-      "sha256": "32464fd4a1e01ebcff8c2c2793fb334e8be3d20be11e5e6497a0d785d6cfe0ef"
-    },
-    {
-      "path": "internal/procurementrequestbirth/materials/request-birth-writer-v1.sql",
-      "sha256": "325910df461aac3d8d068eb078bac08c18e75741765ee79aa316d5107373db4b"
-    },
-    {
-      "path": "internal/procurementrequestbirth/materials_test.go",
-      "sha256": "d8ca7c6a53c022d583005cfd567172063065a2d1ebc2530149d92f8282630153"
-    },
-    {
-      "path": "internal/procurementrequestbirth/request_birth_budget_postgres_test.go",
-      "sha256": "dc611fbce40a4ca4dcc748786a77e69011ae68a492cff06cb30404713d017e06"
-    },
-    {
-      "path": "internal/procurementrequestbirth/request_birth_catalog_postgres_test.go",
-      "sha256": "3d60b6fff9ea274c2b9da8cfcc0a70d7d22ac1c09fc0802bfb51e8a2c7d57afc"
-    },
-    {
-      "path": "internal/procurementrequestbirth/request_birth_commit_unknown_postgres_test.go",
-      "sha256": "9c060b3370be3fcba66db6e0efc080f341b111267c2ec771adc39e05ac4fa322"
-    },
-    {
-      "path": "internal/procurementrequestbirth/request_birth_grant_fault_postgres_test.go",
-      "sha256": "89a5effeeef3611ef0a17c9505116ed37daefff0c4419e172d6f1c6296a04d36"
-    },
-    {
-      "path": "internal/procurementrequestbirth/request_birth_parent_wait_postgres_test.go",
-      "sha256": "925e504d7f4afc2ef34dd0a973b8466dc1d54fc9824cebb1552282bb0c95e7b9"
-    },
-    {
-      "path": "internal/procurementrequestbirth/request_birth_pb_wait_postgres_test.go",
-      "sha256": "83f7362568e657ee6fa631a6adfe8cc26a3603076bc643a49d5a4f60c55e3f05"
-    },
-    {
-      "path": "internal/procurementrequestbirth/request_birth_postgres_test.go",
-      "sha256": "8a8970ab044ff5cb744387b5ee408b7cf86ce75809db8fbe954e7d13c0c33301"
-    },
-    {
-      "path": "internal/procurementrequestbirth/request_birth_raw_postgres_test.go",
-      "sha256": "dcc32c76e18bb7579b0767e1995ca1a437f4e6bc9d2b8659447d1dddff38cec6"
-    },
-    {
-      "path": "internal/procurementrequestbirth/request_birth_wait_postgres_test.go",
-      "sha256": "8dad72cb3f8a44edcb54188f413c2e40e598703b98c5e5afc450e6a106bd96aa"
-    },
-    {
-      "path": "internal/productvalue/fuzz_test.go",
-      "sha256": "fe178fcca5a1c9952086056a0fefe9e00e40423eb02705071341445d23e50aeb"
-    },
-    {
-      "path": "internal/productvalue/month.go",
-      "sha256": "b3f43cb5c37de3619210315ff771a46cbf1b18b52052cf3305e1df6e28f6a11a"
-    },
-    {
-      "path": "internal/productvalue/month_test.go",
-      "sha256": "0fcd633045b22b2b922c3d95763f85e7c2c9c518f5584975f90ccb0eb1f34e66"
-    },
-    {
-      "path": "internal/productvalue/value.go",
-      "sha256": "df814dbd97ae356d68214cd49e29f4dd1bf8a9aa9e88e0d58431e2aa54c53577"
-    },
-    {
-      "path": "internal/productvalue/value_test.go",
-      "sha256": "4affa8cf9747fb3ef62c4c268d06fe7c53edbe9fb7ac8258ed2855861fe76ab6"
+      "path": "internal/procurementexecution/unknown_test.go",
+      "sha256": "e1c9d9a5a3ba6aa165014a279dc695ad060d03ce0863588aad60f40950312ab8"
     },
     {
       "path": "internal/provider/admin_projection.go",
@@ -7270,22 +5142,6 @@
     {
       "path": "internal/provider/usage.go",
       "sha256": "ff0cbaaecf9880f36859657cbfdcbf84ba868c0c0f3df6088dc60daccb3b96c6"
-    },
-    {
-      "path": "internal/qa/c0candidate/candidate_test.go",
-      "sha256": "d0f62680179d167b7576f122790a80e3632082c2d42bb3673afd60161a412b47"
-    },
-    {
-      "path": "internal/qa/c0candidate/fixture_test.go",
-      "sha256": "c4da40dc6b0da6b222d0063dc289fc83867484bbe2896029880aa4a34a366f00"
-    },
-    {
-      "path": "internal/qa/c0candidate/legacy_fixture_test.go",
-      "sha256": "5794329e456f721fa16f9df71db383646554f1849cb40db1a61ea67c2aff6353"
-    },
-    {
-      "path": "internal/qa/c0candidate/wallet_fixture_test.go",
-      "sha256": "89c9ee97223c3a607160ea1559086c8e906a38f1537daa3ea78a17207b62f8eb"
     },
     {
       "path": "internal/realtime/realtime.go",
@@ -8272,14 +6128,6 @@
       "sha256": "93ec13dca70df33d088553c4946574efc02089686a06a6766c95cbf2e7132b8d"
     },
     {
-      "path": "internal/testsupport/frozenattempt/attempt.go",
-      "sha256": "fbe36f977e57c920cede218b807698290f5ba0fd25d42a12ff629a057b8d9e70"
-    },
-    {
-      "path": "internal/testsupport/frozenattempt/attempt_test.go",
-      "sha256": "ea1fef9b91f26b2c943d2aa68e69146e0ccd45ed919f92cb231d0d58c6c95f8d"
-    },
-    {
       "path": "internal/testsupport/funding019/query.go",
       "sha256": "e08853e3448f466f6c7d429ea6f0f4eeddce816e0e426e364728aeb011c65ba5"
     },
@@ -8332,16 +6180,12 @@
       "sha256": "73cfc5bd2e937e2de9454fad957b0dcec3491138bfb4caa72506aa19474b313c"
     },
     {
-      "path": "internal/testsupport/periodicprefix/install.go",
-      "sha256": "3234896427fda5e799c4e086c817ee623895bcc17d94d0ea49353d849b0e7eb1"
+      "path": "internal/testsupport/testdata/predecessor_v1.json",
+      "sha256": "1a6c1815c400ddf7b051c0c12f0fe203ff43484251aabd34d8f9361ab704b67c"
     },
     {
-      "path": "internal/testsupport/periodicprefix/roles.go",
-      "sha256": "3de6d64a78d9bc633ee1943a956e14733a1a5069a8a5a585a972e45bb6be1b56"
-    },
-    {
-      "path": "internal/testsupport/periodicprefix/roles_test.go",
-      "sha256": "25ccf9820e66ec737ed4c54b7a43f104320a6aca7c7bb4876c47d0d4bb7aca65"
+      "path": "internal/testsupport/testdata/predecessor_v1.sha256",
+      "sha256": "ac633a6064ab10a84032017fb51e304edc18445460834ce3bcdef732236c24f5"
     },
     {
       "path": "migrations/001_core.sql",
@@ -8689,11 +6533,11 @@
     },
     {
       "path": "scripts/acceptance-parallel-runner.md",
-      "sha256": "fee61b5c562ca63786430b100f61a338aca2b02cd53cb411cabc05a5aef4754a"
+      "sha256": "4be73bec62f49420322d9d7c83b3e79ee44c0b4fe381edfb12af0eb2964494e4"
     },
     {
       "path": "scripts/acceptance-parallel-runner.py",
-      "sha256": "0983cae8f71b049533a422c7ffea52e7a6f8bc758de9d337bf8578e5a498eba7"
+      "sha256": "3018231e0d8300ad09c05cb5786a5a9049abb38dcd6c496b2d5a62c96406eac1"
     },
     {
       "path": "scripts/acceptance-runner-images.json",
@@ -8701,23 +6545,23 @@
     },
     {
       "path": "scripts/acceptance-shard-plan/README.md",
-      "sha256": "ca9526268379c2f4488d511ad6d3b794069312e22e77cec856c9cba854cf1872"
+      "sha256": "b25bcbee195b8fd9d30ef356a6ce2d65a1774ec1f4863d436c005b61a3067f9e"
     },
     {
       "path": "scripts/acceptance-shard-plan/ci_workflow_test.go",
-      "sha256": "1829884365fae499fc42867d082a4ac7eb21a80ad974b3c477988da7e280e000"
+      "sha256": "25a79611ad1fa46ab1b546c432a68f5aab80809230f76cf0fe2ae012585b57b4"
     },
     {
       "path": "scripts/acceptance-shard-plan/main.go",
-      "sha256": "fbbd428c725fd342e2079d14a15b24c7e3a451dd4479401610add511ad69f91b"
+      "sha256": "322317727677f21ac0fe261162d3981b255a5e296dd40abb49942be62b5fd7d7"
     },
     {
       "path": "scripts/acceptance-shard-plan/main_test.go",
-      "sha256": "211dc2c70747a1a8cbda67c74f06b6dbd3deecb23520d79adac42917840ae7f8"
+      "sha256": "5da39f91787bdcdd21b4528dd0c381c35c785574fa49e6969dec06708024024c"
     },
     {
       "path": "scripts/acceptance-skip-baseline.json",
-      "sha256": "99b4f1d19ac2324958bd0a54362f229b3651b35121895b03137680e7123fb3cd"
+      "sha256": "6e9194b1277d08dd873853be8241d98cf9ff85edbed4d04bbae73c4886eaf268"
     },
     {
       "path": "scripts/acceptance_parallel_coordinator_test.py",
@@ -8725,7 +6569,7 @@
     },
     {
       "path": "scripts/acceptance_parallel_runner_test.py",
-      "sha256": "f7eec3358fa801abfdcd9c8362335291d16cbd16e17550f7dbf7f99d419bb309"
+      "sha256": "06c7d579b0a4eccea10f876ca2a18e1c0c3b5a1375134bed20a28317d0b7701f"
     },
     {
       "path": "scripts/backup-restore-drill.go",
@@ -8797,7 +6641,7 @@
     },
     {
       "path": "scripts/check-acceptance-evidence-v2.py",
-      "sha256": "77fbda7a08a8c161e1d83a8020330901e00c94bb300b8e6b73814799c612b832"
+      "sha256": "7de218f64979e51e181a9da6bbceb96f555414a4b70e99d8b1eb3492de541356"
     },
     {
       "path": "scripts/check-architecture/main.go",
@@ -8812,30 +6656,6 @@
       "sha256": "f0c3760d87382596499d5b10ff4607691f5b5acf4d3d0aefa6b7cc4a4034761f"
     },
     {
-      "path": "scripts/check-periodic-prefix-compatibility.py",
-      "sha256": "7d7eb3fffddd85e59d612383c65f4b59ecc9a8cb0596e604f3b165686a0ce8ea"
-    },
-    {
-      "path": "scripts/check-prefix-profile-delta.py",
-      "sha256": "8e8641dc5d79c95830adfd6099784d5da7616d920667cb2d4f40df57b3f5c597"
-    },
-    {
-      "path": "scripts/check-prefix-profile-roots.py",
-      "sha256": "9590d04d0c469327960acab0cab98fa83b1e01df7cd5764875a04533e2068003"
-    },
-    {
-      "path": "scripts/check-procurement-layout/main.go",
-      "sha256": "6140d1f8c6532fb7d4b6e87e9acbbe599e67f57a5d38562288257db576b2f1f1"
-    },
-    {
-      "path": "scripts/check-procurement-layout/main_test.go",
-      "sha256": "e8906f6001e09b07e550a6793ee8ca895a6a93ca1c0808510e11a9d03ca4381c"
-    },
-    {
-      "path": "scripts/check-runtime-compatibility.py",
-      "sha256": "24c456dc5df27d0b0756cf1d9358f4195db320f6ab59b1a3ebab5e3ad72d154b"
-    },
-    {
       "path": "scripts/check-upstream-provenance/main.go",
       "sha256": "1d418785eb762f45c782bd04a5bec16db37356085b934bd0ddbb18d9cc32ef42"
     },
@@ -8844,12 +6664,8 @@
       "sha256": "b60c61a3d90e5cb5e6c3cce2b65dc82c1b3af1920b0f56a2fdb6c331f8ad2a76"
     },
     {
-      "path": "scripts/check-wallet-profile-roots.py",
-      "sha256": "adcb8e0a9f5b80690b7c39ae53b6adb81d998529c79ac033336075c9fb7f034a"
-    },
-    {
       "path": "scripts/check_acceptance_evidence_v2_test.py",
-      "sha256": "85eaffc426f28501f571103a4d18fcbafc286577fca3877290277ec53386290d"
+      "sha256": "bf2ba9cc70da6aa2c4186beab06b88e25645e44759c9908c4e0b3df4a3799d10"
     },
     {
       "path": "scripts/check_go_test_evidence_test.py",
@@ -8857,7 +6673,7 @@
     },
     {
       "path": "scripts/current-runtime-path-audit.sh",
-      "sha256": "bf33041a528e81aad35ba92ff15c75cef59d6ed66ec607952421289a066b571c"
+      "sha256": "d4807872567d12f4728923207c790453b5bc7c9f128cf49a0897c2b2097dd74b"
     },
     {
       "path": "scripts/deployment-business-provision.sh",
@@ -8896,56 +6712,8 @@
       "sha256": "fd67900ebaa3e8b75135bc3fafbb5d4942bd6c9da19b907f123847b39b4bb8d1"
     },
     {
-      "path": "scripts/funding-lot-descriptor/canonical.go",
-      "sha256": "cdb2dbf37c06987e84de8f2b9424075cb7f88f101d1a755d0aada79f0b8ffaa3"
-    },
-    {
-      "path": "scripts/funding-lot-descriptor/catalog.go",
-      "sha256": "e19080482939776bf8de5c5b0e439b8b3cb7f203500ab78ce1a22df81760faf0"
-    },
-    {
-      "path": "scripts/funding-lot-descriptor/dto.go",
-      "sha256": "9c272aef9f971d7f12c281143c233af08de6a2be5ac024ebfd4c7d61a7bd9630"
-    },
-    {
-      "path": "scripts/funding-lot-descriptor/inputs.go",
-      "sha256": "e7d5b8790695e0cd67cdf1e892703779d49bc992d8b54043c85a9512aee41dc5"
-    },
-    {
-      "path": "scripts/funding-lot-descriptor/install.go",
-      "sha256": "b400eb670337e12f2b4a5dd7cea1c8e1e07dc9b887512bc96b68f36a5478a0c5"
-    },
-    {
-      "path": "scripts/funding-lot-descriptor/main.go",
-      "sha256": "40335bd5869bd22042def680e7835201325048e5cc35d39d1c6402e65f9b4dca"
-    },
-    {
-      "path": "scripts/funding-lot-descriptor/main_test.go",
-      "sha256": "3dc324fd793cf9923f7d55a8f482dce74ddf051ac172941648e064bc5ba3bc59"
-    },
-    {
       "path": "scripts/lib/maintenance-lock.sh",
       "sha256": "60516a1dd8dcb988c127e0dfcb1e5ec4c7c41e6af9d93e5a31bce50869c4acba"
-    },
-    {
-      "path": "scripts/maintenance-scan-qa/complete_source_edges_test.go",
-      "sha256": "474d3b3df435235f1a5691e0e1df58eb4c566d27d5ffe025e54ceedac082f56b"
-    },
-    {
-      "path": "scripts/maintenance-scan-qa/maintenance_integration_test.go",
-      "sha256": "a7670524d74476664d46dec8379d71f66c4ecba8061a1dd238423093b841b798"
-    },
-    {
-      "path": "scripts/maintenance-scan-qa/periodic_prefix_integration_test.go",
-      "sha256": "cd4898e8f28f4782aa2e0dc7191e834a20890268ea912c6999ec026c3a4a25ac"
-    },
-    {
-      "path": "scripts/maintenance-scan-qa/periodic_resources_test.go",
-      "sha256": "de450dd5a12fa4a906f15da5f942091199822699680f154cd02dbc037b90b324"
-    },
-    {
-      "path": "scripts/maintenance-scan-qa/source_wallet_integration_test.go",
-      "sha256": "6fbf625adbfbd6199c14e9e986668379a1fa5fa143521161b860a4cbdae9852e"
     },
     {
       "path": "scripts/mock-upstream/business-qa.json",
@@ -9025,7 +6793,7 @@
     },
     {
       "path": "scripts/phase1-acceptance.py",
-      "sha256": "6af001f91bdcbfde23202a5f67e9674705c8a8c24eb24888dee3a6b6457624b3"
+      "sha256": "1c71b9aa09380a2e727ccd1cb09bf910a610c1dc0edeac518767ee47dcfcfc53"
     },
     {
       "path": "scripts/phase1-acceptance.sh",
@@ -9057,7 +6825,7 @@
     },
     {
       "path": "scripts/phase1_acceptance_test.py",
-      "sha256": "6917388d492f203ddc42d4f208a02a96edc593c8b0ebaa1797fe3d58d864d259"
+      "sha256": "f3823b5284698635d8dfe60af9952e3ff24a1e6f7581d4908c23ba3e69b24299"
     },
     {
       "path": "scripts/phase1_browser_qa.py",
@@ -9149,7 +6917,7 @@
     },
     {
       "path": "scripts/verify-current-mvp.sh",
-      "sha256": "44065a8fbd032cef3201e95c6fed89852f99073bb552d6cfe391255c138a7f72"
+      "sha256": "304004ac5ca4a76538fd138dfe40e192c9078f732d83c680910d9f14cde93235"
     },
     {
       "path": "scripts/verify-native-sdk.py",
@@ -9157,7 +6925,7 @@
     },
     {
       "path": "scripts/verify_current_mvp_attested.py",
-      "sha256": "544820b78bcffd7eb556027b9e3f46ce1dde72ee745067123bdd404bad0d85df"
+      "sha256": "2202bec98af701b0e55fe6a82d1875a189dcda0b595785c9e1265a06c5716fac"
     },
     {
       "path": "specs/001-commercial-mvp/acceptance.md",
@@ -10426,6 +8194,18 @@
     {
       "path": "specs/043-circuit-health-attribution/tasks.md",
       "sha256": "aafcbd7e27459f548d8e42f99c72f112ae8140b885c419b5efcd50ab4ee48784"
+    },
+    {
+      "path": "specs/044-adr005-archive/design.md",
+      "sha256": "cb4384098c76d13a5687efb358f7c48ae4b64a1847a64813f0e1081cc6fac46d"
+    },
+    {
+      "path": "specs/044-adr005-archive/spec.md",
+      "sha256": "e212e01d0a777c973189b763137258e40bff8f1bf7d8dbc0002e6ed934abafc4"
+    },
+    {
+      "path": "specs/044-adr005-archive/tasks.md",
+      "sha256": "9ac0f61c3677beeb3174bc4e3bbbf3307c80e4be38abe4281c5a775991aa1e31"
     },
     {
       "path": "third_party/README.md",

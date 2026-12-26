@@ -224,8 +224,8 @@ def validate_parallel_report(path: pathlib.Path, manifest: pathlib.Path, run_id:
     if report.get("host_listeners", {}).get("zero_new") is not True:
         raise ValueError("parallel runner did not prove zero new host listeners")
     shards = report.get("shards")
-    if not isinstance(shards, list) or len(shards) != 14 or report.get("errors") != []:
-        raise ValueError("parallel runner report does not contain 14 clean shard results")
+    if not isinstance(shards, list) or len(shards) != len(EVIDENCE_V2.SHARD_NAMES) or report.get("errors") != []:
+        raise ValueError(f"parallel runner report does not contain {len(EVIDENCE_V2.SHARD_NAMES)} clean shard results")
     sample_count = 0
     part_count = 0
     attempt_started = dt.datetime.fromisoformat(report["started_at"])
@@ -258,8 +258,8 @@ def validate_parallel_report(path: pathlib.Path, manifest: pathlib.Path, run_id:
                 if {record["Name"] for record in containers} != expected_names:
                     raise ValueError("resource sample contains a foreign or missing container")
                 sample_count += 1
-    if part_count != 17:
-        raise ValueError("parallel runner report must contain all 17 part results")
+    if part_count != EVIDENCE_V2.PART_COUNT:
+        raise ValueError(f"parallel runner report must contain all {EVIDENCE_V2.PART_COUNT} part results")
     if sample_count == 0:
         raise ValueError("parallel runner has no timestamped resource curve")
     timings = report.get("timings", {})
@@ -514,7 +514,6 @@ def execute(items: list[dict], args: argparse.Namespace) -> int:
 
     static = [
         run_logged(["go", "run", "./scripts/check-architecture"], artifact / "static-architecture.log", env),
-        run_logged(["go", "run", "./scripts/check-procurement-layout"], artifact / "static-procurement.log", env),
         run_logged(["go", "run", "./scripts/check-upstream-provenance"], artifact / "static-upstream-provenance.log", env),
         run_logged(["go", "vet", "./..."], artifact / "static-vet.log", env),
         run_logged(["go", "build", "-trimpath", "-o", str(ROOT / "bin" / "moni-aigate"), "./cmd/moni-aigate"], artifact / "static-build.log", env),
