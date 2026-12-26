@@ -47,9 +47,13 @@ func validQualityWindow(value string) bool {
 }
 
 func (v QualitySample) MarshalJSON() ([]byte, error) {
+	valueLimit := "10000"
+	if v.Kind == UpstreamLatencyHigh {
+		valueLimit = qualityLatencyLimitText
+	}
 	if !IsQualityKind(v.Kind) || !validTime(v.AsOf.Time) || !validQualityWindow(v.WindowSeconds) ||
 		!uintBound(v.AttemptCount, "1000000000000", false) || !uintBound(v.DecidedCount, "1000000000000", false) ||
-		!uintBound(v.EvidenceCount, "1000000000000", false) || !uintBound(v.GapCount, "1000000000000", false) || !uintBound(v.ValueBP, "10000", false) {
+		!uintBound(v.EvidenceCount, "1000000000000", false) || !uintBound(v.GapCount, "1000000000000", false) || !uintBound(v.ValueBP, valueLimit, false) {
 		return nil, fail("alert_unavailable")
 	}
 	attempts, _ := strconv.ParseInt(v.AttemptCount, 10, 64)

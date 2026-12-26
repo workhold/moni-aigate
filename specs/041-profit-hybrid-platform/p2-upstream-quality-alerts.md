@@ -14,7 +14,7 @@
 | `upstream_latency_high` | 流式首内容偏慢 | P95 毫秒 **大于** `trigger_bp` | P95 毫秒 **不大于** `recovery_bp` |
 | `upstream_usage_gap_high` | 供应商用量缺口偏多 | 缺口率 **不低于** `trigger_bp` | 缺口率 **低于** `recovery_bp` |
 
-`bp` 为万分比，以规范十进制字符串传输，范围 `1..10000`。成功率与缺口率的 10000 表示 100%，延迟的 10000 表示 10000 ms。`upstream_success_low` 与 `upstream_latency_high` 要求 `recovery_bp` 严格大于 `trigger_bp`，`upstream_usage_gap_high` 要求 `recovery_bp` 严格小于 `trigger_bp`，两者之间形成回滞带。
+成功率和缺口率的 `trigger_bp`、`recovery_bp` 使用万分比，规范十进制字符串范围为 `1..10000`，其中 10000 表示 100%。延迟规则保留字段名以兼容既有规则，但值使用百分之一毫秒的整数传输，例如 95ms 传为 `9500`，500ms 传为 `50000`，上限为 `999999999999`。管理台输入和样本展示均使用毫秒，最多显示两位小数。`upstream_success_low` 与 `upstream_latency_high` 要求 `recovery_bp` 严格大于 `trigger_bp`，`upstream_usage_gap_high` 要求 `recovery_bp` 严格小于 `trigger_bp`，两者之间形成回滞带。
 
 另有两个参数。`window_seconds` 固定可选 `300/600/900`，默认 900，创建后随规则快照冻结。`min_samples` 为 `20..10000`，默认 50，是本窗口内**已判定**尝试数（成功率）、**有效流式延迟**样本数（延迟）或**可能消费的已结束**尝试数（用量缺口）的最小值。
 

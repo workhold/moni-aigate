@@ -61,7 +61,8 @@ export function parseAlertParameters(kind: AlertKind, value: unknown): AlertPara
   if (kind==='channel_quarantined') { alertObject(value,[]); return {} }
   if (isQualityAlertKind(kind)) {
     const r=alertObject(value,['trigger_bp','recovery_bp','window_seconds','min_samples','upstream_model'])
-    const out:QualityAlertParameters={trigger_bp:alertUint(r.trigger_bp,10000n,1n),recovery_bp:alertUint(r.recovery_bp,10000n,1n),window_seconds:alertChoice(r.window_seconds,['300','600','900'] as const),min_samples:alertUint(r.min_samples,10000n,20n),upstream_model:safeText(r.upstream_model,200)}
+    const thresholdLimit=kind==='upstream_latency_high'?10n**12n-1n:10000n
+    const out:QualityAlertParameters={trigger_bp:alertUint(r.trigger_bp,thresholdLimit,1n),recovery_bp:alertUint(r.recovery_bp,thresholdLimit,1n),window_seconds:alertChoice(r.window_seconds,['300','600','900'] as const),min_samples:alertUint(r.min_samples,10000n,20n),upstream_model:safeText(r.upstream_model,200)}
     const trigger=BigInt(out.trigger_bp),recovery=BigInt(out.recovery_bp)
     if (kind==='upstream_usage_gap_high' ? recovery>=trigger : recovery<=trigger) return alertInvalid()
     return out
@@ -84,7 +85,8 @@ export function parseAlertSample(value: unknown, expected?: AlertKind): AlertSam
   if (kind==='procurement_budget_low') { const r=alertObject(value,['kind','as_of','account_state','limit_amount','held_amount','spent_amount','available_amount','currency']); const out={kind,as_of:alertTime(r.as_of),account_state:alertChoice(r.account_state,['active','paused'] as const),limit_amount:alertUint(r.limit_amount),held_amount:alertUint(r.held_amount,10n**100n-1n),spent_amount:alertUint(r.spent_amount,10n**100n-1n),available_amount:alertSigned(r.available_amount),currency:alertChoice(r.currency,['CNY'] as const)}; if (BigInt(out.available_amount)!==BigInt(out.limit_amount)-BigInt(out.held_amount)-BigInt(out.spent_amount)) return alertInvalid(); return out }
   if (isQualityAlertKind(kind)) {
     const r=alertObject(value,['kind','as_of','window_seconds','attempt_count','decided_count','evidence_count','gap_count','p95_bp','value_bp'])
-    const out:QualityAlertSample={kind,as_of:alertTime(r.as_of),window_seconds:alertChoice(r.window_seconds,['300','600','900'] as const),attempt_count:alertUint(r.attempt_count,10n**12n-1n),decided_count:alertUint(r.decided_count,10n**12n-1n),evidence_count:alertUint(r.evidence_count,10n**12n-1n),gap_count:alertUint(r.gap_count,10n**12n-1n),p95_bp:nullable(r.p95_bp,v=>alertUint(v,10n**12n-1n)),value_bp:alertUint(r.value_bp,10000n)}
+    const valueLimit=kind==='upstream_latency_high'?10n**12n-1n:10000n
+    const out:QualityAlertSample={kind,as_of:alertTime(r.as_of),window_seconds:alertChoice(r.window_seconds,['300','600','900'] as const),attempt_count:alertUint(r.attempt_count,10n**12n-1n),decided_count:alertUint(r.decided_count,10n**12n-1n),evidence_count:alertUint(r.evidence_count,10n**12n-1n),gap_count:alertUint(r.gap_count,10n**12n-1n),p95_bp:nullable(r.p95_bp,v=>alertUint(v,10n**12n-1n)),value_bp:alertUint(r.value_bp,valueLimit)}
     const attempts=BigInt(out.attempt_count),decided=BigInt(out.decided_count),evidence=BigInt(out.evidence_count),gaps=BigInt(out.gap_count)
     if (decided>attempts||evidence>attempts||gaps>evidence||(kind==='upstream_success_low'&&decided!==evidence)) return alertInvalid()
     if (kind==='upstream_latency_high') { if (out.p95_bp===null ? out.value_bp!=='0' : out.p95_bp!==out.value_bp) return alertInvalid() }

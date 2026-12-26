@@ -39,6 +39,12 @@ func TestQualityParametersRoundTripAndBoundaries(t *testing.T) {
 	if _, err := DecodeParameters(UpstreamUsageGapHigh, []byte(`{"trigger_bp":"500","recovery_bp":"500","window_seconds":"900","min_samples":"50","upstream_model":"m"}`)); err == nil {
 		t.Error("usage accepted zero hysteresis")
 	}
+	if _, err := DecodeParameters(UpstreamLatencyHigh, []byte(`{"trigger_bp":"50000","recovery_bp":"60000","window_seconds":"900","min_samples":"50","upstream_model":"m"}`)); err != nil {
+		t.Fatalf("latency threshold above 100ms rejected: %v", err)
+	}
+	if _, err := DecodeParameters(UpstreamSuccessLow, []byte(`{"trigger_bp":"50000","recovery_bp":"60000","window_seconds":"900","min_samples":"50","upstream_model":"m"}`)); err == nil {
+		t.Fatal("percentage threshold above 10000 accepted")
+	}
 	for _, field := range []string{
 		`"trigger_bp":"0"`, `"trigger_bp":"10001"`, `"recovery_bp":"0"`, `"window_seconds":"60"`, `"min_samples":"19"`,
 		`"min_samples":"10001"`, `"upstream_model":""`, strings.Repeat("x", 201) + `"`, `"upstream_model":"a\nb"`,
@@ -106,6 +112,43 @@ func TestQualitySampleValidationAndDecision(t *testing.T) {
 		if err != nil || decision != sample.want {
 			t.Errorf("%s value=%s evidence=%s open=%v got %s want %s err=%v", sample.rule, sample.value.ValueBP, sample.value.EvidenceCount, sample.open, decision, sample.want, err)
 		}
+	}
+}
+
+func TestBuildQualitySampleLatencyUsesCentiMilliseconds(t *testing.T) {
+	params := QualityParameters{"9500", "9800", "900", "50", "provider-model"}
+	for _, tc := range []struct {
+		name string
+		p95  float64
+		want string
+	}{
+		{name: "subsecond", p95: 95, want: "9500"},
+		{name: "above-former-limit", p95: 101, want: "10100"},
+		{name: "larger-latency", p95: 500, want: "50000"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sample, err := buildQualitySample(UpstreamLatencyHigh, time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC), params,
+				"100", "100", "100", "50", "0", "100", &tc.p95)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if sample.ValueBP != tc.want || sample.P95BP == nil || *sample.P95BP != tc.want {
+				t.Fatalf("latency sample scaled or mismatched: %+v, want wire value %s", sample, tc.want)
+			}
+			if _, err := sample.MarshalJSON(); err != nil {
+				t.Fatalf("valid millisecond sample rejected: %v", err)
+			}
+		})
+	}
+
+	p95 := 10000000000.0
+	sample, err := buildQualitySample(UpstreamLatencyHigh, time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC), params,
+		"100", "100", "100", "50", "0", "100", &p95)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sample.MarshalJSON(); err == nil {
+		t.Fatal("latency above the wire contract was accepted")
 	}
 }
 
