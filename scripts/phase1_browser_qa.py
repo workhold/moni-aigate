@@ -1094,6 +1094,15 @@ class Browser:
                 # Customer JSON and SSE requests are exercised before this read-only
                 # duty account logs in. Replay the original immutable snapshot.
                 self.wait("!!document.querySelector('[data-testid=offer-replay]')")
+                if not self.evaluate("""(() => {
+                    const sample = document.querySelector('[data-testid=offer-replay]').closest('[data-request]');
+                    const link = sample.querySelector('a[href]');
+                    if (!link) return false;
+                    const u = new URL(link.href);
+                    return u.pathname === '/platform/reports' && u.searchParams.get('source') === 'text' &&
+                        u.searchParams.get('request_id') === sample.dataset.request && !!u.searchParams.get('tenant_id');
+                })()"""):
+                    raise RuntimeError("observer sample lost its scoped request lookup link")
                 self.click_visible('[data-testid=offer-replay]')
                 self.wait("""(() => {
                     const result = document.querySelector('[data-testid=offer-replay-result]');

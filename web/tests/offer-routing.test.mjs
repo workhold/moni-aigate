@@ -68,3 +68,18 @@ test('a current group price is independent of the default public price', () => {
   assert.deepEqual(offerGaps(view),[])
   assert.deepEqual(offerGaps({...view,offer:{...offer,price_current:false}}),['price_changed'])
 })
+
+test('unresolved legacy candidates remain unselected and cannot be used in dynamic replay', () => {
+  const sample = {id:request,tenant_id:other}
+  const c = { binding_id:'', channel_id:other, channel_version_id:id, physical_model_id:'', upstream_model:'historical',
+    priority:1, weight:1, quality_tier:'standard', filter_reason:'', reason:'selected' }
+  const step = { sequence:1,algorithm:'legacy-v1',verdict:'recorded',selected_binding_id:'',sticky:'',degradation:'none',candidates:[c] }
+  const parse = override => parseOfferReplay({...sample,model_id:id,revision:1,steps:[{...step,...override}]},id,1,sample)
+  const missing = parse({})[0].candidates[0]
+  assert.equal(missing.selected,false)
+  assert.equal(missing.bindingUnknown,true)
+  assert.equal(missing.reason,'unknown')
+  assert.throws(() => parse({algorithm:'dynamic-v2',verdict:'matched'}))
+  assert.throws(() => parse({algorithm:'dynamic-v2'}))
+  assert.throws(() => parse({verdict:'matched'}))
+})

@@ -140,8 +140,12 @@ export function parseOfferReplay(raw: unknown, model: string, revision: number, 
       degradation: text(step.degradation),
       candidates: list(step.candidates, 1000, value => {
         const c = object(value, 'binding_id channel_id channel_version_id physical_model_id upstream_model priority weight quality_tier filter_reason reason')
-        return { selected: commerceUUID(c.binding_id) === step.selected_binding_id, upstream: text(c.upstream_model),
-          version: commerceUUID(c.channel_version_id), reason: text(c.filter_reason || c.reason || 'unknown') }
+        // The 015 legacy conversion used a left join on the chosen upstream model.
+        // For an unresolved alternate even its model and reason may describe the winner.
+        const bindingUnknown = step.algorithm === 'legacy-v1' && step.verdict === 'recorded' && c.binding_id === ''
+        return { bindingUnknown, selected: !bindingUnknown && commerceUUID(c.binding_id) === step.selected_binding_id,
+          upstream: text(c.upstream_model), version: commerceUUID(c.channel_version_id),
+          reason: bindingUnknown ? 'unknown' : text(c.filter_reason || c.reason || 'unknown') }
       }) }
   })
 }

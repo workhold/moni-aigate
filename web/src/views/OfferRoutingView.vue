@@ -235,8 +235,7 @@ onBeforeUnmount(() => scope.reset())
           </div>
           <div v-for="s in view.samples.slice((page-1)*8, page*8)" :key="s.tenant_id+s.id" class="sample" :data-request="s.id">
             <div>
-              <router-link v-if="isAdmin" :to="textRequestLookupLink({ tenant_id: s.tenant_id, request_id: s.id })!" :title="s.id">{{ shortId(s.id) }}</router-link>
-              <span v-else :title="s.id">{{ shortId(s.id) }}</span>
+              <router-link :to="textRequestLookupLink({ tenant_id: s.tenant_id, request_id: s.id })!" :title="s.id">{{ shortId(s.id) }}</router-link>
               <p>{{ time(s.created_at) }}</p>
             </div>
             <div><b>{{ s.attempts.join(' → ') || '无上游尝试' }}</b><p v-if="s.sticky || s.degraded">{{ s.sticky ? '命中会话粘性' : '' }} {{ s.degraded ? '发生降档' : '' }}</p></div>
@@ -267,7 +266,7 @@ onBeforeUnmount(() => scope.reset())
             <el-tag :type="s.verdict === 'matched' ? 'success' : 'warning'">{{ verdict[s.verdict] }}</el-tag>
           </div>
           <p v-for="c in s.candidates" :key="c.version+c.upstream" class="decision">
-            <strong v-if="c.selected">选中 · </strong>{{ c.upstream }} · {{ shortId(c.version) }}<br>{{ routeDecisionReason(c.reason) }}
+            <strong v-if="c.selected">选中 · </strong>{{ c.bindingUnknown ? '旧版候选绑定未知' : c.upstream }} · {{ shortId(c.version) }}<br>{{ c.bindingUnknown ? '无法确认候选身份及选中状态' : routeDecisionReason(c.reason) }}
           </p>
         </article>
       </div>
