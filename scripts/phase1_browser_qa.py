@@ -1793,7 +1793,7 @@ def check_alert_quality_return(browser: Browser, version: str, model: str, scree
         const dialog = document.querySelector('.alert-writer');
         return dialog?.querySelector('input[aria-label="告警规则名称"]:enabled') &&
             !dialog.closest('.el-overlay')?.getAnimations({subtree:true}).some(a => a.playState === 'running') &&
-            document.querySelector('.alerts-page .table-footer') && !document.querySelector('.el-loading-mask');
+            document.querySelector('.alerts-page [data-rules-loaded=true]') && !document.querySelector('.el-loading-mask');
     })()""")
     validate_alert_quality_units(browser.evaluate("""['质量告警触发阈值', '质量告警恢复阈值'].map(name => {
         const input = document.querySelector('.alert-writer input[aria-label="' + name + '"]');

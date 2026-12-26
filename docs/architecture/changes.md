@@ -11456,3 +11456,17 @@ bound quality alert thresholds by alert kind at the HTTP boundary
 - modified `web/tests/upstream-quality.test.mjs`
 
 </details>
+
+## 2026-12-26T18:33:26Z · a65f74b14942
+
+修复告警预填入口先读发生列表而漏读规则的问题，双端下钻验证须等待规则页实际加载并复用停用规则。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 1999 个源文件；本次 3 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md`
+- modified `web/src/views/AlertsView.vue`
+
+</details>

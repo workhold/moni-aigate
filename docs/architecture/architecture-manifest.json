@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T18:20:55Z",
-  "review_reason": "质量告警按渠道版本、精确上游模型和规则窗口进入上游质量。首次触发窗口微秒边界延续到调用记录。收紧入口可见性并标明阈值单位，不改变评估、路由与资金。",
-  "snapshot_sha256": "cec3b83c7be18410e93df092df9f611e93fde25c2a4a11d39ea89cf2172ad366",
+  "reviewed_at": "2026-12-26T18:33:26Z",
+  "review_reason": "修复告警预填入口先读发生列表而漏读规则的问题，双端下钻验证须等待规则页实际加载并复用停用规则。",
+  "snapshot_sha256": "a65f74b14942d48f93b05c43c84881b17e7a0c693ea4a5671987a69f25244e6a",
   "architecture_sha256": "b83215621be565a1a72ba083955f5e69023cdacf23205cfe9831633543be1aee",
-  "history_sha256": "88e1606eb96be0f8c437b1828da2d8ccd5a8568116d2cca9160ef55cde90c567",
+  "history_sha256": "eed843f51661d27fc8edb4e1e555928fa303d4d2713c5de4f1243ab97e3403a2",
   "files": [
     {
       "path": ".dockerignore",
@@ -6145,7 +6145,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "3c091c8c66e7fedf9d9100a37655ff7f45c1c42f6f9dd13409574a1cec6ffc3b"
+      "sha256": "6b18f5d011f7ea2bfe53673c96c2c0c113eb25e45ce262adc60c70a5eeeb6af8"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -7029,7 +7029,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md",
-      "sha256": "22437a3c4d3f54b61c8020f9e5c5177692dacdf1fff9b37b2783fb4afe0d7973"
+      "sha256": "b7fe9ee9a1ee557f17e41d60be52b2fd44193bb534bafc678cd6776878356b40"
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-upstream-quality.md",
@@ -7609,7 +7609,7 @@
     },
     {
       "path": "web/src/views/AlertsView.vue",
-      "sha256": "7a07e299ec959f25a6e06e011c72e2670522edea0415a3944644f250960e92c0"
+      "sha256": "3c66642843ae782308f6c2a9bbc4c81976aa4fac648f1d18ce019d20960c282a"
     },
     {
       "path": "web/src/views/CashRefundsView.vue",
