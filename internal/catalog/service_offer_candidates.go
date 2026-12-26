@@ -81,12 +81,16 @@ func qualityCandidateExclusion(c Candidate, item offerCandidateEvidence, state, 
 	case item.observed.After(now) || !item.validUntil.After(now) || now.Sub(item.observed) > time.Duration(maxAge)*time.Second:
 		return "quality_evidence_expired"
 	}
-	bound := item.lower
-	if direction == "lower_is_better" {
-		bound = item.score + item.uncertainty
-	}
+	bound := item.comparisonBound(direction)
 	if item.samples < minSamples || bound < minLower || direction == "higher_is_better" && bound < threshold || direction == "lower_is_better" && bound > threshold {
 		return "quality_below_floor"
 	}
 	return ""
+}
+
+func (e offerCandidateEvidence) comparisonBound(direction string) int {
+	if direction == "lower_is_better" {
+		return e.score + e.uncertainty
+	}
+	return e.lower
 }

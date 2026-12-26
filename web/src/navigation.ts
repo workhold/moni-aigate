@@ -1,7 +1,7 @@
 export interface PlatformNavigationGroup { readonly id:string; readonly title:string; readonly paths:readonly string[] }
 export const platformNavigationGroups:readonly PlatformNavigationGroup[]=[
   {id:'access',title:'客户与权限',paths:['/platform/tenants','/platform/users']},
-  {id:'channels',title:'渠道与定价',paths:['/platform/channels','/platform/catalog','/platform/prices','/platform/price-groups','/platform/cost-versions']},
+  {id:'channels',title:'渠道与定价',paths:['/platform/channels','/platform/offer-routing','/platform/catalog','/platform/prices','/platform/price-groups','/platform/cost-versions']},
   {id:'funds',title:'资金与结算',paths:['/platform/credits','/platform/wallet-requests','/platform/payments','/platform/vouchers','/platform/wallet-sources','/platform/refunds','/platform/cash-refunds','/platform/reconciliations','/platform/procurement','/platform/periodic-budget']},
   {id:'operations',title:'运营与审计',paths:['/platform/gateway-monitor','/platform/alerts','/platform/request-profit','/platform/reports','/platform/recovery','/platform/audit']},
 ]

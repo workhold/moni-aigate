@@ -595,6 +595,8 @@ SSRF 防护覆盖主调用、探测、模型发现：限制 scheme/port、拒绝
 
 `GET /api/platform/requests/:id/profit` 沿用查单的身份消歧与只读权限。同一只读事务返回 `lookup`、`as_of`、单行 `report` 与 `observations`。按租户和请求加载资金来源与成本更正，无时间窗现金退款。多次媒体尝试时 `report` 为空，仍可查单。执行观察只显示所属尝试、阶段、时间、冲突和下游标识是否留存。详见[数据边界](../../specs/041-profit-hybrid-platform/p2-request-profit-workbench.md)。
 
+[商品与路由只读查询](../../specs/041-profit-hybrid-platform/p2-offer-routing-workbench.md)仅允许管理员与值班观察员。GET `/api/platform/offer-routing?q=…` 搜索名称或完整 ID。GET `/api/platform/models/:id/offer-routing` 读取当前路由、商品、原价格作用域、资格及近 24 小时最多 50 个文本请求。GET 同路径下 `/:requestID?tenant_id=…&revision=…` 按原版本复算，证据缺失不推断。未新增模型派发或写授权。
+
 请求明细与收费核对通过已持久化请求关联。进入精确核对视图时按所属客户和请求 ID 读取原单，回查附文本来源以消解偶然同 ID 的媒体请求。链接只读取已有事实，核对写操作仍在原资源执行。[联动合同](../../specs/041-profit-hybrid-platform/p2-request-reconciliation-links.md)
 
 可选Open WebUI接入单独标为未验证集成；它可能额外生成标题/标签等任务，每个实际推理请求单独收费。客户自有实例应配置本租户受限Key并按需关闭未支持功能；平台代管跨客户共享聊天实例需另立身份与凭据隔离规格。

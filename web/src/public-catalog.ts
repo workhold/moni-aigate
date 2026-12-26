@@ -85,7 +85,7 @@ function optionalDisclosureText(value: unknown, max: number): string | undefined
   if (value === undefined) return undefined
   return disclosureText(value, max)
 }
-function parseDynamicOffer(value: unknown, publicName: string): DynamicOffer {
+export function parseDynamicOffer(value: unknown, publicName: string): DynamicOffer {
   const raw = object(value, ['product', 'statement', 'scenario', 'candidates', 'rules', 'quality_floor', 'settlement', 'cache', 'max_outer_attempts', 'degradation', 'reasoning'])
   const product = name(raw.product)
   if (product !== publicName) throw invalid()
@@ -94,7 +94,7 @@ function parseDynamicOffer(value: unknown, publicName: string): DynamicOffer {
   const scenario = raw.scenario as PublicTaskClass
   if (!Array.isArray(raw.candidates) || raw.candidates.length < 2 || raw.candidates.length > 16) throw invalid()
   const candidates: DynamicOfferCandidate[] = raw.candidates.map(item => {
-    const entry = object(item, ['upstream_model', 'label', 'note', 'primary'])
+    const entry = object(item, ['upstream_model', 'label', 'primary'], ['note'])
     const candidate: DynamicOfferCandidate = { upstream_model: modelIdentifier(entry.upstream_model), label: disclosureText(entry.label, 60), primary: bool(entry.primary) }
     const note = optionalDisclosureText(entry.note, 120)
     return note === undefined ? candidate : { ...candidate, note }

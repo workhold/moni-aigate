@@ -11707,39 +11707,36 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 
 </details>
 
-## 2026-12-27T10:52:20Z · 8b6cfabe014a
+## 2026-12-26T22:08:43Z · 3da749831012
 
-将请求与利润工作台重放到已验收的供应商核对与 ZQ deadline 提交，刷新统一架构快照
+商品与路由工作台读取精确活动版本、分组售价、资格和候选。追加文本请求样本索引，按原决策复算，受管路由保护不变。
 
-已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2018 个源文件；本次 26 个源文件变化，架构正文变化：true。
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2026 个源文件；本次 23 个源文件变化，架构正文变化：true。
 
 <details><summary>源文件变化</summary>
 
-- modified `docs/architecture/operating-reports.md`
 - modified `docs/design/HLD.md`
 - modified `docs/design/LLD.md`
-- modified `internal/reporting/read.go`
-- modified `internal/reporting/read_postgres_test.go`
-- modified `internal/reporting/report_test.go`
-- modified `internal/server/request_lookup.go`
-- modified `internal/server/request_lookup_integration_test.go`
-- added `internal/server/request_profit.go`
-- added `internal/server/request_profit_integration_test.go`
+- added `internal/catalog/offer_routing.go`
+- modified `internal/catalog/public_catalog.go`
+- modified `internal/catalog/service_offer_candidates.go`
+- added `internal/server/offer_routing.go`
+- added `internal/server/offer_routing_integration_test.go`
 - modified `internal/server/server.go`
+- added `migrations/current_035_offer_routing_samples.sql`
 - modified `scripts/phase1_browser_qa.py`
 - modified `scripts/phase1_browser_qa_test.py`
-- added `specs/041-profit-hybrid-platform/p2-request-profit-workbench.md`
+- added `specs/041-profit-hybrid-platform/p2-offer-routing-workbench.md`
 - modified `specs/041-profit-hybrid-platform/tasks.md`
 - modified `web/src/App.vue`
-- modified `web/src/components/OperatingReport.vue`
-- modified `web/src/components/PlatformRequestLookup.vue`
-- added `web/src/components/RequestProfitSummary.vue`
+- modified `web/src/components/RouteAttempts.vue`
 - modified `web/src/navigation.ts`
-- modified `web/src/operating-report.ts`
-- modified `web/src/platform-request-lookup.ts`
-- added `web/src/request-profit.ts`
+- added `web/src/offer-routing.ts`
+- modified `web/src/public-catalog.ts`
 - modified `web/src/router.ts`
+- added `web/src/views/OfferRoutingView.vue`
 - modified `web/tests/navigation.test.mjs`
-- added `web/tests/request-profit.test.mjs`
+- added `web/tests/offer-routing.test.mjs`
+- modified `web/tests/public-catalog.test.mjs`
 
 </details>

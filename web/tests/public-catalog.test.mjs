@@ -148,3 +148,9 @@ test('dynamic offer disclosure keeps the rule-line contract and no private field
   assert.throws(() => parsePublicModel({ ...withOffer, dynamic_offer: { ...dynamicOffer(), quality_floor: { ...dynamicOffer().quality_floor, threshold_micro: 1000001 } } }))
   assert.throws(() => parsePublicModel({ ...withOffer, dynamic_offer: { ...dynamicOffer(), quality_floor: { ...dynamicOffer().quality_floor, direction: 'descending' } } }))
 })
+
+test('validated dynamic disclosure accepts omitted optional candidate notes from the Go projection', () => {
+  const offer = dynamicOffer()
+  delete offer.candidates[0].note
+  assert.deepEqual(parsePublicModel({ ...model(), public_name: offer.product, dynamic_offer: offer }).dynamic_offer, offer)
+})

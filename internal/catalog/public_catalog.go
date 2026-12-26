@@ -306,16 +306,7 @@ WHERE o.kind='branded_dynamic' AND o.logical_model_id=ANY($1)`, ids)
 		if err != nil {
 			return ErrPublicCatalogUnavailable
 		}
-		offer := PublicDynamicOffer{Product: d.Product, Statement: d.Statement, Scenario: d.Scenario, Settlement: d.Settlement, Cache: d.Cache, MaxOuterAttempts: d.MaxOuterAttempts, Degradation: d.Degradation, Reasoning: d.Reasoning, QualityFloor: d.QualityFloor}
-		offer.Candidates = make([]PublicDynamicCandidate, 0, len(d.Candidates))
-		for _, candidate := range d.Candidates {
-			offer.Candidates = append(offer.Candidates, PublicDynamicCandidate{UpstreamModel: candidate.UpstreamModel, Label: candidate.Label, Note: candidate.Note, Primary: candidate.Primary})
-		}
-		offer.Rules = make([]PublicDynamicRule, 0, len(d.Rules))
-		for _, rule := range d.Rules {
-			offer.Rules = append(offer.Rules, PublicDynamicRule{When: rule.When, Target: rule.Target})
-		}
-		offers[ref.ModelID] = offer
+		offers[ref.ModelID] = publicDynamicOffer(d)
 	}
 	if len(offers) == 0 {
 		return nil
@@ -326,6 +317,19 @@ WHERE o.kind='branded_dynamic' AND o.logical_model_id=ANY($1)`, ids)
 		}
 	}
 	return nil
+}
+
+func publicDynamicOffer(d k3DynamicDisclosure) PublicDynamicOffer {
+	offer := PublicDynamicOffer{Product: d.Product, Statement: d.Statement, Scenario: d.Scenario, Settlement: d.Settlement, Cache: d.Cache, MaxOuterAttempts: d.MaxOuterAttempts, Degradation: d.Degradation, Reasoning: d.Reasoning, QualityFloor: d.QualityFloor}
+	offer.Candidates = make([]PublicDynamicCandidate, 0, len(d.Candidates))
+	for _, candidate := range d.Candidates {
+		offer.Candidates = append(offer.Candidates, PublicDynamicCandidate{UpstreamModel: candidate.UpstreamModel, Label: candidate.Label, Note: candidate.Note, Primary: candidate.Primary})
+	}
+	offer.Rules = make([]PublicDynamicRule, 0, len(d.Rules))
+	for _, rule := range d.Rules {
+		offer.Rules = append(offer.Rules, PublicDynamicRule{When: rule.When, Target: rule.Target})
+	}
+	return offer
 }
 
 func (s *Store) activePublicModelAliases(ctx context.Context, modelIDs []string) (map[string][]string, error) {

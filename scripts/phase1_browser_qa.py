@@ -438,6 +438,15 @@ def validate_profit_cards(report: dict, cards: list[list[str]]) -> None:
         raise RuntimeError("workbench margins did not match the exact report row")
 
 
+def validate_offer_routing(observation: dict, offer_revision: int, *, observer: bool) -> None:
+    if (any(observation.get(key) is not True for key in ("managed", "disclosed", "policy", "priced", "fits")) or
+            observation.get("revision") != offer_revision or observation.get("edit") is not False or
+            observation.get("publication") is not (not observer) or observation.get("evidence") != 2 or
+            observation.get("candidates") != sorted([K3_PRIMARY_MODEL, K3_SECONDARY_MODEL]) or
+            observer and observation.get("verdict") != "matched"):
+        raise RuntimeError(f"offer workbench lost original contract or read-only role: {observation}")
+
+
 class Browser:
     def __init__(self, base_url: str, output: pathlib.Path):
         self.base_url = base_url.rstrip("/")
@@ -1045,6 +1054,73 @@ class Browser:
             raise RuntimeError("route edit did not preserve the two bindings and their advanced policy")
         return {"name": "同一渠道两个上游模型可编辑，仅改变所选权重，保留熔断与缓存策略", "viewport": viewport, "model_id": model_id}
 
+    def check_offer_routing(self, fixture: dict, viewport: str, *, observer: bool = False) -> dict:
+        model_id = fixture["model_id"]
+        route = f"/platform/offer-routing?model_id={model_id}"
+        api = f"{self.base_url}/api/platform/models/{model_id}/offer-routing"
+        root = f'[data-testid=offer-detail][data-model-id="{model_id}"]'
+        folder = self.output / "P1-UI-02"
+        folder.mkdir(parents=True, exist_ok=True)
+        role = "observer" if observer else "admin"
+        screenshot = folder / f"offer-routing-{role}-{viewport}.png"
+        network = []
+        self.cdp.network_requests = network
+        try:
+            self.cdp.call("Network.enable")
+            self.navigate(route, "商品与路由")
+            self.wait(f"!!document.querySelector({json.dumps(root)})")
+            origin = self.evaluate("performance.timeOrigin")
+            self.cdp.call("Page.reload")
+            self.wait(f"performance.timeOrigin > {origin} && !!document.querySelector({json.dumps(root)})")
+            self.check_page_width("offer and routing workbench")
+            observation = self.evaluate("""(() => {
+                const root = document.querySelector('[data-testid=offer-detail]');
+                const candidates = [...root.querySelectorAll('[data-testid=offer-candidate]')];
+                const disclosure = root.querySelector('[data-testid=offer-disclosure]')?.innerText || '';
+                const policy = root.querySelector('[data-testid=offer-policy]')?.innerText || '';
+                return {
+                    managed: root.dataset.managed === 'true' && !!root.querySelector('[data-testid=offer-guard]'),
+                    revision: Number(root.dataset.revision), edit: !!root.querySelector('[data-testid=offer-edit]'),
+                    publication: !!root.querySelector('[data-testid=offer-publication]'),
+                    disclosed: ['并非固定 K3','deepseek-chat','glm-4.7-air'].every(m => disclosure.includes(m)),
+                    policy: policy.includes('编码（非推理）') && policy.includes('按预占全额结算'),
+                    priced: root.querySelector('[data-testid=offer-preview]').innerText.includes('百万 Tokens'),
+                    evidence: candidates.filter(c => c.innerText.includes('达到场景门槛')).length,
+                    candidates: candidates.map(c => c.querySelector('b')?.innerText).sort(),
+                    fits: [...root.querySelectorAll('.panel')].every(p => p.scrollWidth <= p.clientWidth+1),
+                }
+            })()""")
+            if observer:
+                # Customer JSON and SSE requests are exercised before this read-only
+                # duty account logs in. Replay the original immutable snapshot.
+                self.wait("!!document.querySelector('[data-testid=offer-replay]')")
+                self.click_visible('[data-testid=offer-replay]')
+                self.wait("""(() => {
+                    const result = document.querySelector('[data-testid=offer-replay-result]');
+                    return !!result?.querySelector('[data-verdict]') &&
+                        !result.closest('.el-overlay')?.getAnimations({subtree:true}).some(a => a.playState === 'running');
+                })()""")
+                observation["verdict"] = self.evaluate("document.querySelector('[data-testid=offer-replay-result] [data-verdict]').dataset.verdict")
+                self.check_page_width("read-only offer replay")
+            else:
+                self.click_visible('[data-testid=offer-history]')
+                self.wait("!!document.querySelector('[data-testid=route-history-dialog] [data-testid=route-offer-managed]')")
+                self.click_text("关闭", "[data-testid=route-history-dialog] .el-dialog__footer button")
+                self.wait("!document.querySelector('[data-testid=route-history-dialog]')")
+                self.evaluate("document.querySelector('[data-testid=offer-policy]').scrollIntoView({block:'center'})")
+            validate_offer_routing(observation, fixture["offer_revision"], observer=observer)
+            self.screenshot(screenshot)
+        finally:
+            self.cdp.call("Network.disable")
+            self.cdp.network_requests = None
+        if (sum(address == api for _, address in network) < 2 or
+                observer and not any(address.startswith(api + "/") for _, address in network) or
+                any(method != "GET" or not address.startswith(self.base_url + "/") for method, address in network)):
+            raise RuntimeError("offer workbench did not use read-only same-origin requests")
+        return {"name": "商品定位、刷新、公开披露、候选质量与路由回放" if observer else "商品定位、刷新、候选与受管路由历史",
+                "role": role, "viewport": viewport, "model_id": model_id,
+                "screenshot": str(screenshot.relative_to(self.output)), **observation}
+
     def check_k3_route_history(self, fixture: dict, viewport: str, *, observer: bool = False) -> dict:
         self.navigate("/platform/catalog", "模型与路由")
         history = f'button[data-route-history="{fixture["model_id"]}"]'
@@ -1383,6 +1459,7 @@ class Browser:
                 for viewport, width, height in VIEWPORTS:
                     account.viewport(width, height)
                     route_checks.append(account.check_k3_route_history(k3_fixture, viewport, observer=True))
+                    route_checks.append(account.check_offer_routing(k3_fixture, viewport, observer=True))
         finally:
             self.last_login = max(self.last_login, account.last_login)
             account.close()
@@ -1562,6 +1639,7 @@ class Browser:
 ADMIN_PAGES = (
     ("/platform/tenants", "客户与成员"), ("/platform/users", "平台账号"),
     ("/platform/channels", "上游渠道"), ("/platform/catalog", "模型与路由"),
+    ("/platform/offer-routing", "商品与路由"),
     ("/platform/prices", "售价版本"), ("/platform/price-groups", "价格组与租户定价"),
     ("/platform/procurement", "采购账户与对账"), ("/platform/credits", "人工核款"),
     ("/platform/refunds", "消费退款"), ("/platform/reconciliations", "收费核对"),
@@ -2554,6 +2632,7 @@ def run(args: argparse.Namespace) -> int:
             if accounts:
                 if k3_fixture:
                     admin_checks.append(browser.check_k3_route_history(k3_fixture, viewport))
+                    admin_checks.append(browser.check_offer_routing(k3_fixture, viewport))
                 admin_checks.append(browser.check_route_history_rollback(chat_model))
                 admin_checks.append(browser.check_route_edit_preserves_policy(chat_model, viewport))
             admin_checks.extend(check_platform_navigation(browser))
