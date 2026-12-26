@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Download, Refresh } from '@element-plus/icons-vue'
 import MetricMoney from './MetricMoney.vue'
-import RouteAttempts from './RouteAttempts.vue'
 import { request } from '../api'
 import { coin, integer, label, money, shortId, time } from '../format'
 import { session } from '../session'
@@ -13,15 +12,13 @@ import type { OperatingReport } from '../operating-report'
 
 const route = useRoute(), flow = createOperatingReportState()
 const filters = ref(defaultOperatingFilter()), state = ref(flow.snapshot()), page = ref(1), pageSize = 50
-const attemptsOpen = ref(false), attemptsRequest = ref('')
 const allowed = computed(() => route.path === '/platform/reports' && ['admin', 'finance_operator', 'finance_approver', 'platform_observer'].includes(session.me?.user.platform_role || '') && !session.mfaPending && !session.enrollmentRequired)
 const context = computed(() => JSON.stringify([route.fullPath, session.me?.user.id, session.me?.tenant?.id, session.me?.user.platform_role, session.me?.tenant?.role, session.me?.csrf_token, session.mfaPending, session.enrollmentRequired]))
 const report = computed(() => state.value.report)
 const requests = computed(() => report.value?.requests.slice((page.value - 1) * pageSize, page.value * pageSize)
   .map(row => ({ ...row, profitLink: requestProfitLink(row) })) || [])
 function sync() { state.value = flow.snapshot() }
-function invalidate() { flow.invalidate(); page.value = 1; attemptsOpen.value = false; attemptsRequest.value = ''; sync() }
-function showAttempts(id: string) { attemptsRequest.value = id; attemptsOpen.value = true }
+function invalidate() { flow.invalidate(); page.value = 1; sync() }
 async function load() {
   if (!allowed.value) return
   let filter
@@ -29,7 +26,7 @@ async function load() {
   catch (cause) { flow.invalidate(cause instanceof Error ? cause.message : '请检查筛选条件。'); sync(); return }
   const ticket = flow.beginRead()
   if (!ticket) return
-  page.value = 1; attemptsOpen.value = false; attemptsRequest.value = ''; sync()
+  page.value = 1; sync()
   try {
     const result = await request<OperatingReport>(operatingReportPath(filter), 'GET', undefined, undefined, () => flow.current(ticket))
     flow.accept(ticket, parseOperatingReport(result.data))
@@ -52,7 +49,7 @@ async function download() {
 }
 watch(() => [filters.value.from, filters.value.to, filters.value.tenant_id, filters.value.model_id, filters.value.protocol, filters.value.execution_kind], invalidate, { flush: 'sync' })
 watch(context, () => { invalidate(); if (allowed.value) void load() }, { immediate: true, flush: 'sync' })
-onBeforeUnmount(() => { flow.dispose(); attemptsOpen.value = false; attemptsRequest.value = ''; sync() })
+onBeforeUnmount(() => { flow.dispose(); sync() })
 </script>
 
 <template>
@@ -140,7 +137,7 @@ onBeforeUnmount(() => { flow.dispose(); attemptsOpen.value = false; attemptsRequ
 
         <section class="panel"><div class="panel-header"><div><h3 class="panel-title">请求级对账明细</h3><p class="panel-subtitle">按创建时间倒序，点击请求 ID 查看渠道选择和全部尝试。模型与渠道显示当前标签，ID 为准确关联身份。</p></div></div>
           <el-table :data="requests" empty-text="当前范围没有请求明细" aria-label="经营报表请求明细">
-            <el-table-column label="请求 / 创建时间" min-width="195"><template #default="{ row }"><el-button link type="primary" class="mono" :title="row.request_id" @click="showAttempts(row.request_id)">{{ shortId(row.request_id) }}</el-button><div v-if="row.profitLink"><router-link class="profit-link" :to="row.profitLink">请求与利润</router-link></div><div class="muted small-text">{{ time(row.created_at) }}</div></template></el-table-column>
+            <el-table-column label="请求 / 创建时间" min-width="195"><template #default="{ row }"><router-link v-if="row.profitLink" class="profit-link" :to="row.profitLink" :title="row.request_id"><span class="mono">{{ shortId(row.request_id) }}</span><br>请求与利润</router-link><span v-else class="mono" :title="row.request_id">{{ shortId(row.request_id) }}</span><div class="muted small-text">{{ time(row.created_at) }}</div></template></el-table-column>
             <el-table-column label="客户 / 模型" min-width="195"><template #default="{ row }"><div :title="row.tenant_id">{{ row.tenant_name || shortId(row.tenant_id) }}</div><div class="muted small-text" :title="row.model_id">{{ row.model_name || shortId(row.model_id) }}</div></template></el-table-column>
             <el-table-column label="商品 / 任务" min-width="175"><template #default="{ row }"><div v-if="row.offer_version_id" class="mono" :title="row.offer_version_id">{{ shortId(row.offer_version_id) }}</div><div v-if="row.task_class" class="muted small-text">{{ row.task_class }}</div><span v-else>—</span></template></el-table-column>
             <el-table-column label="请求 / 收费状态" min-width="140"><template #default="{ row }"><div>{{ label(row.status) }}</div><div class="muted small-text">{{ label(row.billing_status) }}</div></template></el-table-column>
@@ -157,7 +154,6 @@ onBeforeUnmount(() => { flow.dispose(); attemptsOpen.value = false; attemptsRequ
         </section>
       </template>
     </template>
-    <el-dialog v-model="attemptsOpen" title="路由与尝试" width="min(950px, 94vw)" destroy-on-close><div class="muted small-text">请求 ID <code class="mono">{{ attemptsRequest }}</code></div><RouteAttempts v-if="allowed && attemptsOpen" :request-id="attemptsRequest" /></el-dialog>
   </section>
 </template>
 

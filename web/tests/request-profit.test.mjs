@@ -26,7 +26,13 @@ const payload = { lookup, report, as_of: at, observations: [observation, { ...ob
 test('profit links identify the exact text or media request, independently from report dates', () => {
   assert.equal(platformRequestLookupPath(request_id, tenant_id, 'text', 'profit'), `/platform/requests/${request_id}/profit?tenant_id=${tenant_id}&source=text`)
   assert.deepEqual(requestProfitLink(report), { path: '/platform/request-profit', query: { request_id, tenant_id, source: 'text' } })
-  assert.equal(requestProfitLink({ ...report, protocol: 'realtime_turn' }).query.source, 'media')
+  for (const protocol of ['realtime_turn', 'video_generation', 'image_generation', 'tts']) {
+    const media = requestProfitLink({ ...report, protocol })
+    assert.deepEqual(media, { path: '/platform/request-profit', query: { request_id, tenant_id, source: 'media' } })
+    assert.notDeepEqual(media, requestProfitLink(report))
+    assert.notDeepEqual(media, requestProfitLink({ ...report, protocol, tenant_id: model_id }))
+  }
+  assert.equal(requestProfitLink({ ...report, tenant_id: '' }), null)
   assert.equal(requestProfitLink({ ...report, request_id: 'partial' }), null)
 })
 
