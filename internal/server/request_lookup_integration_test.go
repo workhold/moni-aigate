@@ -175,7 +175,7 @@ func TestPlatformRequestLookupRetainsProvisionalRetailAndSupplierQuantities(t *t
 	if err != nil {
 		t.Fatal(err)
 	}
-	lookup, err := fixture.server.readPlatformRequest(ctx, id, fixture.tenant, "")
+	lookup, err := fixture.server.readPlatformRequest(ctx, id, fixture.tenant, "", false)
 	if err != nil || len(lookup.Attempts) != 1 || lookup.BillingStatus != "pending_reconciliation" || lookup.Settlement != nil {
 		t.Fatalf("provisional observation changed the pending request: %+v err=%v", lookup, err)
 	}

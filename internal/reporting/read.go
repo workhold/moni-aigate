@@ -12,7 +12,7 @@ import (
 	"github.com/moni-ai/moni-aigate/internal/economics"
 )
 
-const requestsSQL = `SELECT r.id,r.tenant_id,t.name,r.model_id,m.public_name,r.status,r.billing_status,r.created_at,
+const textRequestProjection = `SELECT r.id,r.tenant_id,t.name,r.model_id,m.public_name,r.status,r.billing_status,r.created_at,
  coalesce(r.protocol,''),coalesce(r.execution_kind,''),coalesce(ms.profile_version,''),coalesce(ms.schema_id,''),coalesce(encode(ms.schema_digest,'hex'),''),coalesce(ms.variant_key,''),
  s.charged_amount::pg_catalog.text,s.refunded_amount::pg_catalog.text,coalesce(fz.source='cache',false),
  coalesce(es.offer_version_id,''),coalesce(es.task_class,''),es.fx_policy_version_id,es.valuation_currency,es.fx_snapshot,es.created_at
@@ -20,7 +20,9 @@ const requestsSQL = `SELECT r.id,r.tenant_id,t.name,r.model_id,m.public_name,r.s
  LEFT JOIN request_meter_snapshots ms ON ms.tenant_id=r.tenant_id AND ms.request_id=r.id
  LEFT JOIN settlements s ON s.request_id=r.id AND s.tenant_id=r.tenant_id
  LEFT JOIN finalization_records fz ON fz.tenant_id=r.tenant_id AND fz.request_id=r.id AND fz.id=r.latest_finalization_id
- LEFT JOIN request_economics_snapshots es ON es.tenant_id=r.tenant_id AND es.request_id=r.id
+ LEFT JOIN request_economics_snapshots es ON es.tenant_id=r.tenant_id AND es.request_id=r.id`
+
+const requestsSQL = textRequestProjection + `
  WHERE r.created_at >= $1 AND r.created_at < $2 AND ($3='' OR r.tenant_id=$3) AND ($4='' OR r.model_id=$4)
  AND ($5='' OR r.protocol=$5) AND ($6='' OR r.execution_kind=$6)
  ORDER BY r.created_at DESC,r.id COLLATE "C" DESC LIMIT 5001`
@@ -41,23 +43,27 @@ const attemptCostComponentsSQL = `SELECT c.tenant_id,c.attempt_id,c.component_id
  AND NOT EXISTS(SELECT 1 FROM attempt_cost_components newer WHERE newer.tenant_id=c.tenant_id AND newer.attempt_id=c.attempt_id AND newer.component_id=c.component_id AND newer.revision>c.revision)
  ORDER BY a.request_id COLLATE "C",c.attempt_id COLLATE "C",c.component_id COLLATE "C"`
 
-const mediaRequestsSQL = `SELECT q.id,q.tenant_id,t.name,q.model_key,q.model_key,q.state,
+const mediaRequestProjection = `SELECT q.id,q.tenant_id,t.name,q.model_key,q.model_key,q.state,
  CASE WHEN s.id IS NULL THEN q.state ELSE s.status END,q.created_at,q.operation,
  CASE WHEN q.operation='video_generation' THEN 'asynchronous' ELSE 'synchronous' END,
  q.profile_version,'','', '',s.charged_amount::pg_catalog.text,
  CASE WHEN s.id IS NULL THEN NULL ELSE '0' END,false
  FROM media_requests q JOIN tenants t ON t.id=q.tenant_id
- LEFT JOIN media_settlements s ON s.tenant_id=q.tenant_id AND s.request_id=q.id
+ LEFT JOIN media_settlements s ON s.tenant_id=q.tenant_id AND s.request_id=q.id`
+
+const mediaRequestsSQL = mediaRequestProjection + `
  WHERE q.created_at >= $1 AND q.created_at < $2 AND ($3='' OR q.tenant_id=$3)
  AND ($4='' OR q.model_key=$4) AND ($5='' OR q.operation=$5)
  AND ($6='' OR CASE WHEN q.operation='video_generation' THEN 'asynchronous' ELSE 'synchronous' END=$6)
  ORDER BY q.created_at DESC,q.id COLLATE "C" DESC LIMIT 5001`
 
-const mediaAttemptsSQL = `SELECT a.tenant_id,a.id,a.request_id,q.operation,
+const mediaAttemptProjection = `SELECT a.tenant_id,a.id,a.request_id,q.operation,
  CASE WHEN s.supplier_cost_status='known' THEN 'contract' ELSE 'unknown' END,s.supplier_cost_amount::pg_catalog.text,
  'CNY',s.created_at,coalesce(s.id,'')
  FROM media_attempts a JOIN media_requests q ON q.tenant_id=a.tenant_id AND q.id=a.request_id
- LEFT JOIN media_settlements s ON s.tenant_id=a.tenant_id AND s.request_id=a.request_id
+ LEFT JOIN media_settlements s ON s.tenant_id=a.tenant_id AND s.request_id=a.request_id`
+
+const mediaAttemptsSQL = mediaAttemptProjection + `
  WHERE a.request_id=ANY($1::pg_catalog.text[]) AND q.created_at >= $2 AND q.created_at < $3
  AND ($4='' OR q.tenant_id=$4) AND ($5='' OR q.model_key=$5) AND ($6='' OR q.operation=$6)
  AND ($7='' OR CASE WHEN q.operation='video_generation' THEN 'asynchronous' ELSE 'synchronous' END=$7)
@@ -68,14 +74,14 @@ const settlementLotsSQL = `SELECT s.tenant_id,s.settlement_id,s.allocation_index
  FROM funding_settlement_lots s JOIN settlements st ON st.tenant_id=s.tenant_id AND st.id=s.settlement_id
  JOIN funding_lots l ON l.tenant_id=s.tenant_id AND l.id=s.lot_id
  JOIN funding_receipts f ON f.tenant_id=l.tenant_id AND f.id=l.funding_receipt_id
- WHERE st.request_id=ANY($1::pg_catalog.text[]) ORDER BY s.settlement_id,s.allocation_index`
+ WHERE st.request_id=ANY($1::pg_catalog.text[]) AND ($2='' OR st.tenant_id=$2) ORDER BY s.settlement_id,s.allocation_index`
 
 const mediaSettlementLotsSQL = `SELECT s.tenant_id,s.settlement_id,s.allocation_index,st.request_id,s.charged_amount,coalesce(f.fiat_currency,''),coalesce(f.fiat_amount,0),l.issued_amount,f.basis_kind,coalesce(f.buy_rate_version_id,''),s.lot_id,
  (SELECT coalesce(sum(r.amount),0)::pg_catalog.int8 FROM funding_consumption_refund_lots r WHERE r.tenant_id=s.tenant_id AND r.settlement_id=s.settlement_id AND r.allocation_index=s.allocation_index AND r.lot_id=s.lot_id)
  FROM media_settlement_lots s JOIN media_settlements st ON st.tenant_id=s.tenant_id AND st.id=s.settlement_id
  JOIN funding_lots l ON l.tenant_id=s.tenant_id AND l.id=s.lot_id
  JOIN funding_receipts f ON f.tenant_id=l.tenant_id AND f.id=l.funding_receipt_id
- WHERE st.request_id=ANY($1::pg_catalog.text[]) ORDER BY s.settlement_id,s.allocation_index`
+ WHERE st.request_id=ANY($1::pg_catalog.text[]) AND ($2='' OR st.tenant_id=$2) ORDER BY s.settlement_id,s.allocation_index`
 
 const cashRefundsSQL = `SELECT fiat_currency,coalesce(sum(paid_fiat_amount::numeric),0)::text FROM cash_refund_orders
  WHERE state='completed' AND approved_at >= $1 AND approved_at < $2 AND ($3='' OR tenant_id=$3) GROUP BY fiat_currency ORDER BY fiat_currency`
@@ -90,8 +96,8 @@ func ceilMicro(at time.Time) time.Time {
 	return at
 }
 
-func readSettlementLots(ctx context.Context, tx pgx.Tx, sql string, source factSource, ids []string) ([]settlementLotFact, error) {
-	rows, err := tx.Query(ctx, sql, ids)
+func readSettlementLots(ctx context.Context, tx pgx.Tx, sql string, source factSource, ids []string, tenant string) ([]settlementLotFact, error) {
+	rows, err := tx.Query(ctx, sql, ids, tenant)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +185,35 @@ func Read(ctx context.Context, pool *pgxpool.Pool, filter Filter) (report Report
 	if err = tx.QueryRow(work, `SELECT clock_timestamp(),pg_catalog.set_config('lock_timeout','3s',true),pg_catalog.set_config('statement_timeout','5s',true)`).Scan(&asOf, &lockSetting, &statementSetting); err != nil {
 		return Report{}, err
 	}
-	rows, err := tx.Query(work, requestsSQL, ceilMicro(filter.From), ceilMicro(filter.To), filter.TenantID, filter.ModelID, filter.Protocol, filter.ExecutionKind)
+	return readSnapshot(work, tx, filter, asOf, "", "")
+}
+
+// ReadRequest runs the same fact readers and aggregate as the window report,
+// scoped to the request already resolved by the caller's read-only snapshot.
+// No cash-refund window, other tenant or other source belongs to this row.
+func ReadRequest(ctx context.Context, tx pgx.Tx, tenant, id, source string) (RequestRow, error) {
+	if tenant == "" || id == "" || (source != string(textFactSource) && source != string(mediaFactSource)) {
+		return RequestRow{}, ErrInvalidFilter
+	}
+	report, err := readSnapshot(ctx, tx, Filter{TenantID: tenant}, time.Time{}, id, source)
+	if err != nil {
+		return RequestRow{}, err
+	}
+	if len(report.Requests) != 1 || report.Requests[0].TenantID != tenant || report.Requests[0].RequestID != id {
+		return RequestRow{}, errUnavailable
+	}
+	return report.Requests[0], nil
+}
+
+func readSnapshot(work context.Context, tx pgx.Tx, filter Filter, asOf time.Time, id, source string) (Report, error) {
+	textQuery, mediaQuery := requestsSQL, mediaRequestsSQL
+	args := []any{ceilMicro(filter.From), ceilMicro(filter.To), filter.TenantID, filter.ModelID, filter.Protocol, filter.ExecutionKind}
+	if id != "" {
+		textQuery = textRequestProjection + ` WHERE r.tenant_id=$1 AND r.id=$2 AND $3='text'`
+		mediaQuery = mediaRequestProjection + ` WHERE q.tenant_id=$1 AND q.id=$2 AND $3='media'`
+		args = []any{filter.TenantID, id, source}
+	}
+	rows, err := tx.Query(work, textQuery, args...)
 	if err != nil {
 		return Report{}, err
 	}
@@ -216,7 +250,7 @@ func Read(ctx context.Context, pool *pgxpool.Pool, filter Filter) (report Report
 	if err = rows.Err(); err != nil {
 		return Report{}, err
 	}
-	rows, err = tx.Query(work, mediaRequestsSQL, ceilMicro(filter.From), ceilMicro(filter.To), filter.TenantID, filter.ModelID, filter.Protocol, filter.ExecutionKind)
+	rows, err = tx.Query(work, mediaQuery, args...)
 	if err != nil {
 		return Report{}, err
 	}
@@ -266,7 +300,11 @@ func Read(ctx context.Context, pool *pgxpool.Pool, filter Filter) (report Report
 		}
 	}
 	if len(mediaIDs) > 0 {
-		rows, err = tx.Query(work, mediaAttemptsSQL, mediaIDs, ceilMicro(filter.From), ceilMicro(filter.To), filter.TenantID, filter.ModelID, filter.Protocol, filter.ExecutionKind)
+		if id != "" {
+			rows, err = tx.Query(work, mediaAttemptProjection+` WHERE a.request_id=$1 AND a.tenant_id=$2 ORDER BY a.created_at,a.id COLLATE "C"`, id, filter.TenantID)
+		} else {
+			rows, err = tx.Query(work, mediaAttemptsSQL, mediaIDs, ceilMicro(filter.From), ceilMicro(filter.To), filter.TenantID, filter.ModelID, filter.Protocol, filter.ExecutionKind)
+		}
 		if err != nil {
 			return Report{}, err
 		}
@@ -321,24 +359,27 @@ func Read(ctx context.Context, pool *pgxpool.Pool, filter Filter) (report Report
 	}
 	allocations := make([]settlementLotFact, 0)
 	if len(textIDs) > 0 {
-		allocations, err = readSettlementLots(work, tx, settlementLotsSQL, textFactSource, textIDs)
+		allocations, err = readSettlementLots(work, tx, settlementLotsSQL, textFactSource, textIDs, filter.TenantID)
 		if err != nil {
 			return Report{}, err
 		}
 	}
 	if len(mediaIDs) > 0 {
 		var mediaAllocations []settlementLotFact
-		mediaAllocations, err = readSettlementLots(work, tx, mediaSettlementLotsSQL, mediaFactSource, mediaIDs)
+		mediaAllocations, err = readSettlementLots(work, tx, mediaSettlementLotsSQL, mediaFactSource, mediaIDs, filter.TenantID)
 		if err != nil {
 			return Report{}, err
 		}
 		allocations = append(allocations, mediaAllocations...)
 	}
-	refunds, err := readCashRefunds(work, tx, filter)
-	if err != nil {
-		return Report{}, err
+	var refunds []cashRefundFact
+	if id == "" {
+		refunds, err = readCashRefunds(work, tx, filter)
+		if err != nil {
+			return Report{}, err
+		}
 	}
-	report, err = aggregate(filter, asOf, facts, attempts, innerCosts, allocations, refunds)
+	report, err := aggregate(filter, asOf, facts, attempts, innerCosts, allocations, refunds)
 	if err == nil {
 		err = work.Err()
 	}

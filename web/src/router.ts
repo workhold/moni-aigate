@@ -26,6 +26,7 @@ export const router = createRouter({
     { path: '/reports', component: () => import('./views/ReportsView.vue'), meta: { title: '用量与资金报表', tenant: true } },
     { path: '/members', component: () => import('./views/MembersView.vue'), meta: { title: '成员与权限', tenant: true, owner: true } },
     { path: '/security', component: () => import('./views/SecurityView.vue'), meta: { title: '账号安全' } },
+    { path: '/platform/request-profit', component: () => import('./components/PlatformRequestLookup.vue'), props: { workbench: true }, meta: { title: '请求与利润', platform: true } },
     { path: '/platform/reports', component: () => import('./views/ReportsView.vue'), meta: { title: '运营与成本报表', platform: true } },
     { path: '/platform/gateway-monitor', component: () => import('./views/GatewayMonitorView.vue'), meta: { title: '网关监控', platform: true } },
     { path: '/platform/recovery', component: () => import('./views/RecoveryView.vue'), meta: { title: '恢复核对', platform: true } },
@@ -55,7 +56,7 @@ router.beforeEach(async to => {
   if (to.meta.platform && !hasPlatform.value) return '/'
   if (to.path === '/platform/gateway-monitor' && !isAdmin.value && !isObserver.value) return '/'
   if (['/platform/periodic-budget', '/platform/payments', '/platform/wallet-sources', '/platform/cash-refunds'].includes(to.path) && !['admin','finance_operator','finance_approver'].includes(session.me?.user.platform_role || '')) return '/'
-  if (['/platform/alerts', '/platform/reports'].includes(to.path) && !isAdmin.value && !isObserver.value && !isFinance.value) return '/'
+  if (['/platform/alerts', '/platform/reports', '/platform/request-profit'].includes(to.path) && !isAdmin.value && !isObserver.value && !isFinance.value) return '/'
   if (to.path === '/payments' && !['owner','billing_viewer'].includes(session.me?.tenant?.role || '')) return '/'
   if (to.meta.platform && ['tenants', 'users', 'channels', 'catalog', 'prices', 'cost-versions'].includes(String(to.params.resource)) && !isAdmin.value && !isObserver.value) return '/'
   document.title = `${String(to.meta.title || '控制台')} · moni-aigate`

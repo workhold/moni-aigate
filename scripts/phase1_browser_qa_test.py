@@ -15,6 +15,17 @@ SPEC.loader.exec_module(MODULE)
 
 
 class BrowserProtocolTest(unittest.TestCase):
+    def test_profit_cards_keep_null_zero_sign_and_currency(self):
+        report = {"unknown_provider_costs": 0, "unsettled_requests": 0, "gross_margin_currency": "USD",
+                  "provisional_gross_margin": "-1000000001", "bill_confirmed_gross_margin": None}
+        cards = [["暂估贡献毛利", "−$1,000.000001"], ["账单确认贡献毛利", "待核对"]]
+        MODULE.validate_profit_cards(report, cards)
+        for incorrect in (cards[::-1], cards[:1], [cards[0], ["账单确认贡献毛利", "$0.000000"]]):
+            with self.assertRaises(RuntimeError):
+                MODULE.validate_profit_cards(report, incorrect)
+        with self.assertRaises(RuntimeError):
+            MODULE.validate_profit_cards({**report, "unknown_provider_costs": 1}, cards)
+
     def test_k3_detail_rejects_unlabelled_values_and_shifted_fields(self):
         rows = [["DT", "服务档位"], ["DD", "standard"], ["DT", "物理模型 ID"], ["DD", "pid"],
                 ["DT", "收费状态"], ["DD", "已结算"]]

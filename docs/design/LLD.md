@@ -593,6 +593,8 @@ SSRF 防护覆盖主调用、探测、模型发现：限制 scheme/port、拒绝
 
 「运营与成本报表」已提供[按请求 ID 查单](../../specs/041-profit-hybrid-platform/p2-request-lookup.md)，查询独立于报表时间窗。控制台以请求发生时的路由和渠道版本展示结果，现有客户结算、用量证据与采购成本分别显示。
 
+`GET /api/platform/requests/:id/profit` 沿用查单的身份消歧与只读权限。同一只读事务返回 `lookup`、`as_of`、单行 `report` 与 `observations`。按租户和请求加载资金来源与成本更正，无时间窗现金退款。多次媒体尝试无法唯一归属采购成本时 `report` 为空，仍可查单。执行观察只显示所属尝试、阶段、时间、冲突和下游标识是否留存。详见[数据边界](../../specs/041-profit-hybrid-platform/p2-request-profit-workbench.md)。
+
 请求明细与收费核对通过已持久化请求关联。进入精确核对视图时按所属客户和请求 ID 读取原单，回查附文本来源以消解偶然同 ID 的媒体请求。链接只读取已有事实，核对写操作仍在原资源执行。[联动合同](../../specs/041-profit-hybrid-platform/p2-request-reconciliation-links.md)
 
 可选Open WebUI接入单独标为未验证集成；它可能额外生成标题/标签等任务，每个实际推理请求单独收费。客户自有实例应配置本租户受限Key并按需关闭未支持功能；平台代管跨客户共享聊天实例需另立身份与凭据隔离规格。

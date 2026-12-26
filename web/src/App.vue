@@ -43,6 +43,7 @@ const platformLinks = computed(() => [
   { path: '/platform/cash-refunds', title: '现金退款', icon: Money, show: ['admin', 'finance_operator', 'finance_approver'].includes(session.me?.user.platform_role || '') },
   { path: '/platform/gateway-monitor', title: '网关监控', icon: Connection, show: isAdmin.value || isObserver.value },
   { path: '/platform/alerts', title: '经营告警', icon: CircleCheck, show: isAdmin.value || isObserver.value || isFinance.value },
+  { path: '/platform/request-profit', title: '请求与利润', icon: DataAnalysis, show: hasPlatform.value },
   { path: '/platform/reports', title: '运营与成本报表', icon: DataAnalysis, show: hasPlatform.value },
   { path: '/platform/credits', title: '人工核款', icon: Money, show: isAdmin.value || isFinance.value },
   { path: '/platform/refunds', title: '消费退款', icon: Tickets, show: isAdmin.value || isFinance.value },

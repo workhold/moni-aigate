@@ -420,6 +420,24 @@ def validate_k3_route_history(observation: dict, offer_revision: int, *, observe
         raise RuntimeError(f"K3 history visibility or role guard failed (observer={observer}): {observation}")
 
 
+def validate_profit_cards(report: dict, cards: list[list[str]]) -> None:
+    def fiat(value: str | None) -> str:
+        if value is None:
+            return "待核对"
+        units, micro = divmod(abs(int(value)), 1_000_000)
+        sign = "−" if int(value) < 0 else ""
+        symbol = {"CNY": "¥", "USD": "$"}[report["gross_margin_currency"]]
+        return f"{sign}{symbol}{units:,}.{micro:06d}"
+
+    if ((report["unknown_provider_costs"] or report["unsettled_requests"]) and
+            any(report[key] is not None for key in ("provisional_gross_margin", "bill_confirmed_gross_margin"))):
+        raise RuntimeError("incomplete costs or settlement acquired a margin")
+    expected = [["暂估贡献毛利", fiat(report["provisional_gross_margin"])],
+                ["账单确认贡献毛利", fiat(report["bill_confirmed_gross_margin"])]]
+    if cards != expected:
+        raise RuntimeError("workbench margins did not match the exact report row")
+
+
 class Browser:
     def __init__(self, base_url: str, output: pathlib.Path):
         self.base_url = base_url.rstrip("/")
@@ -802,8 +820,53 @@ class Browser:
             }})()""")
             if not visible["matched"] or visible["width"] > visible["viewport"]:
                 raise RuntimeError(f"request lookup UI mismatch for {kind}: {visible}")
-            summaries.append({"kind": kind, "request_id": request_id, "billing_status": projection["billing_status"], "attempt_count": len(attempts)})
-        return {"name": "请求 ID 查单区分直连结算与断流缺量，原尝试和版本可见，找不到时清除旧明细", "scenarios": summaries}
+            profit = self.check_request_profit(projection, kind)
+            summaries.append({"kind": kind, "request_id": request_id, "billing_status": projection["billing_status"],
+                              "attempt_count": len(attempts), "profit": profit})
+        return {"name": "请求 ID 查单区分直连结算与断流缺量，核对贡献毛利并下钻执行观察，找不到时清除旧明细", "scenarios": summaries}
+
+    def check_request_profit(self, lookup: dict, kind: str) -> dict:
+        request_id = lookup["request_id"]
+        target = {key: lookup[key] for key in ("request_id", "tenant_id", "source")}
+        self.click_visible('[data-testid="lookup-open-profit"]')
+        self.check_browser_path("/platform/request-profit", target)
+        summary = '[data-testid="request-profit-summary"]'
+        self.wait(f"!!document.querySelector({json.dumps(summary)})")
+        query = urllib.parse.urlencode({"tenant_id": lookup["tenant_id"], "source": lookup["source"]})
+        data = self.api(f"/api/platform/requests/{request_id}/profit?{query}")["data"]
+        report = data["report"]
+        attempts = [row["id"] for row in lookup["attempts"]]
+        if (data["lookup"] != lookup or report["request_id"] != request_id or report["tenant_id"] != lookup["tenant_id"] or
+                report["attempt_count"] != len(attempts) or report["request_count"] != 1 or
+                {(row["attempt_id"], row["phase"]) for row in data["observations"]} !=
+                {(attempt, phase) for attempt in attempts for phase in ("execution", "finalization")}):
+            raise RuntimeError("profit drill-down mixed requests, lost observations, or replayed upstream work")
+        if kind == "interrupted_missing_usage" and (report["unsettled_requests"] != 1 or report["unknown_provider_costs"] < 1):
+            raise RuntimeError("interrupted request did not retain its unsettled or unknown cost status")
+        if kind == "direct_success" and report["unsettled_requests"] != 0:
+            raise RuntimeError("settled request lost its settlement in the workbench")
+        cards = self.evaluate("""[...document.querySelectorAll('[data-testid="request-profit-summary"] .profit-values > div')]
+              .slice(2).map(card => [card.querySelector('span').innerText, card.querySelector('strong').innerText])""")
+        validate_profit_cards(report, cards)
+        self.check_page_width("request profit")
+        self.evaluate(f"document.querySelector({json.dumps(summary)}).scrollIntoView({{block:'center'}})")
+        self.wait(f"document.querySelector({json.dumps(REQUEST_LOOKUP_RESULT)}).getAnimations({{subtree:true}}).every(a=>a.playState!=='running')")
+        screenshot = self.output / "P1-RP-01" / f"profit-{self.evaluate('innerWidth')}-{kind}.png"
+        screenshot.parent.mkdir(parents=True, exist_ok=True)
+        self.screenshot(screenshot)
+        self.click_visible('[data-testid="profit-open-attempts"]')
+        self.wait(f"""(()=>{{
+          const facts = [...document.querySelectorAll('[data-testid="profit-observations"]')];
+          return document.activeElement?.matches('[data-testid="lookup-attempts-heading"]') &&
+            facts.length === {len(attempts)} && facts.every((row, i) =>
+              row.innerText.includes('执行 ·') && row.innerText.includes('收尾 ·') &&
+              row.closest('article').innerText.includes({json.dumps(attempts)}[i]));
+        }})()""")
+        self.click_visible('[data-testid="profit-back-reports"]')
+        self.check_browser_path("/platform/reports", target)
+        self.wait(f"document.querySelector({json.dumps(REQUEST_LOOKUP_RESULT)})?.innerText.includes({json.dumps(request_id)})")
+        return {"observations": len(data["observations"]), "unknown_costs": report["unknown_provider_costs"],
+                "unsettled": report["unsettled_requests"], "evidence": str(screenshot.relative_to(self.output))}
 
     def check_browser_path(self, path: str, query: dict[str, str]):
         self.wait(f"""(()=>{{

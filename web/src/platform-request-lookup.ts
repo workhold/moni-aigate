@@ -2,10 +2,10 @@ import { commerceObject, commerceUUID } from './commerce.ts'
 import { isReconciliationState } from './request-reconciliation.ts'
 import type { RequestSource } from './request-reconciliation.ts'
 
-export function platformRequestLookupPath(requestInput: string, tenantInput = '', source?: RequestSource): string {
+export function platformRequestLookupPath(requestInput: string, tenantInput = '', source?: RequestSource, view: 'lookup' | 'profit' = 'lookup'): string {
   const requestID = lookupID(requestInput, '请求 ID')
   const tenantID = tenantInput.trim()
-  const path = `/platform/requests/${requestID}`
+  const path = `/platform/requests/${requestID}${view === 'profit' ? '/profit' : ''}`
   if (source && (!tenantID || source !== 'text' && source !== 'media')) throw new Error('指定请求来源时须提供完整客户 ID。')
   return tenantID ? `${path}?tenant_id=${lookupID(tenantID, '客户 ID')}${source ? `&source=${source}` : ''}` : path
 }
@@ -13,6 +13,24 @@ export function platformRequestLookupPath(requestInput: string, tenantInput = ''
 function lookupID(value: string, field: string) {
   try { return commerceUUID(value.trim()) }
   catch { throw new Error(`请输入完整、规范的${field}（小写 UUID）。`) }
+}
+
+// The generic user-role label for "none" would incorrectly show 客户账号
+// as the local delivery stage. Keep request lifecycle labels scoped here.
+const requestFacts: Record<string, string> = {
+  none: '未记录本地写出', committed: '已提交响应', content: '已写出内容', incomplete: '未完整结束',
+  done: '正常结束', eof: '连接结束', provider_error: '上游错误', platform_error: '平台错误',
+  platform_timeout: '平台超时', client_cancelled: '客户取消', connection_error: '连接错误',
+  not_sent: '未派发', rejected_no_consumption: '已拒绝且确认无消费', unknown: '待核对',
+  adapter: '协议适配器', retrieval: '结果查询', gateway: '网关', approved_reconciliation: '核对单已批准',
+  cache: '同租户精确缓存', charged_fixed_full_reservation: '按预占全额收费', charged_usage: '按用量收费',
+  released_deadline: '到期释放', released_no_delivery: '未交付释放', released_reconciliation: '核对后释放',
+  released_not_sent: '未派发释放', released_rejected_no_consumption: '确认无消费后释放',
+  released_no_capacity: '无可用容量释放', released_authorization_revoked: '授权撤销释放',
+  released_platform_failure: '平台故障释放', released_provider_failure: '上游故障释放',
+}
+export function lookupFactLabel(value: string | null) {
+  return value && Object.hasOwn(requestFacts, value) ? requestFacts[value] : value || '—'
 }
 
 const lookupFields = ['request_id', 'source', 'tenant_id', 'tenant_name', 'model_id', 'model_name',
