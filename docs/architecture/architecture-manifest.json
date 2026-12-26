@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T15:45:07Z",
-  "review_reason": "归档 ADR-005 冻结设计、隔离试验及交付旧记录，现行入口、工程规则和合同留在快照内。静态归档拒绝程序、符号链接和可执行文件。校正 CI 及复验手册，现行业务、正式迁移和 029 矩阵均未变更。",
-  "snapshot_sha256": "46e3f6359f2681c0ee2c5d581ba321d2dff1072d67cce6a298301f48e31f5b03",
-  "architecture_sha256": "eb3947e509920fb9d81bc66cb14590371df38ab3d9b9f31ec0ec69a6a1f2065d",
-  "history_sha256": "fc05222fc168e210b9eece93c2d8d78809bbdc0ae815df9e86fae5056386f3dc",
+  "reviewed_at": "2026-12-26T18:33:26Z",
+  "review_reason": "修复告警预填入口先读发生列表而漏读规则的问题，双端下钻验证须等待规则页实际加载并复用停用规则。",
+  "snapshot_sha256": "a65f74b14942d48f93b05c43c84881b17e7a0c693ea4a5671987a69f25244e6a",
+  "architecture_sha256": "b83215621be565a1a72ba083955f5e69023cdacf23205cfe9831633543be1aee",
+  "history_sha256": "eed843f51661d27fc8edb4e1e555928fa303d4d2713c5de4f1243ab97e3403a2",
   "files": [
     {
       "path": ".dockerignore",
@@ -165,11 +165,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "aa378da263cb8c5d3b3e828956e742d5debeed450333b59c69a329988d55ceb2"
+      "sha256": "aa9c038904923b860cbbb022ebf21676059d933a240c4667367956fd30034deb"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "fa9292e7f821691c8c00082824ba0179f19a27b1d7cebc3d10da226a1574a996"
+      "sha256": "7e7f2e304a94b3ed9da8f9e390607349cfd95ada5beb8918bf472252923985bc"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -5357,11 +5357,11 @@
     },
     {
       "path": "internal/server/upstream_quality.go",
-      "sha256": "aec68314c534eb52722922a273a0a28cc186595408c47e437119a995feffb8e9"
+      "sha256": "241af157a788b4bda29283be6ac865c6d19145b586bc4645a7cedba33ac04897"
     },
     {
       "path": "internal/server/upstream_quality_integration_test.go",
-      "sha256": "7f6995e24752c8d71461a4c8291922d452e40249cab3d3e05c3790243d0506c0"
+      "sha256": "3866dfb19acca7b5b8ddcb892060ff73490c34a3b7cbcf618b9892469228d146"
     },
     {
       "path": "internal/server/upstream_quality_metrics_test.go",
@@ -5369,7 +5369,7 @@
     },
     {
       "path": "internal/server/upstream_quality_queries.go",
-      "sha256": "b1a2bab5d6a4139a13c5eccee3b39d0abde4716d853003a3cb578dc1935c23ef"
+      "sha256": "e6b28b0785cea6675774711eb3cedfcdd5854d6afb1c65d00d0e8b00118d53f1"
     },
     {
       "path": "internal/server/wallet_request_handlers.go",
@@ -6145,11 +6145,11 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "d15c4074cca5d0e754befcf555eb651e0bb9b052ea625a8bf120552d22804b84"
+      "sha256": "6b18f5d011f7ea2bfe53673c96c2c0c113eb25e45ce262adc60c70a5eeeb6af8"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
-      "sha256": "8b922d7ea2c62b5ca2fbe5cbeaeaab48f612e176a026dbb30a46a5c2992a47d2"
+      "sha256": "61b5f29f1415e9f91206cd3a195db92f2f5ab78a1560ae830dc88ac1e0b5ba7a"
     },
     {
       "path": "scripts/phase1_mock_acceptance_test.py",
@@ -7029,11 +7029,11 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md",
-      "sha256": "b95708077aa0d40edad2f1ed11f1259ceb453eea378effb1d736b332f67b18ca"
+      "sha256": "b7fe9ee9a1ee557f17e41d60be52b2fd44193bb534bafc678cd6776878356b40"
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-upstream-quality.md",
-      "sha256": "c6c3ed7b4181b08fa73bd3ad3cc71bb6d44f12d1e791f302653d4138b8aeb803"
+      "sha256": "dc6956a8d69147546fafa7c3c87ee8eb4b9f6de626cfefb7fe39679b669b5465"
     },
     {
       "path": "specs/041-profit-hybrid-platform/spec.md",
@@ -7041,7 +7041,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "810adf3961a99a3a04a926fc4859bb09b536eafaffd32a0c1e446dbdab3309aa"
+      "sha256": "fbb2539fd3a1b0f8d3d4abc7d1b29bc24e3dd0e444b85141b1dc25f10de6b201"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -7197,7 +7197,7 @@
     },
     {
       "path": "web/src/components/AlertRuleEditor.vue",
-      "sha256": "ff0e6ebcad04d36db88e1034b429e9d73342f6c089ce1f30397f2c8dc7311d69"
+      "sha256": "d6fc25fb1a25c3f43091879e6acbc70596e47fd52b155d57e9e0a13c524878a4"
     },
     {
       "path": "web/src/components/AlertSample.vue",
@@ -7357,7 +7357,7 @@
     },
     {
       "path": "web/src/components/UpstreamQuality.vue",
-      "sha256": "7bcb81146df1e02a80214656f76ab3eacc36b5e0aa0fee132917ee91d0831010"
+      "sha256": "6fe1837803131c00a0d27fa41ea76d5ddb9cfccd8e07fd02691911b1a454034b"
     },
     {
       "path": "web/src/components/VoucherPolicy.vue",
@@ -7605,11 +7605,11 @@
     },
     {
       "path": "web/src/upstream-quality.ts",
-      "sha256": "60d4a8ea5cd4a31c836196668c658b8ca24856d26133cd0d4ebdd41b9433ea9a"
+      "sha256": "5a4251c68856d73cab2b54e7d9c790034526ae023279ef6f5a0a4b1172a599f7"
     },
     {
       "path": "web/src/views/AlertsView.vue",
-      "sha256": "24ccd2a1372cf2fb2cf96aec77697b12ee9c838c3cfed0143fdff2c88f6c5dda"
+      "sha256": "3c66642843ae782308f6c2a9bbc4c81976aa4fac648f1d18ce019d20960c282a"
     },
     {
       "path": "web/src/views/CashRefundsView.vue",
@@ -7617,7 +7617,7 @@
     },
     {
       "path": "web/src/views/GatewayMonitorView.vue",
-      "sha256": "140753b03d3c5da053300c1d0195d1f5dde9d8ce40b722a65245bf01d3e19a1b"
+      "sha256": "9118ca615c64c3b824521366f4ff7dce42f13c77c6096c73e8fce23d05396eee"
     },
     {
       "path": "web/src/views/IdentityCompleteView.vue",
@@ -7977,7 +7977,7 @@
     },
     {
       "path": "web/tests/upstream-quality.test.mjs",
-      "sha256": "26995fe21bfb77d16f03aec9304fcc1dba2ba8e030a6d311d0a531ee6bed99f3"
+      "sha256": "7d43721cb912ea5490585d98a2ba2713eabf19fdb0088b93501f821449004be7"
     },
     {
       "path": "web/tests/wallet-operator-settings.test.mjs",

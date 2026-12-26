@@ -11429,3 +11429,44 @@ bound quality alert thresholds by alert kind at the HTTP boundary
 - modified `specs/044-adr005-archive/tasks.md`
 
 </details>
+
+## 2026-12-26T18:20:55Z · cec3b83c7be1
+
+质量告警按渠道版本、精确上游模型和规则窗口进入上游质量。首次触发窗口微秒边界延续到调用记录。收紧入口可见性并标明阈值单位，不改变评估、路由与资金。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 1999 个源文件；本次 16 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/server/upstream_quality.go`
+- modified `internal/server/upstream_quality_integration_test.go`
+- modified `internal/server/upstream_quality_queries.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/phase1_browser_qa_test.py`
+- modified `specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md`
+- modified `specs/041-profit-hybrid-platform/p2-upstream-quality.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/components/AlertRuleEditor.vue`
+- modified `web/src/components/UpstreamQuality.vue`
+- modified `web/src/upstream-quality.ts`
+- modified `web/src/views/AlertsView.vue`
+- modified `web/src/views/GatewayMonitorView.vue`
+- modified `web/tests/upstream-quality.test.mjs`
+
+</details>
+
+## 2026-12-26T18:33:26Z · a65f74b14942
+
+修复告警预填入口先读发生列表而漏读规则的问题，双端下钻验证须等待规则页实际加载并复用停用规则。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 1999 个源文件；本次 3 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md`
+- modified `web/src/views/AlertsView.vue`
+
+</details>

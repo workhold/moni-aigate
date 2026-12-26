@@ -142,6 +142,77 @@ class BrowserProtocolTest(unittest.TestCase):
         cdp.call("Network.disable")
         self.assertEqual([("GET", "https://test.invalid"), ("WS", "wss://test.invalid")], cdp.network_requests)
 
+    def test_alert_quality_rate_inputs_must_show_basis_point_units(self):
+        check = MODULE.validate_alert_quality_units
+        check(["触发阈值（万分比）", "恢复阈值（万分比）"])
+        for labels in [["触发阈值（%）", "恢复阈值（%）"], ["触发阈值（万分比）", ""], ["", "恢复阈值（万分比）"]]:
+            with self.subTest(labels=labels), self.assertRaises(RuntimeError):
+                check(labels)
+
+    def test_alert_quality_reads_reject_global_or_mismatched_requests_even_before_a_correct_read(self):
+        validate = MODULE.validate_alert_quality_reads
+        origin = "http://127.0.0.1:18081"
+        endpoint = origin + "/api/platform/gateway-monitor/upstream?"
+        target = {"version_id": "25622e8f-ea1d-4ca3-afb1-e83d474bb711", "model": "qa/model+1", "window": "10m"}
+        query = "window=10m&model=qa%2Fmodel%2B1&version_id=" + target["version_id"]
+        good = ("GET", endpoint + query)
+        asset = ("GET", origin + "/assets/main.js")
+        self.assertEqual(1, validate(origin, [asset, good], target))
+        for bad in [
+            ("GET", endpoint + "window=24h"),
+            ("GET", endpoint + query.replace("version_id=", "channel_id=")),
+            ("GET", endpoint + query.replace("10m", "15m")),
+            ("GET", endpoint + query.replace("model%2B1", "model")),
+            ("GET", endpoint + query + "&version_id="),
+            ("GET", endpoint + query + "&to=2026-01-02T00:00:00Z"),
+            ("GET", "http://127.0.0.1:18082/private"),
+            ("POST", origin + "/api/platform/alert-rules"),
+            ("WS", "ws://127.0.0.1:18081/private"),
+        ]:
+            for reads in ([bad, good], [good, bad]):
+                with self.subTest(reads=reads), self.assertRaises(RuntimeError) as error:
+                    validate(origin, reads, target)
+                self.assertNotIn(bad[1], str(error.exception))
+        for missing in ([], [asset]):
+            with self.assertRaises(RuntimeError):
+                validate(origin, missing, target)
+
+    def test_alert_quality_return_rechecks_the_view_and_network_after_reload(self):
+        origin, version, model = "http://127.0.0.1:18081", "25622e8f-ea1d-4ca3-afb1-e83d474bb711", "qa-model"
+        target = {"version_id": version, "model": model, "window": "10m"}
+        view = {**target, "seconds": 600, "versions": [version], "empty": False}
+        read = ("GET", origin + "/api/platform/gateway-monitor/upstream?window=10m&model=" + model + "&version_id=" + version)
+
+        def check(after_reload, *, existing=True, reload_read=True):
+            browser = mock.Mock(base_url=origin, output=pathlib.Path("output"))
+            browser.evaluate.side_effect = [["触发阈值（万分比）", "恢复阈值（万分比）"], existing, None, view, 123, after_reload]
+            browser.click_visible.side_effect = lambda selector: browser.cdp.network_requests.append(read)
+            def command(method):
+                if method == "Page.reload" and reload_read:
+                    browser.cdp.network_requests.append(read)
+            browser.cdp.call.side_effect = command
+            try:
+                result = MODULE.check_alert_quality_return(browser, version, model, browser.output / "test.png")
+            finally:
+                self.assertIsNone(browser.cdp.network_requests)
+            self.assertEqual(result["same_origin_quality_gets"], {"opened": 1, "reloaded": 1})
+            self.assertEqual(browser.check_browser_path.call_count, 2)
+            browser.click_visible.assert_called_once_with('[data-testid="alert-open-quality"]')
+            if existing:
+                browser.fill.assert_not_called()
+            else:
+                browser.select_form_item.assert_called_once_with("观察窗口（秒）", "10 分钟")
+
+        check(view, existing=False)
+        check(view)
+        check({**view, "versions": [], "empty": True})
+        for changed in [{"versions": []}, {"versions": [version, "other"]}, {"version_id": "other"},
+                        {"model": "another"}, {"window": "24h"}, {"seconds": 900}]:
+            with self.subTest(changed=changed), self.assertRaises(RuntimeError):
+                check({**view, **changed})
+        with self.assertRaises(RuntimeError):
+            check(view, reload_read=False)
+
     def test_gateway_reads_require_both_endpoints_and_only_same_origin_gets(self):
         origin = "http://127.0.0.1:18081"
         path = "/api/platform/channels/qa/"

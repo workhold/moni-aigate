@@ -12,8 +12,10 @@ import (
 
 type qualityFilter struct {
 	window  string
+	minutes int64
 	end     *time.Time
 	channel string
+	version string
 	kind    string
 	model   string
 }
@@ -34,13 +36,10 @@ func parseQualityFilter(raw string) (qualityFilter, bool) {
 		value := parameters[0]
 		switch key {
 		case "window":
-			if _, ok := impactWindows[value]; !ok {
-				return filter, false
-			}
 			filter.window = value
 		case "to":
 			end := parseChannelAttemptTime(value)
-			if end.IsZero() || end.Nanosecond()%int(time.Millisecond) != 0 || end.Year() < 2 {
+			if end.IsZero() || end.Nanosecond()%int(time.Microsecond) != 0 || end.Year() < 2 {
 				return filter, false
 			}
 			filter.end = &end
@@ -49,6 +48,11 @@ func parseQualityFilter(raw string) (qualityFilter, bool) {
 				return filter, false
 			}
 			filter.channel = value
+		case "version_id":
+			if !channelHistoryID(value) {
+				return filter, false
+			}
+			filter.version = value
 		case "channel_kind":
 			switch value {
 			case "direct", "new_api", "sub2api", "openai_compatible_gateway", "litellm":
@@ -65,7 +69,16 @@ func parseQualityFilter(raw string) (qualityFilter, bool) {
 			return filter, false
 		}
 	}
-	return filter, true
+	// Alert windows are available only for persisted upstream attempts.
+	switch filter.window {
+	case "5m":
+		filter.minutes = 5
+	case "10m":
+		filter.minutes = 10
+	default:
+		filter.minutes = impactWindows[filter.window].minutes
+	}
+	return filter, filter.minutes > 0
 }
 
 type qualityReading struct {
@@ -92,8 +105,8 @@ func (s *Server) gatewayUpstreamQuality(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 8*time.Second)
 	defer cancel()
 	reading := qualityReading{Window: filter.window}
-	minutes := impactWindows[filter.window].minutes
-	err := s.Pool.QueryRow(ctx, upstreamQualitySQL, filter.end, minutes, filter.channel, filter.kind, filter.model, qualityRankLimit+1).
+	err := s.Pool.QueryRow(ctx, upstreamQualitySQL, filter.end, filter.minutes,
+		filter.channel, filter.kind, filter.model, filter.version, qualityRankLimit+1).
 		Scan(&reading.ObservedAt, &reading.To, &reading.Summary, &reading.Channels, &reading.Models)
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
@@ -109,6 +122,6 @@ func (s *Server) gatewayUpstreamQuality(c *gin.Context) {
 	}
 	reading.ObservedAt = reading.ObservedAt.UTC()
 	reading.To = reading.To.UTC()
-	reading.From = reading.To.Add(-time.Duration(minutes) * time.Minute)
+	reading.From = reading.To.Add(-time.Duration(filter.minutes) * time.Minute)
 	s.ok(c, reading)
 }

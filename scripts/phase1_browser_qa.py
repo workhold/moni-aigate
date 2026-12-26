@@ -1763,6 +1763,101 @@ def check_gateway_request_impact(browser: Browser) -> dict:
     return {**observation, "name": "网关监控显示实际入口，切换窗口、刷新与趋势选择不增加请求", "entry_count": entry_count}
 
 
+def validate_alert_quality_units(labels: list[str]) -> None:
+    if labels != ["触发阈值（万分比）", "恢复阈值（万分比）"]:
+        raise RuntimeError("quality alert rate fields must visibly label both thresholds in basis points")
+
+
+def validate_alert_quality_reads(origin: str, requests: list[tuple[str, str]], target: dict[str, str]) -> int:
+    same_origin = urllib.parse.urlsplit(origin)[:2]
+    expected = {key: [value] for key, value in target.items()}
+    reads = 0
+    for method, address in requests:
+        url = urllib.parse.urlsplit(address)
+        if method != "GET" or url[:2] != same_origin:
+            raise RuntimeError("alert drill emitted an external or write request")
+        if url.path == "/api/platform/gateway-monitor/upstream":
+            if urllib.parse.parse_qs(url.query, keep_blank_values=True) != expected:
+                raise RuntimeError("alert drill emitted an unscoped or mismatched quality request")
+            reads += 1
+    if not reads:
+        raise RuntimeError("alert drill did not read upstream quality")
+    return reads
+
+
+def check_alert_quality_return(browser: Browser, version: str, model: str, screenshot: pathlib.Path) -> dict:
+    # Only one non-retired rule per (kind, scope_id). The second viewport reuses
+    # the first viewport's disabled fixture without triggering an evaluation.
+    label = f"qa-quality-{version[:8]}"
+    browser.wait("""(() => {
+        const dialog = document.querySelector('.alert-writer');
+        return dialog?.querySelector('input[aria-label="告警规则名称"]:enabled') &&
+            !dialog.closest('.el-overlay')?.getAnimations({subtree:true}).some(a => a.playState === 'running') &&
+            document.querySelector('.alerts-page [data-rules-loaded=true]') && !document.querySelector('.el-loading-mask');
+    })()""")
+    validate_alert_quality_units(browser.evaluate("""['质量告警触发阈值', '质量告警恢复阈值'].map(name => {
+        const input = document.querySelector('.alert-writer input[aria-label="' + name + '"]');
+        const label = input?.closest('.el-form-item')?.querySelector('.el-form-item__label');
+        if (!label?.checkVisibility({visibilityProperty:true, opacityProperty:true})) return '';
+        label.scrollIntoView({block:'center'});
+        const rect = label.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth
+            ? label.innerText.trim() : '';
+    })"""))
+    row = f"[...document.querySelectorAll('.alerts-page .el-table__row')].find(r=>r.querySelector('strong')?.innerText === {json.dumps(label)})"
+    if not browser.evaluate(f"!!{row}"):
+        browser.fill('input[aria-label="告警规则名称"]', label)
+        browser.fill('input[aria-label="质量告警触发阈值"]', '9500')
+        browser.fill('input[aria-label="质量告警恢复阈值"]', '9800')
+        browser.select_form_item("观察窗口（秒）", "10 分钟")
+        browser.click_text("创建规则", ".alert-writer button")
+        browser.wait("!!document.querySelector('.alert-writer .receipt-id') && !!document.querySelector('.alert-writer .el-alert--success')")
+    browser.evaluate("document.querySelector('.el-dialog .el-dialog__headerbtn')?.click()")
+    browser.wait(f"!document.querySelector('.el-dialog') && !document.querySelector('.el-loading-mask') && {row}?.innerText.includes('停用')")
+
+    # Capture both navigations separately. A correct second request must not hide
+    # an initial unfiltered read, and a reload must not reuse the previous DOM.
+    target = {"version_id": version, "model": model, "window": "10m"}
+    network = []
+    browser.cdp.network_requests = network
+    try:
+        browser.cdp.call("Network.enable")
+        browser.click_row_action(label, "详情")
+        browser.wait("!!document.querySelector('[data-testid=alert-open-quality]:enabled')")
+        browser.click_visible('[data-testid="alert-open-quality"]')
+        reads = {}
+        for stage in ("opened", "reloaded"):
+            if stage == "reloaded":
+                prior = browser.evaluate("performance.timeOrigin")
+                browser.cdp.call("Page.reload")
+                browser.wait(f"performance.timeOrigin !== {json.dumps(prior)}")
+            browser.check_browser_path("/platform/gateway-monitor", target)
+            browser.wait("!!document.querySelector('[data-testid=upstream-quality]')")
+            view = browser.evaluate("""(() => {
+                const root = document.querySelector('[data-testid=upstream-quality]');
+                const {version, model, window, from, to} = root.dataset;
+                return {version_id: version, model, window, seconds: (Date.parse(to) - Date.parse(from)) / 1000,
+                        empty: root.querySelector('[data-testid=quality-attempts]')?.innerText.trim() === '0' &&
+                            !!root.querySelector('.el-empty'),
+                        versions: [...root.querySelectorAll('[data-testid=quality-channel]')].map(row => row.dataset.version)};
+            })()""")
+            # A fixture can age out of the moving window. Only a proven zero
+            # with the empty view may replace a row for the exact version.
+            version_matches = view["versions"] == [version] or (not view["versions"] and view["empty"])
+            if any(view.get(k) != v for k, v in target.items()) or view["seconds"] != 600 or not version_matches:
+                raise RuntimeError(f"alert quality view lost the rule version, model or time range on {stage}")
+            browser.check_page_width("alert quality drill")
+            if stage == "opened":
+                reads[stage] = validate_alert_quality_reads(browser.base_url, network, target)
+                network.clear()
+        browser.screenshot(screenshot)
+    finally:
+        browser.cdp.call("Network.disable")
+        browser.cdp.network_requests = None
+    reads["reloaded"] = validate_alert_quality_reads(browser.base_url, network, target)
+    return {**target, "same_origin_quality_gets": reads, "screenshot": str(screenshot.relative_to(browser.output))}
+
+
 def check_upstream_quality(browser: Browser, fixture: dict, screenshot: pathlib.Path) -> dict:
     root = "document.querySelector('[data-testid=upstream-quality]')"
     model = fixture["upstream_model"]
@@ -1818,8 +1913,10 @@ def check_upstream_quality(browser: Browser, fixture: dict, screenshot: pathlib.
       return {scope:scope?.value,model:model?.value,kind:document.querySelector('[data-testid=alert-rule-kind]')?.innerText}})()""")
     if preset.get("scope") != version or preset.get("model") != model:
         raise RuntimeError(f"alert preset lost version or model: {preset}")
-    return {"name": "模型成功率进入渠道版本排行，失败下钻继承绝对时间、模型与版本，定位原尝试、查单链接及告警规则入口",
-            "attempt_id": fixture["attempt_id"], "screenshot": str(screenshot.relative_to(browser.output)), "alert_preset": preset}
+    alert_return = check_alert_quality_return(browser, version, model, screenshot.with_name(screenshot.stem + "-alert.png"))
+    return {"name": "模型成功率进入渠道版本排行，失败下钻定位原尝试和查单，告警规则返回上游质量并在刷新后保留版本、模型与窗口",
+            "attempt_id": fixture["attempt_id"], "screenshot": str(screenshot.relative_to(browser.output)),
+            "alert_preset": preset, "alert_return": alert_return}
 
 
 def record_mock_release_evidence(browser: Browser, commit: str) -> dict:

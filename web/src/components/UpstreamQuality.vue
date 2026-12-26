@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { integer, shortId, time } from '../format'
-import { isAdmin, isObserver, session } from '../session'
+import { canReadPlatformHistory as allowed, isAdmin, session } from '../session'
 import { gatewayImpactWindows, type GatewayImpactWindow } from '../gateway-request-impact'
-import { createUpstreamQualityReader, formatQualityMoney, qualityAttemptTarget, qualityRate, sortQualityRows } from '../upstream-quality'
+import { createUpstreamQualityReader, hasQualityPreset, qualityPreset, type QualityWindow, formatQualityMoney, qualityAttemptTarget, qualityRate, sortQualityRows } from '../upstream-quality'
 import type { ChannelAttemptFilters } from '../channel-request-history'
 import type { ProbeHistoryChannel } from '../gateway-probe-history'
 import ChannelRequestHistory from './ChannelRequestHistory.vue'
@@ -12,7 +12,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 const props = defineProps<{ initialWindow: GatewayImpactWindow }>()
 const router = useRouter(), route = useRoute()
-const windows = { '15m': '15 分钟', '1h': '1 小时', '24h': '24 小时', '7d': '7 天' }
+const windows = { '5m': '5 分钟', '10m': '10 分钟', '15m': '15 分钟', '1h': '1 小时', '24h': '24 小时', '7d': '7 天' }
 const kinds = { direct: '直连', new_api: 'New API', sub2api: 'Sub2API', openai_compatible_gateway: '兼容网关', litellm: 'LiteLLM' }
 const sorts = { failed: '失败最多', attempts: '尝试最多', success_rate: '成功率最低', p95_ms: '首内容最慢', pending: '待核对最多' }
 const reader = createUpstreamQualityReader()
@@ -21,7 +21,10 @@ const reading = computed(() => state.value.data)
 type Reading = NonNullable<typeof reading.value>
 type Channel = Reading['channels'][number]
 type Stats = Reading['summary']
-const range = ref(props.initialWindow)
+const range = ref<QualityWindow>(props.initialWindow)
+const version = ref('')
+const pinnedEnd = ref('')
+const presetError = ref('')
 const kind = ref<keyof typeof kinds | ''>('')
 const channel = ref(''), model = ref(''), draftModel = ref(''), until = ref('')
 const channels = shallowRef<Channel[]>([])
@@ -43,7 +46,6 @@ const rows = computed(() => {
 const visible = computed(() => rows.value.slice((page.value - 1) * 50, page.value * 50))
 const summary = computed(() => reading.value?.summary)
 const loading = computed(() => state.value.loading)
-const allowed = computed(() => (isAdmin.value || isObserver.value) && !session.mfaPending && !session.enrollmentRequired)
 
 function rate(stats: Stats) {
   const value = qualityRate(stats).percentage
@@ -57,18 +59,18 @@ function costs(stats: Stats) {
     .map(currency => `${currency} ${formatQualityMoney(stats.costs[currency], currency)}`)
 }
 async function load(fresh = false) {
-  if (!allowed.value) return
+  if (!allowed.value || presetError.value) return
   open.value = false
   page.value = 1
-  if (fresh) until.value = ''
+  if (fresh) until.value = pinnedEnd.value
   const pending = reader.load({ window: range.value, ...(until.value && { to: until.value }),
-    ...(kind.value && { channel_kind: kind.value }), ...(channel.value && { channel_id: channel.value }), ...(model.value && { model: model.value }) })
+    ...(version.value && { version_id: version.value }), ...(kind.value && { channel_kind: kind.value }), ...(channel.value && { channel_id: channel.value }), ...(model.value && { model: model.value }) })
   state.value = reader.snapshot()
   await pending
   state.value = reader.snapshot()
   if (!reading.value) return
   until.value = reading.value.to
-  if (!channel.value && !model.value && !kind.value) channels.value = reading.value.channels
+  if (!channels.value.length || (!channel.value && !model.value && !kind.value)) channels.value = reading.value.channels
 }
 function changeRange(value: GatewayImpactWindow) {
   range.value = value
@@ -81,6 +83,10 @@ function filterModel(name: string) {
   void load()
 }
 function reset() {
+  if (hasQualityPreset(route.query)) {
+    void router.replace({ path: route.path, query: { tab: 'upstream' } })
+    return
+  }
   kind.value = ''
   channel.value = ''
   draftModel.value = ''
@@ -107,26 +113,50 @@ watch([allowed, () => session.me?.user.id, () => session.me?.tenant?.id, () => s
   historyChannel.value = null
   historyFilters.value = undefined
   channels.value = []
-  reset()
-}, { immediate: true, flush: 'sync' })
-watch(() => [route.query.channel_id, route.query.model], () => {
-  const channelID = typeof route.query.channel_id === 'string' ? route.query.channel_id : ''
-  const modelName = typeof route.query.model === 'string' ? route.query.model : ''
-  if (!channelID && !modelName) return
-  channel.value = channelID
-  draftModel.value = modelName
-  model.value = modelName
+  kind.value = ''
+  version.value = ''
+  channel.value = ''
+  model.value = draftModel.value = ''
+  pinnedEnd.value = ''
+  presetError.value = ''
   selectedList.value = 'channels'
-  void load()
-  void router.replace({ path: route.path, query: {} })
-})
+  sort.value = 'failed'
+  if (!allowed.value) return
+  range.value = props.initialWindow
+  if (hasQualityPreset(route.query)) {
+    try {
+      const preset = qualityPreset(route.query)
+      version.value = preset.version_id ?? ''
+      range.value = preset.window
+      channel.value = preset.channel_id ?? ''
+      draftModel.value = model.value = preset.model ?? ''
+      pinnedEnd.value = preset.to ?? ''
+    } catch {
+      presetError.value = '定位链接无效，请返回告警详情重新打开，或重置筛选。'
+      return
+    }
+  }
+  void load(true)
+}, { immediate: true, flush: 'sync' })
 onBeforeUnmount(() => reader.dispose())
 defineExpose({ loading, refresh: () => load(true) })
 </script>
 
 <template>
   <div class="quality" v-if="allowed">
-    <div class="toolbar">
+    <div v-if="presetError" role="alert" class="toolbar">
+      {{ presetError }} <button class="link" @click="reset">重置筛选</button>
+    </div>
+    <div v-else-if="version" class="toolbar alert-scope" data-testid="quality-alert-scope">
+      <div>
+        <strong>{{ pinnedEnd ? '首次触发窗口' : '告警规则' }} · {{ windows[range] }}</strong>
+        <span>{{ model }}</span>
+        <span class="mono">版本 {{ version }}</span>
+        <small v-if="pinnedEnd">按当前记录重算，迟到的用量和结算可能使结果与告警样本有差异。</small>
+      </div>
+      <button class="link" @click="reset">解除定位</button>
+    </div>
+    <div v-else class="toolbar">
       <div class="windows" role="group" aria-label="上游质量窗口">
         <button v-for="value in gatewayImpactWindows" :key="value" :aria-pressed="range === value" :data-testid="`quality-${value}`" @click="changeRange(value)">{{ windows[value] }}</button>
       </div>
@@ -144,7 +174,7 @@ defineExpose({ loading, refresh: () => load(true) })
     </div>
     <ErrorNotice :message="state.error" @retry="load()" />
     <el-skeleton v-if="loading" :rows="7" animated />
-    <section v-else-if="reading && summary" data-testid="upstream-quality" :data-window="reading.window" :data-model="model" :data-from="reading.from" :data-to="reading.to">
+    <section v-else-if="reading && summary" data-testid="upstream-quality" :data-version="version" :data-window="reading.window" :data-model="model" :data-from="reading.from" :data-to="reading.to">
       <p class="coverage">尝试创建时间 {{ time(reading.from) }} 至 {{ time(reading.to) }} · {{ timezone }} · 读取于 {{ time(reading.observed_at) }}<span v-if="model"> · 模型 {{ model }}</span></p>
       <div class="metric-grid">
         <article class="metric-card"><span>上游尝试</span><strong data-testid="quality-attempts">{{ integer(summary.attempts) }}</strong><small>涉及 {{ integer(summary.requests) }} 个请求 · 回退成功 {{ integer(summary.fallback_requests) }}</small></article>
@@ -187,7 +217,7 @@ defineExpose({ loading, refresh: () => load(true) })
               <template v-if="'version_id' in row">
                 <button class="link fail" :disabled="!row.stats.failed" data-testid="quality-drill-failed" @click="drill(row, 'quality_failed')">失败 {{ integer(row.stats.failed) }}</button>
                 <button class="link pending" :disabled="!row.stats.pending" data-testid="quality-drill-pending" @click="drill(row, 'pending')">待核对 {{ integer(row.stats.pending) }}</button>
-                <button class="link" data-testid="quality-alert-rule" @click="alertRule(row)">配置告警</button>
+                <button v-if="isAdmin" class="link" data-testid="quality-alert-rule" @click="alertRule(row)">配置告警</button>
               </template>
               <span v-else>{{ integer(row.stats.failed) }} / {{ integer(row.stats.pending) }}</span>
             </div>
@@ -205,6 +235,10 @@ defineExpose({ loading, refresh: () => load(true) })
 </template>
 
 <style scoped>
+.alert-scope { justify-content:space-between; background:#edf5f6; padding:14px 18px; border-radius:9px; }
+.alert-scope > div { display:grid; gap:5px; min-width:0; overflow-wrap:anywhere; }
+.alert-scope strong { font-size:15px; }
+.alert-scope .mono, .alert-scope small { color:#436068; font-size:13px; }
 .quality { font-size: 13px; font-variant-numeric: tabular-nums; }
 .toolbar,.windows,.ranks,.totals,.model-filter,.pager,.row-name { display:flex; align-items:center; gap:10px; }
 .toolbar,.totals,.panel-header { flex-wrap:wrap; }
