@@ -155,6 +155,8 @@ v2 要求实际测试 SKIP 与审查过的 22 项基线完全相符。LiteLLM �
 
 [ZQ 直连计量](../../specs/041-profit-hybrid-platform/p3-zq-direct-usage.md)将响应兼容范围限定在新建的显式模型合同、指定直连渠道和上游模型。合同只解释输入用量明细和流式累计进度，采购成本与商业资格仍需独立证据。
 
+[供应商逐笔核对](../../specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md)在平台外比对原单位账单和本地执行证据。客户终态、供应商扣费及估值独立呈现。未证实的采购金额不进入利润。
+
 [商品路由保护](../../specs/041-profit-hybrid-platform/p1-offer-route-guard.md)按逻辑模型管理。发布过商品或执行策略的模型只允许通过商品专属流程更新。公开披露和新请求都要求活动路由与商品一致，指针错位时停止新预占，保留历史事实和已冻结请求。
 
 现金经济是实施前置：当前 COIN 预占减 CNY 供应商成本不能宣称现金毛利，且逐候选检查不覆盖两次 attempt 累计成本。首片 test-only 采用 fixed_full_reservation、完整单 CNY 夹具和服务端 ExecutionPolicy 单 outer attempt；USD/CNY 是一等付款/成本货币，商业首发前必须支持原币向量、保守 FX 估值和交叉组合。贡献毛利复用 034.5 reporting，处理消费退款净基准、退款币再次消费去重及 contract provisional/账单确认时点，不新建财务读权威。统一控制台只经 aigate 同源 API，New API/Sub2API 原生后台仅私网 break-glass；external commercial 继续拒绝，041 不表示任何运行能力已实现。

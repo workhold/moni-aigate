@@ -70,6 +70,7 @@
 ## P3：真实 direct 与外部扩展（分片验证）
 
 - [x] [ZQ 直连计量合同](p3-zq-direct-usage.md)可在新建模型时显式选择。仅为指定直连渠道解析有界的缓存创建量、空多模态标志和流式进度，其他渠道维持原校验。
+- [x] [供应商原单位逐笔核对](p3-supplier-credit-reconciliation.md)支持账单与尝试离线匹配、原单位估值差异和取消专项。实际费率资格及换汇不在该命令中确认。
 
 - [ ] 首个 DeepSeek direct 真实 profile 完成请求、工具、取消/断流、usage、成本和账单核对。
 - [ ] New API 固定池 test-only 纵切片；缺少 inner pool/dispatch 证据保持不可证明。
