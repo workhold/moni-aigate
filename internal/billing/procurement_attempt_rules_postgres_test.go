@@ -264,6 +264,7 @@ func attemptRuleRate(v int64) *int64 { return &v }
 
 func TestPostgresProcurementAttemptOriginalRules(t *testing.T) {
 	f := newAttemptRuleFixture(t)
+	t.Run("original_procurement_identity_abi", testOriginalProcurementIdentityABI)
 	baseID, versionID := "01234567-89ab-cdef-0123-456789abcdef", "fedcba98-7654-3210-fedc-ba9876543210"
 	t.Run("uuid_original_parse_acceptance", func(t *testing.T) {
 		values := []string{"", baseID, strings.ReplaceAll(baseID, "-", ""), strings.ToUpper(baseID), "urn:uuid:" + baseID, "URN:UUID:" + strings.ToUpper(baseID), "{" + baseID + "}", "x" + baseID + "y", "\n" + baseID + "\t", "<" + baseID + ">", "00000000-0000-0000-0000-000000000000", "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF", "é" + baseID, baseID + "é", " " + baseID, baseID + " ", "urn:guid:" + baseID, strings.Replace(baseID, "-", "+", 1), "g" + baseID[1:], "🙂", "\u2028" + baseID + "\u2029"}

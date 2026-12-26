@@ -10,6 +10,8 @@ moni-aigate 是对外提供 API 的商业运营平台。它借鉴 New API/One AP
 
 **历史归档**　[044](../../specs/044-adr005-archive/spec.md) 将未接线的资金证明、维护扫描、预算与采购前缀试验、旧采购执行器及其专用工具和夹具移出主线。原源码、设计、测试和验证材料可在 [archive/adr-005-frozen-candidates](https://github.com/workhold/moni-aigate/tree/archive/adr-005-frozen-candidates)（`f7fd085`）回查。现行采购、周期预算、钱包来源和支付沙箱继续使用原业务事务及正式迁移。
 
+[采购原规则专项](../../internal/billing/procurement_attempt_rules_postgres_test.go)保留[结算重放兼容性差分](../../internal/billing/procurement_identity_postgres_test.go)，以历史 SQL 独立校验 Go 结构的字节和摘要。该材料只进入测试。
+
 构建入口为 `./cmd/moni-aigate`，Compose 按 `migrate → provision → app/worker` 启动，默认应用命令为 `serve`。详见[当前 MVP 验收与路径审计](../verification/current-mvp.md)。
 
 当前 HTTP/WS 等价内测还提供只读 sidecar [`scripts/browser-qa/current-mvp-smoke.sh`](../../scripts/browser-qa/current-mvp-smoke.sh)，只消费已有部署的 API Key、模型和 Realtime URL，不调用 provisioning、不连接数据库；它与 55439 专库的 HTTP/WS smoke 一起证明 disposable/mock 内测边界，仍不等同真实浏览器或供应商验收。

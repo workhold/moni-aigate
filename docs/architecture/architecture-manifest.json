@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T15:30:52Z",
-  "review_reason": "044 归档未接线的维护、资金证明与采购候选，保留在线错误、退款协议、支付样本和采购规则对照。移除专用工具和四个独立 CI 分片，现行部署、迁移、请求、资金、权限与 029 业务矩阵不变。",
-  "snapshot_sha256": "8eece10cf0497c5850011450191d5e5a1d9be04317bbbec01d9e43c80b222f35",
-  "architecture_sha256": "a69e2514cee379757ad12ee7895a2cc5ceab10552139e88f3e889ccdaf253ac2",
-  "history_sha256": "3682e80bfdf320740cc3065ed8302b7975159bf20f978398823cf4b59cdacc00",
+  "reviewed_at": "2026-12-26T15:43:23Z",
+  "review_reason": "保留生产结算重放的原始编码差分测试。原六组检查迁入 billing 现行采购规则专项，复用独立专库开关和固定样本，无运行时、权限或迁移变化。",
+  "snapshot_sha256": "20cd060ddc442d69666583f4a0f968003cf67f3fc95774f7538915d59f44dc88",
+  "architecture_sha256": "2d73933c6c3d0ee70515527a5bff05b5bb7621d8b2e3c65a21b88470a4c4a970",
+  "history_sha256": "80ec05fc9f62663448e14d321324e93c104a5766b2ff6edb12395f67a6a012af",
   "files": [
     {
       "path": ".dockerignore",
@@ -3361,7 +3361,11 @@
     },
     {
       "path": "internal/billing/procurement_attempt_rules_postgres_test.go",
-      "sha256": "d655b9d99f04018b7dc768c7fd5ae99098a838d19c7a41abf40d83e7ba14285e"
+      "sha256": "ef30889e64dfa8c674f391eaac2e29fa4cfe8eec1be77ab439a7e34c40875025"
+    },
+    {
+      "path": "internal/billing/procurement_identity_postgres_test.go",
+      "sha256": "73f7a7d29f9c009ee331b3d5ed74134e3cd75c2657ab72b05bc7195c4901839b"
     },
     {
       "path": "internal/billing/procurement_integration_test.go",
@@ -8193,7 +8197,7 @@
     },
     {
       "path": "specs/044-adr005-archive/design.md",
-      "sha256": "eb9e537efba99cd303338df6748b9bae95e62ae825fe8e1d7705bc3ec15c0783"
+      "sha256": "cb4384098c76d13a5687efb358f7c48ae4b64a1847a64813f0e1081cc6fac46d"
     },
     {
       "path": "specs/044-adr005-archive/spec.md",

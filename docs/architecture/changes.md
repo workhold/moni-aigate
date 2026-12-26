@@ -11068,3 +11068,17 @@ bound quality alert thresholds by alert kind at the HTTP boundary
 - added `specs/044-adr005-archive/tasks.md`
 
 </details>
+
+## 2026-12-26T15:43:23Z · 20cd060ddc44
+
+保留生产结算重放的原始编码差分测试。原六组检查迁入 billing 现行采购规则专项，复用独立专库开关和固定样本，无运行时、权限或迁移变化。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2283 个源文件；本次 3 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/procurement_attempt_rules_postgres_test.go`
+- added `internal/billing/procurement_identity_postgres_test.go`
+- modified `specs/044-adr005-archive/design.md`
+
+</details>
