@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/moni-ai/moni-aigate/internal/catalog"
 )
 
@@ -38,6 +39,7 @@ type qualityTestChannel struct {
 }
 
 type qualityTestResult struct {
+	Window   string               `json:"window"`
 	From     string               `json:"from"`
 	To       string               `json:"to"`
 	Summary  qualityTestStats     `json:"summary"`
@@ -91,11 +93,24 @@ func TestUpstreamQualityDirectVersionsAndAccess(t *testing.T) {
 	}
 	get("", "", http.StatusUnauthorized)
 	get(financialSession, "", http.StatusForbidden)
-	for _, suffix := range []string{"?window=2d", "?window=24h&window=1h", "?model=", "?model=%00", "?channel_id=1", "?channel_kind=foo", "?to=bad", "?other=x"} {
+	version := uuid.NewString()
+	get("", "?version_id="+version, http.StatusUnauthorized)
+	get(financialSession, "?version_id="+version, http.StatusForbidden)
+	for _, suffix := range []string{
+		"?window=2d", "?window=24h&window=1h", "?model=", "?model=%00",
+		"?channel_id=1", "?channel_kind=foo", "?to=bad", "?other=x",
+		"?version_id=", "?version_id=bad", "?version_id=" + uuid.Nil.String(),
+		"?version_id=" + version + "&version_id=" + version,
+		"?to=2026-01-01T00:00:00.123456001Z", "?window=05m", "?window=9m",
+	} {
 		get(admin, suffix, http.StatusBadRequest)
 	}
+	for _, window := range []string{"5m", "10m"} {
+		requireAuthStatus(t, authHTTP(t, fixture.server, http.MethodGet,
+			"/api/platform/gateway-monitor/requests?window="+window, admin, "", "", nil), http.StatusBadRequest)
+	}
 	empty := readTestQuality(t, fixture.server, admin, nil)
-	if empty.Summary.Attempts != 0 || len(empty.Channels) != 1 || len(empty.Models) != 0 {
+	if empty.Window != "24h" || empty.Summary.Attempts != 0 || len(empty.Channels) != 1 || len(empty.Models) != 0 {
 		t.Fatalf("empty current version: %+v", empty)
 	}
 	response := fixture.request(t, t.Context(), false, false)
@@ -180,5 +195,105 @@ func TestUpstreamQualityFallback(t *testing.T) {
 	}
 	if fixture.posts.Load() != 2 {
 		t.Fatal("reading quality generated more attempts")
+	}
+}
+
+func TestUpstreamQualityAlertVersionAndWindow(t *testing.T) {
+	ctx := t.Context()
+	reject := func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTooManyRequests) }
+	f := newGatewayFixture(t, []http.HandlerFunc{reject, gatewaySuccess(t)}, []int{http.StatusTooManyRequests})
+	admin, _ := probeAdmin(t, f)
+	observer, _ := authUser(t, f.server, f.pool, "platform_observer")
+	session, _ := authSession(t, f.server, f.pool, observer, "", true, false)
+	request := func() string {
+		t.Helper()
+		response := f.request(t, ctx, false, false)
+		_, _ = io.Copy(io.Discard, response.Body)
+		_ = response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			t.Fatalf("customer HTTP %d", response.StatusCode)
+		}
+		return response.Header.Get("X-Request-ID")
+	}
+	original := request()
+	channels := probeChannels(t, f)
+	other, channel := channels[0], channels[1]
+	var actor, previous string
+	var created time.Time
+	if err := f.pool.QueryRow(ctx, `SELECT u.id,a.channel_version_id,a.created_at
+		FROM users u CROSS JOIN upstream_attempts a
+		WHERE u.platform_role='admin' AND a.channel_id=$1 AND a.request_id=$2`, channel, original).Scan(&actor, &previous, &created); err != nil {
+		t.Fatal(err)
+	}
+	_, current, err := f.server.Catalog.SaveChannelWithVersion(ctx, actor, channel, catalog.ChannelInput{Name: "updated"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.server.Catalog.Publish(ctx, actor, f.model, 1, []catalog.BindingInput{{
+		ChannelID: channel, UpstreamModel: "provider-model", Priority: 1, Weight: 1, MaxInflight: 4,
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	latest := request()
+	all := readTestQuality(t, f.server, admin, url.Values{"model": {"provider-model"}})
+	if all.Summary.Attempts != 3 || len(all.Channels) != 3 || len(all.Models) != 1 {
+		t.Fatalf("expected the same model across three versions: %+v", all)
+	}
+	for _, test := range []struct{ version, window, request string }{
+		{previous, "5m", original}, {current, "10m", latest},
+	} {
+		query := url.Values{"version_id": {test.version}, "window": {test.window}, "model": {"provider-model"}}
+		got := readTestQuality(t, f.server, session, query)
+		span, err := time.ParseDuration(test.window)
+		if err != nil || parseChannelAttemptTime(got.To).Sub(parseChannelAttemptTime(got.From)) != span {
+			t.Fatalf("window %s returned %s to %s", test.window, got.From, got.To)
+		}
+		if got.Window != test.window || len(got.Channels) != 1 || got.Channels[0].Version != test.version ||
+			got.Channels[0].ID != channel || got.Channels[0].Current != current || len(got.Models) != 1 ||
+			got.Models[0].Name != "provider-model" {
+			t.Fatalf("version scope: %+v", got)
+		}
+		for _, stats := range []qualityTestStats{got.Summary, got.Channels[0].Stats, got.Models[0].Stats} {
+			if stats.Attempts != 1 || stats.Completed != 1 || stats.Failed != 0 || stats.Input == nil || *stats.Input != "10" ||
+				stats.Output == nil || *stats.Output != "5" || stats.UnknownCosts != 1 || len(stats.Costs) != 0 {
+				t.Fatalf("cross-version facts: %+v", stats)
+			}
+		}
+		if records := got.drill(t, f.server, session, got.Channels[0], "provider-model", ""); len(records) != 1 || records[0].RequestID != test.request {
+			t.Fatalf("wrong version in call history: %+v", records)
+		}
+	}
+	for _, query := range []url.Values{
+		{"version_id": {uuid.NewString()}},
+		{"version_id": {previous}, "channel_id": {other}},
+		{"version_id": {previous}, "channel_kind": {"new_api"}},
+		{"version_id": {previous}, "model": {"Provider-model"}},
+	} {
+		got := readTestQuality(t, f.server, admin, query)
+		if len(got.Channels) != 0 || len(got.Models) != 0 || got.Summary.Attempts != 0 || got.Summary.Input != nil || len(got.Summary.Costs) != 0 {
+			t.Fatalf("conflicting filters %v leaked data: %+v", query, got)
+		}
+	}
+	query := url.Values{"version_id": {previous}, "channel_id": {channel}, "channel_kind": {"direct"}, "window": {"5m"}}
+	for _, bound := range []struct {
+		to       time.Time
+		attempts int
+	}{
+		{created, 0}, {created.Add(time.Microsecond), 1},
+		{created.Add(5 * time.Minute), 1}, {created.Add(5*time.Minute + time.Microsecond), 0},
+	} {
+		query.Set("to", bound.to.Format(time.RFC3339Nano))
+		got := readTestQuality(t, f.server, session, query)
+		if !parseChannelAttemptTime(got.To).Equal(bound.to) || !parseChannelAttemptTime(got.From).Equal(bound.to.Add(-5*time.Minute)) ||
+			got.Summary.Attempts != bound.attempts || len(got.Models) != bound.attempts || len(got.Channels) != 1 || got.Channels[0].Version != previous {
+			t.Fatalf("incorrect half-open window ending %s: %+v", bound.to, got)
+		}
+		records := got.drill(t, f.server, session, got.Channels[0], "provider-model", "")
+		if len(records) != bound.attempts {
+			t.Fatalf("quality and history disagree for %s: %+v", bound.to, records)
+		}
+	}
+	if f.posts.Load() != 3 {
+		t.Fatal("reading alert scope generated extra calls")
 	}
 }

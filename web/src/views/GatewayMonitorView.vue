@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { hasQualityPreset } from '../upstream-quality'
 import { Refresh } from '@element-plus/icons-vue'
 import PageHeader from '../components/PageHeader.vue'
 import ErrorNotice from '../components/ErrorNotice.vue'
@@ -7,7 +9,7 @@ import UpstreamQuality from '../components/UpstreamQuality.vue'
 import { createGatewayImpactReader, gatewayImpactWindows, serviceCompletion } from '../gateway-request-impact'
 import type { GatewayImpactWindow } from '../gateway-request-impact'
 import { integer, time } from '../format'
-import { isAdmin, isObserver, session } from '../session'
+import { canReadPlatformHistory as allowed, session } from '../session'
 
 const windows = { '15m': '15 分钟', '1h': '1 小时', '24h': '24 小时', '7d': '7 天' }
 const outcomes = [
@@ -20,7 +22,11 @@ const breakdowns = [
   { label: '处理路径', count: null, fields: [['without_attempt', '无上游尝试（不含缓存）'], ['not_sent', '已建尝试但确认未发出'], ['cache_hits', '缓存命中'], ['protocol_completed', '上游协议完成'], ['fallback_completed', '回退后完整写出']] },
 ] as const
 const reader = createGatewayImpactReader()
-const page = ref<'entry' | 'upstream'>('entry')
+const route = useRoute(), router = useRouter()
+const page = computed(() => route.query.tab === 'upstream' || hasQualityPreset(route.query) ? 'upstream' : 'entry')
+function selectPage(next: 'entry' | 'upstream') {
+  if (next !== page.value) void router.replace({ path: route.path, query: next === 'upstream' ? { tab: next } : {} })
+}
 const upstream = ref<InstanceType<typeof UpstreamQuality>>()
 const state = shallowRef(reader.snapshot())
 const data = computed(() => state.value.data)
@@ -28,7 +34,6 @@ const selected = ref<number | null>(null)
 const point = computed(() => selected.value === null ? null : data.value?.series[selected.value])
 const peak = computed(() => Math.max(1, ...data.value?.series.map(row => row.total) ?? []))
 const completion = computed(() => data.value && serviceCompletion(data.value.summary))
-const allowed = computed(() => (isAdmin.value || isObserver.value) && !session.mfaPending && !session.enrollmentRequired)
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const shortTime = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
 
@@ -43,8 +48,11 @@ async function load(window: GatewayImpactWindow = state.value.window) {
 watch([allowed, () => session.me?.user.id, () => session.me?.tenant?.id, () => session.me?.csrf_token], () => {
   reader.reset()
   state.value = reader.snapshot()
-  if (allowed.value) void load('24h')
+  if (allowed.value && page.value === 'entry') void load('24h')
 }, { immediate: true, flush: 'sync' })
+watch(page, next => {
+  if (route.path === '/platform/gateway-monitor' && next === 'entry') void load()
+})
 onBeforeUnmount(() => reader.dispose())
 </script>
 
@@ -55,10 +63,10 @@ onBeforeUnmount(() => reader.dispose())
       <el-button v-else data-testid="quality-refresh" :icon="Refresh" :loading="upstream?.loading" @click="upstream?.refresh()">刷新</el-button>
     </PageHeader>
     <div role="group" class="monitor-pages" aria-label="监控视角">
-      <button :aria-pressed="page === 'entry'" @click="page = 'entry'">请求入口</button>
-      <button data-testid="quality-tab" :aria-pressed="page === 'upstream'" @click="page = 'upstream'">上游质量</button>
+      <button :aria-pressed="page === 'entry'" @click="selectPage('entry')">请求入口</button>
+      <button data-testid="quality-tab" :aria-pressed="page === 'upstream'" @click="selectPage('upstream')">上游质量</button>
     </div>
-    <UpstreamQuality v-if="page === 'upstream'" ref="upstream" :initial-window="state.window" />
+    <UpstreamQuality v-if="page === 'upstream'" :key="route.fullPath" ref="upstream" :initial-window="state.window" />
     <template v-else>
     <div class="controls">
       <div class="ranges" role="group" aria-label="统计窗口">

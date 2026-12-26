@@ -62,7 +62,8 @@ CROSS JOIN LATERAL (
 WHERE a.created_at >= (SELECT until FROM bounds)-$2::bigint * interval '1 minute'
   AND a.created_at < (SELECT until FROM bounds)
   AND ($3='' OR a.channel_id=$3) AND ($4='' OR v.channel_kind=$4)
-  AND ($5='' OR a.upstream_model COLLATE "C"=$5)`
+  AND ($5='' OR a.upstream_model COLLATE "C"=$5)
+  AND ($6='' OR a.channel_version_id=$6)`
 
 const upstreamQualitySQL = `WITH bounds AS (
     SELECT statement_timestamp() AS observed_at,coalesce($1::timestamptz,date_trunc('milliseconds',statement_timestamp())) AS until
@@ -88,16 +89,17 @@ const upstreamQualitySQL = `WITH bounds AS (
     FROM channel_versions cv JOIN channels c ON c.id=cv.channel_id
     LEFT JOIN facts ON facts.channel_version_id=cv.id
     WHERE ($3='' OR c.id=$3) AND ($4='' OR cv.channel_kind=$4)
-      AND (facts.request_id IS NOT NULL OR ($5='' AND c.current_version=cv.id))
+      AND ($6='' OR cv.id=$6)
+      AND (facts.request_id IS NOT NULL OR ($5='' AND (c.current_version=cv.id OR cv.id=$6)))
     GROUP BY GROUPING SETS ((),(cv.id),(facts.upstream_model))
     HAVING grouping(facts.upstream_model)=1 OR facts.upstream_model IS NOT NULL
 ), versions AS (
     SELECT c.id AS channel_id,c.name AS channel_name,cv.channel_kind,c.current_version,
            cv.id AS version_id,cv.created_at AT TIME ZONE 'UTC' AS created_utc,grouped.stats
     FROM grouped JOIN channel_versions cv ON cv.id=grouped.version_id JOIN channels c ON c.id=cv.channel_id
-    LIMIT $6
+    LIMIT $7
 ), models AS (
-    SELECT upstream_model,stats FROM grouped WHERE upstream_model IS NOT NULL LIMIT $6
+    SELECT upstream_model,stats FROM grouped WHERE upstream_model IS NOT NULL LIMIT $7
 )
 SELECT observed_at,until,(SELECT stats FROM grouped WHERE version_id IS NULL AND upstream_model IS NULL),
     coalesce((SELECT jsonb_agg((to_jsonb(versions)-'created_utc') ||

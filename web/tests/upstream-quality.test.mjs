@@ -5,6 +5,9 @@ import {
   formatQualityMoney,
   parseUpstreamQuality,
   qualityAttemptTarget,
+  qualityAlertQuery,
+  qualityPreset,
+  hasQualityPreset,
   qualityRate,
   sortQualityRows,
   upstreamQualityPath,
@@ -109,4 +112,59 @@ test('reader drops stale success and stale errors after a new filter read', asyn
   assert.match(reader.snapshot().error, /new range failed/)
   reader.reset()
   assert.equal(reader.snapshot().data, null)
+})
+
+test('rejects a different version of the same channel and model even if the totals match', async () => {
+  const reader = createUpstreamQualityReader(async () => ({ data: response, request_id: request }))
+  await reader.load({ window: '24h', version_id: attempt, model: 'deepseek-chat' })
+  assert.equal(reader.snapshot().data, null)
+  assert.match(reader.snapshot().error, /筛选/)
+})
+
+test('preserves the exact historical version and microsecond bounds through attempt drill-down', async () => {
+  const to = '2026-12-14T03:40:12.100050Z'
+  const sample = { ...response, window: '5m', to: '2026-12-14T03:40:12.10005Z', from: '2026-12-14T03:35:12.10005Z',
+    channels: [{ ...row, current_version: attempt }] }
+  let actual
+  const reader = createUpstreamQualityReader(async path => { actual = path; return { data: sample, request_id: request } })
+  await reader.load({ window: '5m', version_id: version, model: 'deepseek-chat', to })
+  assert.equal(reader.snapshot().error, '')
+  assert.deepEqual(Object.fromEntries(new URL(actual, 'http://localhost').searchParams),
+    { window: '5m', to, version_id: version, model: 'deepseek-chat' })
+  const data = reader.snapshot().data
+  const target = qualityAttemptTarget(data.channels[0], data, 'deepseek-chat', 'quality_failed')
+  assert.equal(target.channel.id, channel)
+  assert.equal(target.channel.initialVersion.id, version)
+  assert.equal(target.channel.initialVersion.is_current, false)
+  assert.deepEqual(target.filters, { from: sample.from, to: sample.to, model: 'deepseek-chat', status: 'quality_failed' })
+  await reader.load({ window: '5m', version_id: version, to: '2026-12-14T03:40:12.100051Z' })
+  assert.equal(reader.snapshot().data, null)
+  assert.throws(() => parseUpstreamQuality({ ...sample, from: '2026-12-14T03:35:12.100049Z' }), /覆盖/)
+})
+
+test('quality rule links open a rolling version window and episodes use their first breach', () => {
+  const model = 'vendor/Qwen+foo:latest'
+  const to = '2026-12-14T03:40:12.100050Z'
+  for (const [seconds, window] of [['300','5m'],['600','10m'],['900','15m']]) {
+    const rule = { scope_id: version, kind: 'upstream_latency_high', parameters: { upstream_model: model, window_seconds: seconds } }
+    const selected = { version_id: version, model, window }
+    assert.deepEqual(qualityAlertQuery(rule), selected)
+    const query = qualityAlertQuery(rule, { ...rule, as_of: to, window_seconds: seconds })
+    assert.deepEqual(query, { ...selected, to })
+    assert.equal(hasQualityPreset(query), true)
+    assert.deepEqual(qualityPreset(query), query)
+    const url = new URL(upstreamQualityPath(qualityPreset(query)), 'http://localhost')
+    assert.deepEqual(Object.fromEntries(url.searchParams), query)
+  }
+  assert.equal(hasQualityPreset({}), false)
+  assert.deepEqual(qualityPreset({ channel_id: channel, model }), { channel_id: channel, model, window: '24h' })
+})
+
+test('malformed or duplicate alert target never degrades into a global quality read', () => {
+  const preset = { version_id: version, model: 'qwen', window: '10m' }
+  for (const change of [{ version_id: '' }, { version_id: 'bad' }, { version_id: [version, version] },
+    { model: null }, { model: ['qwen'] }, { model: '  ' }, { window: '0m' }, { window: ['5m','10m'] },
+    { to: '2026-02-30T00:00:00Z' }, { to: '2026-01-01T00:00:00.0000001Z' }, { channel_id: version }]) {
+    assert.throws(() => qualityPreset({ ...preset, ...change }), /无效|时间/)
+  }
 })

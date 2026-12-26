@@ -19,9 +19,9 @@
 
 ## 读取接口
 
-管理员同源 `GET /api/platform/gateway-monitor/upstream`，鉴权沿用入口 API。参数 `window=15m|1h|24h|7d`（缺省 24h）、可选 RFC3339 `to`、`channel_id`、`channel_kind`、精确 `model`。`to` 默认使用数据库当前观察时间，固定边界用于继续筛选。`channel_kind` 为 `direct/new_api/sub2api/openai_compatible_gateway`。非法、未知、重复字段返回 400，无会话 401、无管理员权限 403。读取限时，达到保护上限或超时整次失败，提示缩小范围，禁止展示截断排行。
+管理员与平台只读值班角色同源 `GET /api/platform/gateway-monitor/upstream`，鉴权沿用入口 API。参数 `window=5m|10m|15m|1h|24h|7d`（缺省 24h）、可选 RFC3339 `to`、`channel_id`、`version_id`、`channel_kind`、精确 `model`。`to` 默认使用数据库当前观察时间，固定边界用于继续筛选。`channel_kind` 为 `direct/new_api/sub2api/openai_compatible_gateway/litellm`。非法、未知、重复字段返回 400，无会话 401、无读取权限 403。读取限时，达到保护上限或超时整次失败，提示缩小范围，禁止展示截断排行。
 
-沿用 `data,request_id` 信封。`data` 返回 `window,observed_at,from,to,summary,channels,models`。`summary` 为上述统计字段。`channels` 每项包含 `channel_id,channel_name,channel_kind,current_version,version_id,version_created_at,stats`。`models` 每项包含 `upstream_model,stats`。`stats` 与摘要同形。日期为 UTC RFC3339，窗口边界对齐毫秒以便向现有调用记录传递。每类排行最多 1000 行，页面按 50 行分页，可按失败、尝试、成功率、延迟、待核对排序，缺值置后，平局按稳定身份排序。切换条件重置分页，丢弃迟到响应，退出或切换身份清空。读取新窗口失败不沿用旧数字。
+沿用 `data,request_id` 信封。`data` 返回 `window,observed_at,from,to,summary,channels,models`。`summary` 为上述统计字段。`channels` 每项包含 `channel_id,channel_name,channel_kind,current_version,version_id,version_created_at,stats`。`models` 每项包含 `upstream_model,stats`。`stats` 与摘要同形。日期为 UTC RFC3339，默认窗口边界对齐毫秒，显式时间可精确到微秒。按[告警定位](p2-upstream-quality-alerts.md)时，版本与其他条件按交集限定全部结果，调用记录继承原始时间边界。每类排行最多 1000 行，页面按 50 行分页，可按失败、尝试、成功率、延迟、待核对排序，缺值置后，平局按稳定身份排序。切换条件重置分页，丢弃迟到响应，退出或切换身份清空。读取新窗口失败不沿用旧数字。
 
 ## 验收
 

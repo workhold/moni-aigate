@@ -46,9 +46,10 @@ watch([context,()=>props.rule],reset,{immediate:true,flush:'sync'});onBeforeUnmo
       </template>
       <template v-if="qualityKind">
         <el-form-item label="精确上游模型"><el-input v-model="qualityModel" maxlength="200" aria-label="告警上游模型" placeholder="与调用记录中的上游模型完全一致"/><div class="field-hint">规则绑定渠道版本与此模型的组合，创建后不可更改。</div></el-form-item>
+        <div v-if="kind !== 'upstream_latency_high'" class="field-hint">按万分比填写整数，例如 9500 表示 95%，500 表示 5%。</div>
         <div class="form-grid">
-          <el-form-item :label="kind==='upstream_latency_high'?'触发延迟（ms）':'触发阈值（%）'"><el-input v-model="qualityTrigger" inputmode="decimal" aria-label="质量告警触发阈值"/></el-form-item>
-          <el-form-item :label="kind==='upstream_latency_high'?'恢复延迟（ms）':'恢复阈值（%）'"><el-input v-model="qualityRecovery" inputmode="decimal" aria-label="质量告警恢复阈值"/></el-form-item>
+          <el-form-item :label="kind==='upstream_latency_high'?'触发延迟（ms）':'触发阈值（万分比）'"><el-input v-model="qualityTrigger" inputmode="decimal" aria-label="质量告警触发阈值"/></el-form-item>
+          <el-form-item :label="kind==='upstream_latency_high'?'恢复延迟（ms）':'恢复阈值（万分比）'"><el-input v-model="qualityRecovery" inputmode="decimal" aria-label="质量告警恢复阈值"/></el-form-item>
         </div>
         <div class="form-grid">
           <el-form-item label="观察窗口（秒）"><el-select v-model="qualityWindow" aria-label="质量告警观察窗口"><el-option value="300" label="5 分钟"/><el-option value="600" label="10 分钟"/><el-option value="900" label="15 分钟"/></el-select></el-form-item>

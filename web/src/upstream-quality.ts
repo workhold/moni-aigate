@@ -1,13 +1,16 @@
 import { errorText, request } from './api.ts'
+import { commerceTime } from './commerce.ts'
+import type { AlertSample, AlertSnapshot } from './alerts.ts'
 import type { ChannelAttemptFilters } from './channel-request-history.ts'
 
-export type QualityWindow = '15m' | '1h' | '24h' | '7d'
+export type QualityWindow = '5m' | '10m' | '15m' | '1h' | '24h' | '7d'
 export type QualityKind = 'direct' | 'new_api' | 'sub2api' | 'openai_compatible_gateway' | 'litellm'
 export type QualitySortKey = 'attempts' | 'failed' | 'success_rate' | 'p95_ms' | 'pending'
 export interface UpstreamQualityFilters {
   window: QualityWindow
   to?: string
   channel_id?: string
+  version_id?: string
   channel_kind?: QualityKind
   model?: string
 }
@@ -43,9 +46,9 @@ export interface UpstreamQuality {
   models: QualityModel[]
 }
 
-const windows: QualityWindow[] = ['15m', '1h', '24h', '7d']
+const windows: QualityWindow[] = ['5m', '10m', '15m', '1h', '24h', '7d']
 const kinds: QualityKind[] = ['direct', 'new_api', 'sub2api', 'openai_compatible_gateway', 'litellm']
-const minutes: Record<QualityWindow, number> = { '15m': 15, '1h': 60, '24h': 1440, '7d': 10080 }
+const minutes: Record<QualityWindow, number> = { '5m': 5, '10m': 10, '15m': 15, '1h': 60, '24h': 1440, '7d': 10080 }
 const statsFields = ['attempts', 'requests', 'completed', 'failed', 'cancelled', 'not_sent', 'unknown', 'pending', 'fallback_requests', 'streams', 'latency_samples', 'p95_ms', 'usage_samples', 'input_tokens', 'output_tokens', 'usage_gaps', 'costs', 'unknown_costs'] as const
 const topFields = ['window', 'observed_at', 'from', 'to', 'summary', 'channels', 'models'] as const
 function invalid(message = '上游质量响应无效，请刷新重试。'): never { throw new Error(message) }
@@ -56,9 +59,15 @@ function object(value: unknown, fields: readonly string[]): Record<string, unkno
   return raw
 }
 function time(value: unknown): string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(value) || !Number.isFinite(Date.parse(value))) return invalid('上游质量时间无效。')
+  if (typeof value !== 'string') return invalid('上游质量时间无效。')
+  commerceTime(value, false)
   return value
 }
+function micros(value: string) {
+  const utc = commerceTime(value, false)
+  return BigInt(Date.parse(utc.slice(0, 23) + 'Z')) * 1000n + BigInt(utc.slice(23, 26))
+}
+
 function uuid(value: unknown): string {
   if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value) || value === '00000000-0000-0000-0000-000000000000') return invalid('上游质量标识无效。')
   return value
@@ -110,7 +119,7 @@ export function parseUpstreamQuality(value: unknown): UpstreamQuality {
   const raw = object(value, topFields)
   if (!windows.includes(raw.window as QualityWindow)) return invalid('上游质量窗口无效。')
   const parsed: UpstreamQuality = { window: raw.window as QualityWindow, observed_at: time(raw.observed_at), from: time(raw.from), to: time(raw.to), summary: parseStats(raw.summary), channels: Array.isArray(raw.channels) ? raw.channels.map(parseChannel) : invalid(), models: Array.isArray(raw.models) ? raw.models.map(parseModel) : invalid() }
-  if (Date.parse(parsed.to) - Date.parse(parsed.from) !== minutes[parsed.window] * 60000 || Date.parse(parsed.to) > Date.parse(parsed.observed_at) || parsed.channels.length > 1000 || parsed.models.length > 1000) return invalid('上游质量覆盖范围无效。')
+  if (micros(parsed.to) - micros(parsed.from) !== BigInt(minutes[parsed.window]) * 60000000n || micros(parsed.to) > micros(parsed.observed_at) || parsed.channels.length > 1000 || parsed.models.length > 1000) return invalid('上游质量覆盖范围无效。')
   if (new Set(parsed.channels.map(row => row.version_id)).size !== parsed.channels.length ||
       new Set(parsed.models.map(row => row.upstream_model)).size !== parsed.models.length ||
       [parsed.channels, parsed.models].some(rows => rows.reduce((total, row) => total + row.stats.attempts, 0) !== parsed.summary.attempts)) {
@@ -124,10 +133,51 @@ export function upstreamQualityPath(filters: UpstreamQualityFilters): string {
   const params = new URLSearchParams({ window: filters.window })
   if (filters.to) { const end = time(filters.to); params.set('to', end) }
   if (filters.channel_id) params.set('channel_id', filters.channel_id)
+  if (filters.version_id !== undefined) params.set('version_id', uuid(filters.version_id))
   if (filters.channel_kind) params.set('channel_kind', filters.channel_kind)
   if (filters.model) { if (!filters.model.trim() || new TextEncoder().encode(filters.model).length > 200 || /\p{Cc}/u.test(filters.model)) throw new Error('上游质量模型无效。'); params.set('model', filters.model) }
   return '/platform/gateway-monitor/upstream?' + params
 }
+const alertWindows = { '300': '5m', '600': '10m', '900': '15m' } as const
+
+export function qualityAlertQuery(rule: AlertSnapshot, sample?: AlertSample) {
+  const params = rule.parameters
+  if (!('upstream_model' in params) || (sample && sample.kind !== rule.kind)) return invalid()
+  const window = alertWindows[params.window_seconds as keyof typeof alertWindows]
+  if (!window) return invalid('告警窗口无效。')
+  return { version_id: rule.scope_id, model: params.upstream_model, window, ...(sample && { to: sample.as_of }) }
+}
+
+type QualityQuery = Record<string, unknown>
+
+export function hasQualityPreset(query: QualityQuery) {
+  return ['version_id', 'model', 'window', 'to', 'channel_id'].some(key => Object.hasOwn(query, key))
+}
+
+// Never turn a malformed alert link into an unfiltered read.
+export function qualityPreset(query: QualityQuery): UpstreamQualityFilters {
+  const field = (name: string) => {
+    const value = query[name]
+    if (typeof value !== 'string' || !value) return invalid('上游质量定位参数无效。')
+    return value
+  }
+  const filters: UpstreamQualityFilters = { window: '24h' }
+  if ('version_id' in query) {
+    const window = field('window')
+    if ('channel_id' in query || (window !== '5m' && window !== '10m' && window !== '15m')) return invalid('告警定位窗口或版本无效。')
+    filters.window = window
+    filters.version_id = uuid(field('version_id'))
+    filters.model = field('model')
+    if ('to' in query) filters.to = time(field('to'))
+  } else {
+    if ('window' in query || 'to' in query) return invalid('告警定位缺少有效版本，链接无效。')
+    if ('channel_id' in query) filters.channel_id = uuid(field('channel_id'))
+    if ('model' in query) filters.model = field('model')
+  }
+  upstreamQualityPath(filters)
+  return filters
+}
+
 export function qualityRate(stats: Pick<QualityStats, 'completed' | 'failed'>) {
   const denominator = stats.completed + stats.failed
   return { numerator: stats.completed, denominator, percentage: denominator ? stats.completed / denominator * 100 : null }
@@ -170,8 +220,9 @@ export function createUpstreamQualityReader(transport: (path: string, active: ()
       const response = await transport(upstreamQualityPath(filters), () => !disposed && current === generation)
       if (disposed || current !== generation) return
       const data = parseUpstreamQuality(response.data)
-      if (filters.window !== data.window || filters.to && filters.to !== data.to ||
-          data.channels.some(row => filters.channel_id && row.channel_id !== filters.channel_id || filters.channel_kind && row.channel_kind !== filters.channel_kind) ||
+      if (filters.window !== data.window || filters.to && micros(filters.to) !== micros(data.to) ||
+          data.channels.some(row => filters.version_id && row.version_id !== filters.version_id ||
+            filters.channel_id && row.channel_id !== filters.channel_id || filters.channel_kind && row.channel_kind !== filters.channel_kind) ||
           data.models.some(row => filters.model && row.upstream_model !== filters.model)) return invalid('上游质量筛选条件与结果不符。')
       state = { data, error: '', loading: false, filters: { ...filters } }
     } catch (cause) { if (!disposed && current === generation) state = { data: null, error: errorText(cause), loading: false, filters: { ...filters } } }
