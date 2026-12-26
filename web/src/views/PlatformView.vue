@@ -30,7 +30,7 @@ import { commerceDeadline, unknownCommerceWrite } from '../commerce-state'
 import { lifecycleJournal, verifyWalletOrderReceipt, walletOrderActionAllowed, walletOrderActionBody, walletOrderPaths, walletOrderReasonDigest, walletOrderResource } from '../console-lifecycle'
 import type { LifecyclePending, WalletOrderAction, WalletOrderPending, WalletOrderResource } from '../console-lifecycle'
 import { cnyToMicro, integer, label, coin, money, shortId, tagType, time } from '../format'
-import { isAdmin, isApprover, isFinance, isObserver, session } from '../session'
+import { canReadPlatformHistory, isAdmin, isApprover, isFinance, session } from '../session'
 import { protocolInfo, protocols } from '../inference'
 import { modelGenerationSettings } from '../model-contract'
 import { parsePriceVersion } from '../pricing'
@@ -163,21 +163,20 @@ const probeHistoryOpen = ref(false), probeHistoryTarget = ref<ProbeHistoryChanne
 const channelHistoryOpen = ref(false), channelHistoryTarget = ref<ProbeHistoryChannel | null>(null)
 const impactTarget = ref<(ProbeHistoryChannel & { external: boolean }) | null>(null)
 const gatewayConfigTarget = ref<ProbeHistoryChannel | null>(null)
-const canReadChannelHistory = computed(() => (isAdmin.value || isObserver.value) && !session.mfaPending && !session.enrollmentRequired)
 function openVersionImpact(row: Row) {
-  if (!canReadChannelHistory.value || resource.value !== 'channels') return
+  if (!canReadPlatformHistory.value || resource.value !== 'channels') return
   try {
     impactTarget.value = { ...channelRequestHistoryTarget(row), external: externalProbeHistoryChannel(row) }
   } catch (cause) { ElMessage.error(errorText(cause)) }
 }
 function openGatewayConfig(row: Row) {
-  if (!canReadChannelHistory.value || resource.value !== 'channels' || !gatewayConfigKind(row.channel_kind) || !externalProbeHistoryChannel(row)) return
+  if (!canReadPlatformHistory.value || resource.value !== 'channels' || !gatewayConfigKind(row.channel_kind) || !externalProbeHistoryChannel(row)) return
   try { gatewayConfigTarget.value = { ...probeHistoryChannel(row), channelKind: row.channel_kind } }
   catch (cause) { ElMessage.error(errorText(cause)) }
 }
 function openVersionHistory(kind: 'calls' | 'probes', version: ProbeHistoryVersion) {
   const target = impactTarget.value
-  if (!target || !canReadChannelHistory.value || target.id !== version.channel_id) return
+  if (!target || !canReadPlatformHistory.value || target.id !== version.channel_id) return
   const channel = { ...target, initialVersion: version }
   if (kind === 'calls') {
     channelHistoryTarget.value = channel
@@ -188,14 +187,14 @@ function openVersionHistory(kind: 'calls' | 'probes', version: ProbeHistoryVersi
   }
 }
 function openProbeHistory(row: Row) {
-  if (!canReadChannelHistory.value || resource.value !== 'channels') return
+  if (!canReadPlatformHistory.value || resource.value !== 'channels') return
   try {
     probeHistoryTarget.value = probeHistoryChannel(row)
     probeHistoryOpen.value = true
   } catch (e) { ElMessage.error(errorText(e)) }
 }
 function openChannelHistory(row: Row) {
-  if (!canReadChannelHistory.value || resource.value !== 'channels') return
+  if (!canReadPlatformHistory.value || resource.value !== 'channels') return
   try {
     channelHistoryTarget.value = channelRequestHistoryTarget(row)
     channelHistoryOpen.value = true
@@ -595,8 +594,17 @@ function editMember(row: Row) {
   const fs = memberFields.concat({ key: 'status', title: '成员状态', kind: 'select', initial: 'active', options: [{ label: '启用', value: 'active' }, { label: '停用', value: 'suspended' }] })
   openForm('修改成员权限', fs, `/platform/tenants/${encodeURIComponent(String(memberTenant.value.id))}/members/${encodeURIComponent(String(row.user_id || row.id))}`, 'PATCH', { role: String(row.role), status: String(row.status), allow_all_models: !!row.allow_all_models, model_ids: (row.model_ids || []) as string[] })
 }
-function editRoute(row: Row) { if (isAdmin.value) { gatewayDraft.value = null; routeModel.value = row; routeOpen.value = true } }
-function showRouteHistory(row: Row) { if (isAdmin.value) { historyModel.value = row; historyOpen.value = true } }
+function canEditRoute(row: Row) {
+  return resource.value === 'catalog' && canReadPlatformHistory.value && isAdmin.value && row.service_offer_managed === false
+}
+function editRoute(row: Row) {
+  if (!canEditRoute(row)) return
+  gatewayDraft.value = null; routeModel.value = row; routeOpen.value = true
+}
+function showRouteHistory(row: Row) {
+  if (resource.value !== 'catalog' || !canReadPlatformHistory.value) return
+  historyModel.value = row; historyOpen.value = true
+}
 function editPublication(row: Row) { if (isAdmin.value) { publicationModel.value = { id: String(row.id), public_name: String(row.public_name) }; publicationOpen.value = true } }
 function editAliases(row: Row) { if (isAdmin.value) { aliasModel.value = { id: String(row.id), public_name: String(row.public_name) }; aliasOpen.value = true } }
 function rowPublicationLabel(row: Row) { return typeof row.public_visible === 'boolean' ? publicationLabel({ enabled: row.enabled === true, public_visible: row.public_visible }) : '查看公开设置' }
@@ -634,7 +642,7 @@ watch([resource, platformContext, reconciliationRoute, reconciliationAccess], ()
   void load(); void lookup(); void loadWalletOperator()
 }, { flush: 'sync' })
 watch([resource, platformContext], () => { gatewayOpen.value = false; existingGateway.value = null; gatewayDraft.value = null }, { flush: 'sync' })
-watch([resource, platformContext, canReadChannelHistory], () => {
+watch([resource, platformContext, canReadPlatformHistory], () => {
   impactTarget.value = null
   gatewayConfigTarget.value = null
   probeHistoryOpen.value = false; probeHistoryTarget.value = null
@@ -707,7 +715,7 @@ onBeforeUnmount(() => listScope.reset())
         <el-table-column v-if="resource === 'catalog'" label="公开目录" min-width="180"><template #default="{ row }"><el-tag :type="row.public_visible === true && row.enabled === true ? 'success' : 'info'">{{ rowPublicationLabel(row) }}</el-tag></template></el-table-column>
         <el-table-column v-if="resource === 'channels'" label="渠道类型" min-width="150"><template #default="{ row }">{{ channelKindLabel(row.channel_kind) }}</template></el-table-column>
         <el-table-column v-if="reconciliationView" label="预占状态" min-width="120"><template #default="{ row }">{{ label(row.reservation_status) }}</template></el-table-column>
-        <el-table-column label="操作" :width="resource === 'channels' ? 520 : resource === 'tenants' ? 350 : resource === 'catalog' ? 400 : resource === 'reconciliations' ? 225 : walletOrderResource(resource) ? 190 : resource === 'users' ? 150 : 100" fixed="right"><template #default="{ row }"><div class="list-action">
+        <el-table-column label="操作" :width="resource === 'channels' ? 520 : resource === 'tenants' ? 350 : resource === 'catalog' ? (isAdmin ? 240 : 172) : resource === 'reconciliations' ? 225 : walletOrderResource(resource) ? 190 : resource === 'users' ? 150 : 100" fixed="right"><template #default="{ row }"><div class="list-action">
           <template v-if="resource === 'tenants'"><el-button v-if="isAdmin" link type="primary" @click="loadMembers(row)">成员</el-button><el-button v-if="isAdmin" link type="primary" @click="editGrant(row)">授权</el-button><router-link v-if="isAdmin || isFinance" :to="{ path: '/platform/price-groups', query: { tenant: String(row.id) } }" class="tenant-pricing-link">定价</router-link><router-link v-if="isAdmin || isFinance" :to="{ path: '/platform/periodic-budget', query: { tenant: String(row.id) } }" class="tenant-pricing-link">周期预算</router-link><el-button v-if="isAdmin" link :type="row.status === 'active' ? 'danger' : 'primary'" @click="toggle(row)">{{ row.status === 'active' ? '暂停' : '启用' }}</el-button></template>
           <template v-else-if="resource === 'users'">
             <el-button v-if="session.me?.user.platform_role === 'admin'" link type="primary" :disabled="loading" @click="editPlatformRole(row)">修改角色</el-button>
@@ -720,13 +728,21 @@ onBeforeUnmount(() => listScope.reset())
             <el-button v-if="isAdmin" link type="primary" @click="probe(row)">探测</el-button>
             <el-button v-if="isAdmin" link type="primary" @click="discoverModels(row)">发现模型</el-button>
             <el-button v-if="isAdmin && gatewayKind(row.channel_kind)" link type="primary" @click="openGateway(row)">接入试调</el-button>
-            <el-button v-if="canReadChannelHistory && externalProbeHistoryChannel(row)" link type="primary" @click="openProbeHistory(row)">试调历史</el-button>
-            <el-button v-if="canReadChannelHistory" link type="primary" @click="openChannelHistory(row)">调用记录</el-button>
-            <el-button v-if="canReadChannelHistory" link type="primary" @click="openVersionImpact(row)">版本对比</el-button>
-            <el-button v-if="canReadChannelHistory && gatewayConfigKind(row.channel_kind) && externalProbeHistoryChannel(row)" link type="primary" @click="openGatewayConfig(row)">网关配置</el-button>
+            <el-button v-if="canReadPlatformHistory && externalProbeHistoryChannel(row)" link type="primary" @click="openProbeHistory(row)">试调历史</el-button>
+            <el-button v-if="canReadPlatformHistory" link type="primary" @click="openChannelHistory(row)">调用记录</el-button>
+            <el-button v-if="canReadPlatformHistory" link type="primary" @click="openVersionImpact(row)">版本对比</el-button>
+            <el-button v-if="canReadPlatformHistory && gatewayConfigKind(row.channel_kind) && externalProbeHistoryChannel(row)" link type="primary" @click="openGatewayConfig(row)">网关配置</el-button>
             <el-button v-if="isAdmin" link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button>
           </template>
-          <template v-else-if="resource === 'catalog'"><el-button v-if="isAdmin" link type="primary" @click="editRoute(row)">路由</el-button><el-button v-if="isAdmin" link type="primary" @click="showRouteHistory(row)">历史</el-button><el-button v-if="isAdmin" link type="primary" @click="showModelRelease(row)">资格证据</el-button><el-button v-if="isAdmin" link type="primary" @click="editAliases(row)">别名</el-button><el-button v-if="isAdmin" link type="primary" @click="editPublication(row)">公开设置</el-button><el-button v-if="isAdmin" link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button></template>
+          <template v-else-if="resource === 'catalog'">
+            <el-button v-if="isAdmin" link type="primary" :data-route-edit="row.id" :disabled="!canEditRoute(row)" @click="editRoute(row)">路由</el-button>
+            <el-button v-if="canReadPlatformHistory" link type="primary" :data-route-history="row.id" @click="showRouteHistory(row)">历史</el-button>
+            <el-button v-if="isAdmin" link type="primary" @click="showModelRelease(row)">资格证据</el-button>
+            <el-button v-if="isAdmin" link type="primary" @click="editAliases(row)">别名</el-button>
+            <el-button v-if="isAdmin" link type="primary" @click="editPublication(row)">公开设置</el-button>
+            <el-button v-if="isAdmin" link :type="row.enabled ? 'danger' : 'primary'" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button>
+            <span v-if="row.service_offer_managed === true" data-testid="route-catalog-managed" class="field-hint">路由由商品发布流程管理</span>
+          </template>
           <template v-else-if="resource === 'wallet-requests'"><el-button v-if="row.state === 'open' && canCreateWalletFinance" link type="warning" @click="rejectWalletRequest(row)">拒绝并关闭</el-button><el-button link type="primary" @click="showDetail(row)">明细</el-button></template>
           <template v-else-if="walletOrderResource(resource)">
             <span v-if="pendingOrder(row)" class="muted small-text">待核查</span>
@@ -751,10 +767,10 @@ onBeforeUnmount(() => listScope.reset())
   <PricingWriter v-model="priceOpen" kind="default_price.publish" @changed="load()" />
   <ChannelDiscovery v-model="discoveryOpen" :channel="discoveryChannel" />
   <GatewayOnboarding v-if="resource === 'channels' && isAdmin" v-model="gatewayOpen" :existing="existingGateway" @changed="load('')" @review="reviewGatewayDraft" />
-  <ChannelVersionImpact v-if="impactTarget && canReadChannelHistory" :channel="impactTarget" :external="impactTarget.external" @close="impactTarget = null" @history="openVersionHistory" />
-  <GatewayConfig v-if="gatewayConfigTarget && canReadChannelHistory" :channel="gatewayConfigTarget" @close="gatewayConfigTarget = null" />
-  <GatewayProbeHistory v-if="resource === 'channels' && canReadChannelHistory" v-model="probeHistoryOpen" :channel="probeHistoryTarget" />
-  <ChannelRequestHistory v-if="resource === 'channels' && canReadChannelHistory" v-model="channelHistoryOpen" :channel="channelHistoryTarget" />
+  <ChannelVersionImpact v-if="impactTarget && canReadPlatformHistory" :channel="impactTarget" :external="impactTarget.external" @close="impactTarget = null" @history="openVersionHistory" />
+  <GatewayConfig v-if="gatewayConfigTarget && canReadPlatformHistory" :channel="gatewayConfigTarget" @close="gatewayConfigTarget = null" />
+  <GatewayProbeHistory v-if="resource === 'channels' && canReadPlatformHistory" v-model="probeHistoryOpen" :channel="probeHistoryTarget" />
+  <ChannelRequestHistory v-if="resource === 'channels' && canReadPlatformHistory" v-model="channelHistoryOpen" :channel="channelHistoryTarget" />
   <ReleaseQualification v-model="releaseOpen" :channel="releaseChannel" :model="releaseModel" />
   <CredentialPool v-model="credentialOpen" :channel="credentialChannel" @saved="load()" />
   <ChannelOperations v-model="operationsOpen" :mode="operationsMode" :action="operationsAction" :targets="operationsTargets" :selection-epoch="selectionEpoch" :names="operationsNames" @applied="channelOperationApplied" />

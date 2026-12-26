@@ -242,3 +242,26 @@ func TestK3DynamicGatewayEchoAndStrictReasoning(t *testing.T) {
 		t.Fatalf("degradation=%q err=%v", degradation, err)
 	}
 }
+
+func TestK3DynamicDetachedRouteUnavailable(t *testing.T) {
+	f := newGatewayFixture(t, []http.HandlerFunc{func(http.ResponseWriter, *http.Request) {
+		t.Error("detached offer reached the provider")
+	}}, nil)
+	previous := publishGatewayK3Offer(t, f) - 1
+	if _, err := f.pool.Exec(t.Context(), `UPDATE models SET active_revision=$1 WHERE public_name='k3-dynamic'`, previous); err != nil {
+		t.Fatal(err)
+	}
+	response := k3GatewayPost(t, f, nil)
+	var result struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil || response.StatusCode != http.StatusServiceUnavailable || result.Error.Code != "offer_inactive" {
+		t.Errorf("detached offer: status=%d code=%s error=%v", response.StatusCode, result.Error.Code, err)
+	}
+	var requests int
+	if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM request_records r JOIN models m ON m.id=r.model_id WHERE m.public_name='k3-dynamic'`).Scan(&requests); err != nil || requests != 0 {
+		t.Errorf("detached offer admitted %d requests: %v", requests, err)
+	}
+}

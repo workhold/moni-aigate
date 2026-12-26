@@ -286,18 +286,23 @@ func (s *Store) attachPublicDynamicOffers(ctx context.Context, models []PublicMo
 	}
 	rows, err := s.Pool.Query(ctx, `SELECT o.logical_model_id,o.disclosure_version_id,o.task_policy_version_id,o.quality_policy_version_id,o.execution_policy_version_id,o.route_policy_version_id
 FROM service_offer_versions o JOIN service_offer_states st ON st.offer_version_id=o.id AND st.state='test_active'
+JOIN models m ON m.id=o.logical_model_id
+JOIN route_policy_versions p ON p.id=o.route_policy_version_id AND p.model_id=m.id AND p.revision=m.active_revision
 WHERE o.kind='branded_dynamic' AND o.logical_model_id=ANY($1)`, ids)
 	if err != nil {
 		return ErrPublicCatalogUnavailable
 	}
-	defer rows.Close()
+	// Release the page cursor before the validator acquires a connection.
+	type offerRef struct {
+		ModelID, DisclosureID, TaskID, QualityID, ExecutionID, RouteID string
+	}
+	refs, err := pgx.CollectRows(rows, pgx.RowToStructByPos[offerRef])
+	if err != nil {
+		return ErrPublicCatalogUnavailable
+	}
 	offers := map[string]PublicDynamicOffer{}
-	for rows.Next() {
-		var modelID, disclosureID, taskID, qualityID, executionID, routeID string
-		if err := rows.Scan(&modelID, &disclosureID, &taskID, &qualityID, &executionID, &routeID); err != nil {
-			return ErrPublicCatalogUnavailable
-		}
-		d, err := validateK3DynamicDisclosure(ctx, s.Pool, modelID, disclosureID, taskID, qualityID, executionID, routeID)
+	for _, ref := range refs {
+		d, err := validateK3DynamicDisclosure(ctx, s.Pool, ref.ModelID, ref.DisclosureID, ref.TaskID, ref.QualityID, ref.ExecutionID, ref.RouteID)
 		if err != nil {
 			return ErrPublicCatalogUnavailable
 		}
@@ -310,10 +315,7 @@ WHERE o.kind='branded_dynamic' AND o.logical_model_id=ANY($1)`, ids)
 		for _, rule := range d.Rules {
 			offer.Rules = append(offer.Rules, PublicDynamicRule{When: rule.When, Target: rule.Target})
 		}
-		offers[modelID] = offer
-	}
-	if err := rows.Err(); err != nil {
-		return ErrPublicCatalogUnavailable
+		offers[ref.ModelID] = offer
 	}
 	if len(offers) == 0 {
 		return nil

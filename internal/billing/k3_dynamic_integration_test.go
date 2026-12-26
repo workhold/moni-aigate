@@ -254,6 +254,10 @@ func TestK3DynamicFixedFullChainOnPrimaryCandidate(t *testing.T) {
 	if settled.ChargedAmount != reservation.Amount || settled.Reason != "charged_fixed_full_reservation" {
 		t.Fatalf("k3 fixed full settlement=%+v reservation=%d", settled, reservation.Amount)
 	}
+	again, err := f.store.Settle(f.ctx, SettleInput{TenantID: f.tenant, RequestID: reservation.RequestID})
+	if err != nil || again.ID != settled.ID || again.JournalID != settled.JournalID {
+		t.Fatalf("repeated settlement did not return the original K3 charge: %v", err)
+	}
 	// A withdrawn candidate evidence blocks dispatch of a fresh attempt.
 	next := f.input()
 	next.RouteRevision = offer.revision
@@ -309,6 +313,58 @@ func TestK3DynamicUnknownCostRejected(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err = f.store.PrepareDispatch(f.ctx, DispatchInput{TenantID: f.tenant, AttemptID: attempt.ID}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestK3DynamicLegacyPlainRevisionRejectsNewRequests(t *testing.T) {
+	f := integration(t)
+	offer := publishK3DynamicOffer(t, f)
+	// Prior releases allowed a model to point back at its plain bootstrap
+	// route. Exercise the persisted condition without invoking the new guard.
+	if _, err := f.pool.Exec(f.ctx, "UPDATE models SET active_revision=$2 WHERE id=$1", f.model, offer.revision-1); err != nil {
+		t.Fatal(err)
+	}
+	in := f.input()
+	in.RouteRevision = offer.revision - 1
+	if _, err := f.store.Reserve(f.ctx, in); err == nil || !strings.Contains(err.Error(), "offer_inactive") {
+		t.Errorf("plain route admitted a managed request or returned wrong rejection: %v", err)
+	}
+	var facts int
+	if err := f.pool.QueryRow(f.ctx, `SELECT (SELECT count(*) FROM request_records WHERE id=$1)
+		+ (SELECT count(*) FROM reservations WHERE request_id=$1)
+		+ (SELECT count(*) FROM request_economics_snapshots WHERE request_id=$1)
+		+ (SELECT count(*) FROM upstream_attempts WHERE request_id=$1)`, in.RequestID).Scan(&facts); err != nil || facts != 0 {
+		t.Fatalf("unprotected admission left %d facts: %v", facts, err)
+	}
+}
+
+func TestK3DynamicWithdrawalBlocksPreparedAttemptAndNewReserve(t *testing.T) {
+	f := integration(t)
+	offer := publishK3DynamicOffer(t, f)
+	in := f.input()
+	in.RouteRevision = offer.revision
+	hold, err := f.store.Reserve(f.ctx, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt, err := f.store.RecordAttempt(f.ctx, k3AttemptInput(t, f, hold, offer, k3UpstreamA))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.pool.Exec(f.ctx, `UPDATE service_offer_states SET state='withdrawn',revision=revision+1,updated_by=$1 WHERE offer_version_id=$2`, f.admin, offer.offerID); err != nil {
+		t.Fatal(err)
+	}
+	var databaseError *pgconn.PgError
+	if err = f.store.PrepareDispatch(f.ctx, DispatchInput{TenantID: f.tenant, AttemptID: attempt.ID}); !errors.As(err, &databaseError) || databaseError.Message != "service offer is not active for dispatch" {
+		t.Fatalf("missing K3 withdrawal dispatch rejection: %v", err)
+	}
+	next := f.input()
+	next.RouteRevision = offer.revision
+	if _, err = f.store.Reserve(f.ctx, next); err == nil || !strings.Contains(err.Error(), "offer_inactive") {
+		t.Fatalf("missing K3 withdrawal admission rejection: %v", err)
+	}
+	if _, err = f.store.Release(f.ctx, ReleaseInput{TenantID: f.tenant, RequestID: hold.RequestID, Reason: "no_delivery"}); err != nil {
 		t.Fatal(err)
 	}
 }

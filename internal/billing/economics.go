@@ -36,10 +36,16 @@ func loadOfferEconomicsTx(ctx context.Context, tx pgx.Tx, model string, revision
 		return nil, nil
 	}
 	var cfg offerEconomicsConfig
-	err := tx.QueryRow(ctx, `SELECT o.id,o.price_version_id FROM service_offer_versions o JOIN service_offer_states st ON st.offer_version_id=o.id AND st.state='test_active' JOIN route_policy_versions p ON p.id=o.route_policy_version_id WHERE p.model_id=$1 AND p.revision=$2 FOR SHARE OF st`, model, revision).Scan(&cfg.offerID, &cfg.priceVersionID)
+	err := tx.QueryRow(ctx, `SELECT o.id,o.price_version_id FROM service_offer_versions o JOIN service_offer_states st ON st.offer_version_id=o.id AND st.state='test_active' JOIN route_policy_versions p ON p.id=o.route_policy_version_id WHERE p.model_id=$1 AND p.revision=$2 AND o.logical_model_id=p.model_id FOR SHARE OF st`, model, revision).Scan(&cfg.offerID, &cfg.priceVersionID)
 	if errors.Is(err, pgx.ErrNoRows) {
+		// Older releases could reactivate a plain revision of a managed
+		// model. Never turn that mismatch into an ordinary reservation.
 		var exists bool
-		if checkErr := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM service_offer_versions o JOIN route_policy_versions p ON p.id=o.route_policy_version_id WHERE p.model_id=$1 AND p.revision=$2)`, model, revision).Scan(&exists); checkErr != nil {
+		if checkErr := tx.QueryRow(ctx, `SELECT
+			EXISTS (SELECT 1 FROM service_offer_versions WHERE logical_model_id=$1)
+			OR EXISTS (SELECT 1 FROM route_policy_versions WHERE model_id=$1 AND execution_policy_version_id IS NOT NULL)
+			OR EXISTS (SELECT 1 FROM route_policy_versions p JOIN service_offer_versions o ON o.route_policy_version_id=p.id
+				WHERE p.model_id=$1 AND p.revision=$2)`, model, revision).Scan(&exists); checkErr != nil {
 			return nil, checkErr
 		}
 		if exists {

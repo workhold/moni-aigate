@@ -846,9 +846,11 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 ### 041-P1 K3-Dynamic 商品与规则行披露
 
-[聚焦合同](../../specs/041-profit-hybrid-platform/p1-k3-dynamic.md)在 P0 表上实现 direct-only、test-only 的 `branded_dynamic` 商品，零新增表、零迁移。发布侧 [`internal/catalog/service_offer_disclosure.go`](../../internal/catalog/service_offer_disclosure.go) 以单一 `k3_dynamic_rules_v1` 闭集校验披露文档与真实路由/政策的一致性（候选 upstream 集合精确相等、恰一 primary、规则行 target 必须是已公布候选、质量下限/结算/缓存/attempt 数与政策表逐值相等、statement 必须含「并非固定」），发布与公开读取共用同一权威，不一致失败关闭。`branded_dynamic` 发布要求无 auto、无降档、≥2 个同档 direct 候选；无降档由结构保证（同档候选+单 attempt），`tier_changed` 恒不出现。
+[聚焦合同](../../specs/041-profit-hybrid-platform/p1-k3-dynamic.md)在 P0 表上实现 direct-only、test-only 的 `branded_dynamic` 商品。发布侧 [`internal/catalog/service_offer_disclosure.go`](../../internal/catalog/service_offer_disclosure.go) 以单一 `k3_dynamic_rules_v1` 闭集校验披露文档与真实路由/政策的一致性（候选 upstream 集合精确相等、恰一 primary、规则行 target 必须是已公布候选、质量下限/结算/缓存/attempt 数与政策表逐值相等、statement 必须含「并非固定」），发布与公开读取共用同一权威，不一致失败关闭。`branded_dynamic` 发布要求无 auto、无降档、≥2 个同档 direct 候选；无降档由结构保证（同档候选+单 attempt），`tier_changed` 恒不出现。
 
 请求侧 [`internal/billing/economics.go`](../../internal/billing/economics.go) 在 offer 任务解析后、任何资金/快照写入前拒绝非推理场景的 reasoning 参数；[`internal/catalog/public_catalog.go`](../../internal/catalog/public_catalog.go) 对 `test_active` offer 的公开模型追加 `dynamic_offer` 只读投影（不含采购价、证据内部字段或渠道身份），撤回即消失。控制台 [`web/src/views/PricingView.vue`](../../web/src/views/PricingView.vue) 以规则行（声明/适用场景/候选承载顺序/公开质量下限/固定标签）渲染披露，前端严格解析新可选字段。候选选择继续走 [`internal/routing`](../../internal/routing) 的 cost_first/粘性/回放，证据/成本/毛利硬过滤先于排序；响应 `model` 回显商品名由既有 `RequestedName` 机制保证。
+
+[商品路由保护](../../specs/041-profit-hybrid-platform/p1-offer-route-guard.md)覆盖普通路由发布、编辑与历史切换。[模型归属查询](../../internal/catalog/route_edit.go)依据整个逻辑模型的历史，在模型行锁与版本核对后拒绝越过商品流程的变更。管理员与值班角色均可查历史，受管模型禁用普通编辑入口。公开目录只披露活动路由匹配的商品。存量错位的模型停止新预占，保留冻结请求与既有结算。[迁移 034](../../migrations/current_034_offer_route_ownership.sql)仅增加两个查询索引。
 
 ### 029/031 验收合同冻结与计数
 

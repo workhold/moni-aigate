@@ -25,6 +25,7 @@ type RouteRevision struct {
 	ProfileVersion string                 `json:"profile_version"`
 	ReleaseIntent  string                 `json:"release_intent"`
 	Active         bool                   `json:"active"`
+	OfferManaged   bool                   `json:"offer_managed"`
 	CurrentProfile bool                   `json:"current_profile"`
 	Bindings       []RouteRevisionBinding `json:"bindings"`
 }
@@ -40,7 +41,8 @@ func (s *Store) ListRouteRevisions(ctx context.Context, model string, after *Rou
 	if !canonicalPublicUUID(model) {
 		return nil, nil, ErrInvalid
 	}
-	query := `SELECT p.id,p.revision,p.created_at,p.profile_version,p.release_intent,p.revision=m.active_revision,p.profile_version=m.profile_version,COALESCE(jsonb_agg(jsonb_build_object('channel_id',c.id,'channel_name',c.name,'channel_kind',v.channel_kind,'integration_mode',v.integration_mode,'channel_version_id',v.id,'upstream_model',b.upstream_model,'priority',b.priority,'weight',b.weight,'max_inflight',b.max_inflight) ORDER BY c.id COLLATE "C",b.id COLLATE "C") FILTER (WHERE b.id IS NOT NULL),'[]'::jsonb) FROM models m JOIN route_policy_versions p ON p.model_id=m.id LEFT JOIN model_bindings b ON b.route_policy_version_id=p.id LEFT JOIN channels c ON c.id=b.channel_id LEFT JOIN channel_versions v ON v.id=b.channel_version_id AND v.channel_id=b.channel_id WHERE m.id=$1`
+	query := `SELECT p.id,p.revision,p.created_at,p.profile_version,p.release_intent,p.revision=m.active_revision,p.profile_version=m.profile_version,
+		` + OfferManagedSQL + `,COALESCE(jsonb_agg(jsonb_build_object('channel_id',c.id,'channel_name',c.name,'channel_kind',v.channel_kind,'integration_mode',v.integration_mode,'channel_version_id',v.id,'upstream_model',b.upstream_model,'priority',b.priority,'weight',b.weight,'max_inflight',b.max_inflight) ORDER BY c.id COLLATE "C",b.id COLLATE "C") FILTER (WHERE b.id IS NOT NULL),'[]'::jsonb) FROM models m JOIN route_policy_versions p ON p.model_id=m.id LEFT JOIN model_bindings b ON b.route_policy_version_id=p.id LEFT JOIN channels c ON c.id=b.channel_id LEFT JOIN channel_versions v ON v.id=b.channel_version_id AND v.channel_id=b.channel_id WHERE m.id=$1`
 	args := []any{model}
 	if after != nil {
 		query += ` AND (p.created_at,p.id)<($2,$3)`
@@ -56,7 +58,7 @@ func (s *Store) ListRouteRevisions(ctx context.Context, model string, after *Rou
 	for rows.Next() {
 		var item RouteRevision
 		var bindings []byte
-		if err = rows.Scan(&item.ID, &item.Revision, &item.CreatedAt, &item.ProfileVersion, &item.ReleaseIntent, &item.Active, &item.CurrentProfile, &bindings); err != nil {
+		if err = rows.Scan(&item.ID, &item.Revision, &item.CreatedAt, &item.ProfileVersion, &item.ReleaseIntent, &item.Active, &item.CurrentProfile, &item.OfferManaged, &bindings); err != nil {
 			return nil, nil, err
 		}
 		if err = json.Unmarshal(bindings, &item.Bindings); err != nil {

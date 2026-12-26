@@ -7,7 +7,7 @@ export interface RouteRevisionBinding {
 }
 export interface RouteRevision {
   id: string; revision: number; created_at: string; profile_version: string; release_intent: 'test_only' | 'commercial'
-  active: boolean; current_profile: boolean; bindings: RouteRevisionBinding[]
+  active: boolean; current_profile: boolean; offer_managed: boolean; bindings: RouteRevisionBinding[]
 }
 export interface RouteActivation {
   modelID: string; target: number; expected: number; path: string; method: 'POST'; body: { expected_revision: number }
@@ -51,15 +51,23 @@ function parseBinding(value: unknown): RouteRevisionBinding {
   return { channel_id: id(raw.channel_id), channel_name: storedText(raw.channel_name, 200), channel_kind: raw.channel_kind as RouteRevisionBinding['channel_kind'], integration_mode: raw.integration_mode as RouteRevisionBinding['integration_mode'], channel_version_id: id(raw.channel_version_id), upstream_model: storedText(raw.upstream_model), priority: integer(raw.priority, -2147483648, 2147483647), weight: integer(raw.weight, 1, 1000000), max_inflight: integer(raw.max_inflight, 1, 1000) }
 }
 export function parseRouteRevision(value: unknown): RouteRevision {
-  const keys = ['id', 'revision', 'created_at', 'profile_version', 'release_intent', 'active', 'current_profile', 'bindings']
+  const keys = ['id', 'revision', 'created_at', 'profile_version', 'release_intent', 'active', 'current_profile', 'offer_managed', 'bindings']
   const raw = object(value, keys)
   if (!Array.isArray(raw.bindings) || raw.bindings.length > 1000 || !['test_only', 'commercial'].includes(String(raw.release_intent))) throw invalid()
-  return { id: id(raw.id), revision: integer(raw.revision, 1, Number.MAX_SAFE_INTEGER), created_at: timestamp(raw.created_at), profile_version: text(raw.profile_version), release_intent: raw.release_intent as RouteRevision['release_intent'], active: bool(raw.active), current_profile: bool(raw.current_profile), bindings: raw.bindings.map(parseBinding) }
+  return { id: id(raw.id), revision: integer(raw.revision, 1, Number.MAX_SAFE_INTEGER), created_at: timestamp(raw.created_at), profile_version: text(raw.profile_version), release_intent: raw.release_intent as RouteRevision['release_intent'], active: bool(raw.active), current_profile: bool(raw.current_profile), offer_managed: bool(raw.offer_managed), bindings: raw.bindings.map(parseBinding) }
+}
+function validateHistory(rows: RouteRevision[]) {
+  if (rows.filter(row => row.active).length > 1 || new Set(rows.map(row => row.revision)).size !== rows.length ||
+      rows.some(row => row.offer_managed !== rows[0]?.offer_managed)) throw invalid()
+}
+export function canActivateRouteRevision(current: RouteRevision | undefined, target: RouteRevision): boolean {
+  return current?.active === true && current.offer_managed === false && target.offer_managed === false &&
+    !target.active && target.current_profile && current.revision !== target.revision
 }
 export function parseRouteRevisionList(value: unknown, nextCursor: unknown): { rows: RouteRevision[]; next: string } {
   if (!Array.isArray(value) || value.length > 50 || typeof nextCursor !== 'string' || nextCursor.length > 512) throw invalid()
   const rows = value.map(parseRouteRevision)
-  if (rows.filter(row => row.active).length > 1 || new Set(rows.map(row => row.revision)).size !== rows.length) throw invalid()
+  validateHistory(rows)
   return { rows, next: nextCursor }
 }
 export function routeRevisionPath(modelID: string, cursor = ''): string {
@@ -77,7 +85,7 @@ export async function readRouteRevisions(modelID: string, active: () => boolean 
     if (page.next && (cursors.has(page.next) || cursors.size >= 20)) throw new Error('路由历史分页游标无效。')
     cursor = page.next; cursors.add(cursor)
   } while (cursor)
-  if (rows.filter(row => row.active).length > 1 || new Set(rows.map(row => row.revision)).size !== rows.length) throw invalid()
+  validateHistory(rows)
   return rows
 }
 export function routeActivation(modelID: string, expected: number, target: number): RouteActivation {

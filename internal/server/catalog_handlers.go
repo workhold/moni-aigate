@@ -100,7 +100,7 @@ func (s *Server) routeRevisions(c *gin.Context) {
 	}
 	data := make([]gin.H, 0, len(rows))
 	for _, row := range rows {
-		data = append(data, gin.H{"id": row.ID, "revision": row.Revision, "created_at": row.CreatedAt.UTC().Format("2006-01-02T15:04:05.000000Z"), "profile_version": row.ProfileVersion, "release_intent": row.ReleaseIntent, "active": row.Active, "current_profile": row.CurrentProfile, "bindings": row.Bindings})
+		data = append(data, gin.H{"id": row.ID, "revision": row.Revision, "created_at": row.CreatedAt.UTC().Format("2006-01-02T15:04:05.000000Z"), "profile_version": row.ProfileVersion, "release_intent": row.ReleaseIntent, "active": row.Active, "current_profile": row.CurrentProfile, "offer_managed": row.OfferManaged, "bindings": row.Bindings})
 	}
 	nextCursor := ""
 	if next != nil {
@@ -127,7 +127,7 @@ func (s *Server) activateRouteRevision(c *gin.Context) {
 	}
 	revision, e := s.Catalog.ActivateRouteRevision(c.Request.Context(), sessionOf(c).User.ID, c.Param("id"), in.Expected, target)
 	if e != nil {
-		s.error(c, e)
+		s.routePublishError(c, e)
 		return
 	}
 	s.ok(c, gin.H{"revision": revision})

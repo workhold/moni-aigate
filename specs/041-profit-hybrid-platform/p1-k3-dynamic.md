@@ -54,12 +54,14 @@
 
 ## 4. 公开披露读取（商品页）
 
-1. 现有匿名公开目录 `GET /api/public/models`（路径、游标、ACL、缓存语义不变）对存在 `test_active` `branded_dynamic` offer 的模型追加可选字段 `dynamic_offer`：`{product, statement, scenario, candidates[{upstream_model,label,note,primary}], rules[{when,target}], quality_floor{suite_version,metric,direction,threshold_micro}, settlement, cache, max_outer_attempts, degradation, reasoning}`。字段值读披露文档原文字段；`scenario/quality_floor/settlement/cache/max_outer_attempts` 读取时与政策表复核，任何不一致或状态非 `test_active` 按目录不可用失败关闭（不显示残缺披露）。
+1. 现有匿名公开目录 `GET /api/public/models`（路径、游标、ACL、缓存语义不变）只对逻辑模型和当前活动路由都匹配 `test_active` `branded_dynamic` offer 的模型追加可选字段 `dynamic_offer`：`{product, statement, scenario, candidates[{upstream_model,label,note,primary}], rules[{when,target}], quality_floor{suite_version,metric,direction,threshold_micro}, settlement, cache, max_outer_attempts, degradation, reasoning}`。字段值读披露文档原文字段；`scenario/quality_floor/settlement/cache/max_outer_attempts` 读取时与政策表复核，披露内容与政策不一致时返回目录不可用。已撤回或不再匹配当前路由的 offer 不参与披露。
 2. 没有 offer 的模型不出现该字段（现有 ABI 不变）；有 offer 但披露格式非法按第 2 节拒绝发布，公开读取再复核一次。公开页不展示采购价、成本、证据内部字段或非公开渠道信息。
 3. 前端严格解析新可选字段（旧前端配新后端不出现该字段，不破坏；新前端配旧后端缺失时按无 offer 渲染）。商品卡片在目录卡片内以规则行渲染披露：一句话声明 + 「当 {when} → 先发给/由 {label} 承载」行 + 质量下限行 + 固定标签（无降档 / 缓存关闭 / reasoning 拒绝 / 固定全额结算），桌面与 390px 均不得横向溢出。
 4. P1 不注册 `GET/POST /api/platform/service-offers` 等管理写路由（P0 §7.3 继续冻结到 P2 控制台）。
 
 ## 5. 路由、回显与请求详情
+
+[商品路由保护](p1-offer-route-guard.md)约束普通路由维护、历史切换和预占。受管模型的历史始终可查，重新发布走商品专用流程。
 
 1. 候选选择复用 033：`attachOfferCandidates` 路由前过滤（缺证/撤回/过期/低于阈值/scope 不符/offer 非活动 fail closed），成本、质量、毛利硬过滤先于排序；排序 `cost_first` + `X-Moni-Session` 粘性 + `route_decisions` 确定性回放不变。快照路径毛利准入走 Reserve 冻结经济快照（`marginExclusionForRequest` 单一权威）。
 2. sending 复核沿用 `profit_offer_dispatch_guard`（offer `test_active`、证据 scope/有效期/撤回、direct-only、单 attempt）。external pool 原子 fencing 本片不做，guard 以 `channel_kind='direct'` 预留合同；external 发布被第 1 节拒绝。
