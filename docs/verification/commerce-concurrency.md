@@ -35,6 +35,6 @@
 
 复验前显式 `CHECKPOINT` 成功，墙钟 2.372 秒；确认精确 OID、owner、仅本库 ACL 依赖、无活动连接后，清理本轮两随机数据库/四角色，墙钟 0.256 秒，手工清理没有使用 FORCE。两 main 复验的 0.5 秒采样未观察到持续 active DROP 等待，不能据此排除更短等待或宣称所有 checkpoint 场景已经覆盖。未更改共享集群参数、main 测试源码或期限。
 
-随后原仓库完整回归通过：billing 136.311 秒、fundinglotverify 2.526 秒、identity 220.948 秒、payments 28.792 秒、periodicbudget 34.865 秒、server 266.719 秒。执行期间 Go/SQL/测试源码保持冻结；汇总结果后的修改仅为文档及架构内容清单，再由根复核刷新并运行只读检查。首轮失败保留在上文，没有将其改写为成功；本轮没有对 checkpoint 行为作生产修复或 CI 配置变更。[机器记录](source-graph-integration.json)保存命令结果、耗时与本地完整日志 SHA-256，不提交包含运行材料的原始日志。
+随后原仓库完整回归通过：billing 136.311 秒、fundinglotverify 2.526 秒、identity 220.948 秒、payments 28.792 秒、periodicbudget 34.865 秒、server 266.719 秒。执行期间 Go/SQL/测试源码保持冻结；汇总结果后的修改仅为文档及架构内容清单，再由根复核刷新并运行只读检查。首轮失败保留在上文，没有将其改写为成功；本轮没有对 checkpoint 行为作生产修复或 CI 配置变更。[机器记录](../archive/docs/verification/source-graph-integration.json)保存命令结果、耗时与本地完整日志 SHA-256，不提交包含运行材料的原始日志。
 
-来源纯核心的范围和未接线边界见[独立记录](source-graph-cores.md)，维护 C0 opt-in 专项见[真实 PG 补验](maintenance-financial-postgres.md)。默认 `make verify-mvp` 不自动启用这些 opt-in 专项；正式支付、供应商、容器、1Panel 与 HA 仍须各自验收。
+来源纯核心的范围和未接线边界见[独立记录](../archive/docs/verification/source-graph-cores.md)，维护 C0 opt-in 专项见[真实 PG 补验](../archive/docs/verification/maintenance-financial-postgres.md)。默认 `make verify-mvp` 不自动启用这些 opt-in 专项；正式支付、供应商、容器、1Panel 与 HA 仍须各自验收。

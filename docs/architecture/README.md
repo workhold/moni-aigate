@@ -4,11 +4,11 @@
 
 moni-aigate 是对外提供 API 的商业运营平台。它借鉴 New API/One API 的模型接入、渠道经营和客户控制台；核心账务和客户边界由 aigate 统一定义，同时允许在许可证和来源记录完整的前提下纳入上游组件。部署由仓库自带的 Compose/脚本完成，1Panel 等面板只是可选的运行环境，不构成产品定位或验收前提。当前以业务与资金正确性优先，先完善能力，再推进性能专项；竞品全功能、生产发布或性能对标均需独立验收。
 
-建议先看系统上下文、请求时序和部署图，再按模块表进入源码。设计入口：[HLD](../design/HLD.md)、[LLD](../design/LLD.md)、[四阶段路线](../design/phase-roadmap.md)、[上游接入路线](../design/upstream-integration-plan.md)、[能力路线图](../design/new-api-roadmap.md)、[038 能力内收总合同与台账](../../specs/038-new-api-capability-migration/spec.md)、[PR-3 Chat profile](../../specs/038-new-api-capability-migration/openai-chat-profile.md)、[商业 MVP 合同](../../specs/001-commercial-mvp/spec.md)、[035 接入合同](../../specs/035-external-upstream-integration/spec.md)。当前验收入口：[MVP 状态](../verification/mvp-status.md)、[逐项验收边界](../verification/acceptance-execution.md)与[001–028整体盘点](../verification/overall-delivery-inventory.md)。
+开发、部署与验收手册见[文档索引](../README.md)。建议先看系统上下文、请求时序和部署图，再按模块表进入源码。设计入口：[HLD](../design/HLD.md)、[LLD](../design/LLD.md)、[四阶段路线](../design/phase-roadmap.md)、[上游接入路线](../design/upstream-integration-plan.md)、[能力路线图](../design/new-api-roadmap.md)、[038 能力内收总合同与台账](../../specs/038-new-api-capability-migration/spec.md)、[PR-3 Chat profile](../../specs/038-new-api-capability-migration/openai-chat-profile.md)、[商业 MVP 合同](../../specs/001-commercial-mvp/spec.md)、[035 接入合同](../../specs/035-external-upstream-integration/spec.md)。当前验收入口：[MVP 状态](../verification/mvp-status.md)、[逐项验收边界](../verification/acceptance-execution.md)与[001–028整体盘点](../verification/overall-delivery-inventory.md)。
 
 [ADR-005](../decisions/ADR-005-pre-mvp-single-path.md) 规定现行模型、正式迁移和业务入口是开发基线。租户隔离、硬预占、唯一结算与未知消费不重放保持不变。
 
-**历史归档**　[044](../../specs/044-adr005-archive/spec.md) 将未接线的资金证明、维护扫描、预算与采购前缀试验、旧采购执行器及其专用工具和夹具移出主线。原源码、设计、测试和验证材料可在 [archive/adr-005-frozen-candidates](https://github.com/workhold/moni-aigate/tree/archive/adr-005-frozen-candidates)（`f7fd085`）回查。现行采购、周期预算、钱包来源和支付沙箱继续使用原业务事务及正式迁移。
+**历史归档**　[044](../../specs/044-adr005-archive/spec.md) 将未接线的资金证明、维护扫描、预算与采购前缀试验、旧采购执行器及其专用工具和夹具移出主线。[归档索引](../archive/README.md)收录冻结的设计和验证记录。原源码、测试和工具可在 [archive/adr-005-frozen-candidates](https://github.com/workhold/moni-aigate/tree/archive/adr-005-frozen-candidates)（`f7fd085`）回查。现行采购、周期预算、钱包来源和支付沙箱继续使用原业务事务及正式迁移。
 
 [采购原规则专项](../../internal/billing/procurement_attempt_rules_postgres_test.go)保留[结算重放兼容性差分](../../internal/billing/procurement_identity_postgres_test.go)，以历史 SQL 独立校验 Go 结构的字节和摘要。该材料只进入测试。
 
@@ -653,7 +653,7 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 [029](../../specs/029-phase1-acceptance/spec.md) 与 [031](../../specs/031-deterministic-mock-upstream/spec.md) 已于 2026-11-15 评审冻结，技术内容不变，见[冻结评审记录](../design/freeze-review-029-031-2026-11-15.md)。当前清单为 41 个唯一验收 ID，后续终验必须在同一提交上覆盖专用 PostgreSQL、deterministic mock 和隔离浏览器（桌面+390px），逐项写 `docs/verification/phase1/<ID>.md` 与 `summary.json`。2026-11-16 已在提交 `2634329bb3befd52749a2c8afb08b3260b6180d1` 上完成 41/41 整单通过，第一阶段本地 MVP 正式验收完成并具备内测条件；真实供应商、正式支付商、生产 SLA、HA 和 032 仍不在本次认证范围。
 
-[039 验收证据复用](../../specs/039-acceptance-evidence-reuse/spec.md) 要求同次运行、同一干净提交和完整原始 Go 事件。默认 029 仍串行执行。[040 并行验收](../../specs/040-acceptance-parallelism/spec.md) 由[分片计划](../../scripts/acceptance-shard-plan/main.go)、[隔离运行器](../../scripts/acceptance-parallel-runner.py)和[证据校验器](../../scripts/check-acceptance-evidence-v2.py)共同校验测试归属、独立数据库、命令、日志与清理结果。CI 与并行运行器共用当前分片计划，覆盖 billing、server、identity 和其余测试包。归档只取消旧采购候选的四个专用分片。`P1-PC-01` 仍强制执行 `TestPostgresProcurementAttemptOriginalRules`，业务矩阵和必需测试保持不变。
+[039 验收证据复用](../../specs/039-acceptance-evidence-reuse/spec.md) 要求同次运行、同一干净提交和完整原始 Go 事件。默认 029 仍串行执行。[040 并行验收](../../specs/040-acceptance-parallelism/spec.md) 由[分片计划](../../scripts/acceptance-shard-plan/main.go)、[隔离运行器](../../scripts/acceptance-parallel-runner.py)和[证据校验器](../../scripts/check-acceptance-evidence-v2.py)共同校验测试归属、独立数据库、命令、日志与清理结果。CI 与并行运行器共用 **10 个逻辑分片**。billing 和 server 各 4 片，identity 与 other 各 1 片。identity 在同一分片内依次运行 4 个测试进程，合计 **13 个执行部分（parts）**。`P1-PC-01` 仍强制执行 `TestPostgresProcurementAttemptOriginalRules`，业务矩阵和必需测试保持不变。
 
 ### 当前 MVP 快速验收入口
 
@@ -1235,6 +1235,6 @@ make architecture-refresh REASON='本次变更与架构影响'
 make architecture-check
 ```
 
-默认检查不会修改任何文件，CI 只运行默认检查；不能用自动 refresh 掩盖缺失的设计。覆盖 `cmd/internal/migrations/scripts/deploy/.github/web`、`specs`、`docs/design/runbooks/verification/decisions`、`docs/architecture` 下后续支持文档/图和根级依赖/构建/部署配置；新目录中的常见代码与配置扩展名也自动纳入，避免新增模块漏检。排除 `.git`、`.local`、`bin`、依赖缓存、`node_modules`、精确 `.vite` 缓存目录组件、`web/dist` 等产物、架构写入临时文件和私密 `.env*`（保留 `.env.example`），不以修改时间判断。正文要求主要架构章节与至少三张 Mermaid 图，并检查本地链接没有失效或越出仓库；正文、演化记录也有独立摘要。
+现行文档索引、工程规则和在用合同纳入架构快照。[归档索引](../archive/README.md)也在快照内。其余归档只允许不可执行的常规 `.md`、`.json`、`.sql` 和 `.png` 文件，排除在现行快照外。程序、符号链接与可执行文件会使检查失败。默认检查不会修改任何文件，CI 只运行默认检查；不能用自动 refresh 掩盖缺失的设计。覆盖 `cmd/internal/migrations/scripts/deploy/.github/web`、`specs`、`docs/design/runbooks/verification/decisions`、`docs/architecture` 下后续支持文档/图和根级依赖/构建/部署配置；新目录中的常见代码与配置扩展名也自动纳入，避免新增模块漏检。排除 `.git`、`.local`、`bin`、依赖缓存、`node_modules`、精确 `.vite` 缓存目录组件、`web/dist` 等产物、架构写入临时文件和私密 `.env*`（保留 `.env.example`），不以修改时间判断。正文要求主要架构章节与至少三张 Mermaid 图，并检查本地链接没有失效或越出仓库；正文、演化记录也有独立摘要。
 
 工具可以发现“源代码或设计已经变化，但架构快照尚未复核”，不能证明自然语言与实现语义一致。`--reviewed` 是执行人的明确复核声明；需要阅读代码、图与验证边界，不能机械刷新。修改覆盖策略也属于代码变更，必须解释原因并复核本文件。机器清单本身不参与自己的哈希，演化记录只引用源快照摘要，避免循环依赖。

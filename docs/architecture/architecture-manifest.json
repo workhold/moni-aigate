@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T15:43:23Z",
-  "review_reason": "保留生产结算重放的原始编码差分测试。原六组检查迁入 billing 现行采购规则专项，复用独立专库开关和固定样本，无运行时、权限或迁移变化。",
-  "snapshot_sha256": "20cd060ddc442d69666583f4a0f968003cf67f3fc95774f7538915d59f44dc88",
-  "architecture_sha256": "2d73933c6c3d0ee70515527a5bff05b5bb7621d8b2e3c65a21b88470a4c4a970",
-  "history_sha256": "80ec05fc9f62663448e14d321324e93c104a5766b2ff6edb12395f67a6a012af",
+  "reviewed_at": "2026-12-26T15:45:07Z",
+  "review_reason": "归档 ADR-005 冻结设计、隔离试验及交付旧记录，现行入口、工程规则和合同留在快照内。静态归档拒绝程序、符号链接和可执行文件。校正 CI 及复验手册，现行业务、正式迁移和 029 矩阵均未变更。",
+  "snapshot_sha256": "46e3f6359f2681c0ee2c5d581ba321d2dff1072d67cce6a298301f48e31f5b03",
+  "architecture_sha256": "eb3947e509920fb9d81bc66cb14590371df38ab3d9b9f31ec0ec69a6a1f2065d",
+  "history_sha256": "fc05222fc168e210b9eece93c2d8d78809bbdc0ae815df9e86fae5056386f3dc",
   "files": [
     {
       "path": ".dockerignore",
@@ -37,7 +37,11 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "7dce44f4c9c7d5e1ed56a27b59f475b99937769ef6774ce9175e783335d39814"
+      "sha256": "dc0c6bd7d1303ce7a42a1ab65100275fd6e9bdc61d114108e83b409eace9a9fa"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "a7dc4fc471c0f1fcddd0cab3fab961a11f1b5faec035e45202ac5905ab46b0ed"
     },
     {
       "path": "Dockerfile",
@@ -49,7 +53,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "1af355ec6519941c3780f1bb98f2e6a85ed76fa2410d28aeadce759d55d0d35c"
+      "sha256": "6747cc95494be1620b3587ac8f43d4142ba4d6667b53a6d4e76e3f482f75d3c3"
     },
     {
       "path": "cmd/moni-aigate/main.go",
@@ -116,48 +120,16 @@
       "sha256": "542e3151ae346a541d025911c2bc3ecef2931af08882f70d4855a333088d4f78"
     },
     {
+      "path": "docs/README.md",
+      "sha256": "59753a1bf62a4bfb9fd8af2c38bfea1c793b7d836d8d9b1cc7ab12946845ab48"
+    },
+    {
       "path": "docs/architecture/coin-display.md",
       "sha256": "3cdc44b5ebb16c5f615e2a624e5ad3cbb35d65a7487c2bd483363f16548043b1"
     },
     {
-      "path": "docs/architecture/funding-lot-catalog.md",
-      "sha256": "fd56975808e51a67d97d453489287189e98b7332818637cc5b0d28e1fa8f8749"
-    },
-    {
-      "path": "docs/architecture/maintenance-gate.md",
-      "sha256": "63c18612ebfed3432b9cbb726ba0afea3895400dd454b190cf115388ded44de6"
-    },
-    {
       "path": "docs/architecture/operating-reports.md",
       "sha256": "ec71165fe9dcd553cb7034df6925e03556d961d76abd6f3415368c3010061b43"
-    },
-    {
-      "path": "docs/architecture/periodic-budget-prefix-install.md",
-      "sha256": "80731da1da2622453934adcbb8b7512333450f06989263f733505ae968f135f4"
-    },
-    {
-      "path": "docs/architecture/periodic-budget-prefix-profile.md",
-      "sha256": "32325e3c50919edcb26d080efecf3baeaa1cfeb60413ebd9e01017501cd39f8d"
-    },
-    {
-      "path": "docs/architecture/periodic-budget-prefix.md",
-      "sha256": "9f3ddc939d87f711e25a5ea54a7d3eab5905b42be69d479755bad8dd845f1d79"
-    },
-    {
-      "path": "docs/architecture/procurement-attempt-birth.md",
-      "sha256": "f3a86b1bcf74f5d5929a555c94e4c6a92e7efdd0ecfdfe4e9e825b92eaa21293"
-    },
-    {
-      "path": "docs/architecture/procurement-replay.md",
-      "sha256": "04341d114ff85f78cbd70a53a48c313d67b9e4586e4139b32f45396bcfd597eb"
-    },
-    {
-      "path": "docs/architecture/runtime-composer.md",
-      "sha256": "ce5a627b62546917e3ab768c17028035f72052210d982585aad0303a423f7728"
-    },
-    {
-      "path": "docs/architecture/runtime-read-profile.md",
-      "sha256": "75621dca00eea55d19735a9e0cdbc2a2d575e4f0f69145be41a2cd7903464777"
     },
     {
       "path": "docs/architecture/unified-metering.md",
@@ -166,6 +138,10 @@
     {
       "path": "docs/architecture/wallet-sources.md",
       "sha256": "ff767c3b63319f220fe99382837458920f67b5e993446aecadff2e10f2660d7f"
+    },
+    {
+      "path": "docs/archive/README.md",
+      "sha256": "41b3fb4de05ce9ad1f220a8da68fd13975421680c925030c41a13e239ba5930e"
     },
     {
       "path": "docs/decisions/ADR-001-source-strategy.md",
@@ -189,15 +165,15 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "f8f2ef990ee4d8e196d95a46737a70c047e380733ad15cfc410a0d1dd0c0b470"
+      "sha256": "aa378da263cb8c5d3b3e828956e742d5debeed450333b59c69a329988d55ceb2"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "2cb7a70d74052e4a3ef52b38d660dc48456fccd017794226ec0a5aae460349c9"
+      "sha256": "fa9292e7f821691c8c00082824ba0179f19a27b1d7cebc3d10da226a1574a996"
     },
     {
       "path": "docs/design/delivery-plan.md",
-      "sha256": "527190bc16821fd119f91f2e8b20d812448592fef758fbf8e75030d08462f2f6"
+      "sha256": "d1fd2db137ea24c725ba86ff105b6f64349c8acd85e84c06b72d08e26dee754a"
     },
     {
       "path": "docs/design/direction-review-2026-11-14.md",
@@ -225,7 +201,7 @@
     },
     {
       "path": "docs/design/new-api-roadmap.md",
-      "sha256": "f13771386cc411ed4643c63127f1ac0568988166f7bc74e28397944a5be5c642"
+      "sha256": "4f084183d540a8226619f2eb047fde5a4ee78bc97228c6c1fb78f80505d0eb7f"
     },
     {
       "path": "docs/design/overview.md",
@@ -233,7 +209,7 @@
     },
     {
       "path": "docs/design/periodic-products.md",
-      "sha256": "c7109524ccaf84cc5ff1c93e38fee67d21b182aa933783adac7ddd95d3352cfe"
+      "sha256": "25a599914c5c5d0c9707f817859facabce7467471cdd73745f747ee7ebe3b897"
     },
     {
       "path": "docs/design/phase-roadmap.md",
@@ -281,7 +257,7 @@
     },
     {
       "path": "docs/runbooks/development.md",
-      "sha256": "2c0dfea6ae4c4d514943489c03f17eb70f9772ba090848cb7af46c8066c21d81"
+      "sha256": "003ac27890553ee57e156950501f19aff73c95f38c0c730f8b94ae6c8885b498"
     },
     {
       "path": "docs/runbooks/operator-account-recovery.md",
@@ -373,79 +349,11 @@
     },
     {
       "path": "docs/verification/acceptance-workers-2.md",
-      "sha256": "27c6daac22bd97f664f239843d1f6b1e42d673fa104d21c05c31eb623f13ac9e"
-    },
-    {
-      "path": "docs/verification/architecture-basis-proof-v2.json",
-      "sha256": "1edc9518a731d4aaddb6a3150d0e8b54ec6b092c98418e5e0f8ec2e4efd0e2aa"
-    },
-    {
-      "path": "docs/verification/architecture-c0-catalog.json",
-      "sha256": "9f37be4441b81c632179cb5f35c102d9f2c6aa386a74cad54cf84fe4a3d70813"
-    },
-    {
-      "path": "docs/verification/architecture-c0-reader.json",
-      "sha256": "7cddaefe3bc4c5758919712977cd8b17907bfddc8d6f37177471b5a34803dfe7"
-    },
-    {
-      "path": "docs/verification/architecture-complete-sources.json",
-      "sha256": "cb7303aaf886a4fced279119f8190df0b17abcdb045c243df836d9e4e0c1e854"
-    },
-    {
-      "path": "docs/verification/architecture-epoch-observer.json",
-      "sha256": "2104eac3b2a9335e69dab956cff5de473a74a238ea0af47c5e25279b21e6b38a"
-    },
-    {
-      "path": "docs/verification/architecture-funding-financial-graph.json",
-      "sha256": "c4955dbca864a2d2f87908ffcb2caa460ae964b83cb6a1b9affe2e5ed2da96b0"
-    },
-    {
-      "path": "docs/verification/architecture-init-planner.json",
-      "sha256": "5b08eb282a5b2284dabe00ed8cae62e1a2bbebce5ae9fbab6ace4ad639e5f7c5"
-    },
-    {
-      "path": "docs/verification/architecture-maintenance-authority.json",
-      "sha256": "290f659a77950dc393787747fa9ae8468ffbfbb58f7cbb5e76568ef64c466617"
-    },
-    {
-      "path": "docs/verification/architecture-maintenance-gate.json",
-      "sha256": "ff517f3f334b17843ae71e2ae3d06fee2fd907b1d7de9eb0454e69692bf61341"
-    },
-    {
-      "path": "docs/verification/architecture-maintenance-integration-isolation.json",
-      "sha256": "ec9b9b11acb9a488e58d980a51634201345a1bad98f215ef1a92bfbe3641cc09"
-    },
-    {
-      "path": "docs/verification/architecture-maintenance-read-lease.json",
-      "sha256": "aa335b6972e8e27fecc9f701aeca5fb20dfecb1616d827d1f7f154bd6b5fb103"
-    },
-    {
-      "path": "docs/verification/architecture-maintenance-snapshot.json",
-      "sha256": "ffdf3669dff56dbd420c37f7cb74590cbbebd92e3b0b601bd867130d75d95254"
-    },
-    {
-      "path": "docs/verification/architecture-runtime-read-profile.json",
-      "sha256": "2075bf8dc8f84b68ad491a585958bcca020224914b25396afa018e5b67a5ad7b"
-    },
-    {
-      "path": "docs/verification/architecture-source-graphs.json",
-      "sha256": "c9c7f133ed23a27fca7a058af358c8b8d03f841fc563736559d54de5e746a3eb"
-    },
-    {
-      "path": "docs/verification/architecture-source-wallet.json",
-      "sha256": "641f6ce402a2c74c6c45b8e0b4e9f1b0e767fb74863ae30775e36ad6bfdec85a"
+      "sha256": "e713d96c4c69d8efc74d5dab88a1b12b1b9086ac1729ec412ee3482cb8e4a47b"
     },
     {
       "path": "docs/verification/architecture-sync.md",
-      "sha256": "38fc4bebd8d4a2f73c8906529cd7126e7b569ddb8e93790968bd1bcddf88fb44"
-    },
-    {
-      "path": "docs/verification/architecture-wallet-lots.json",
-      "sha256": "5403026c1fc8b4a42c57075c14ded23597454daaabf48dfe8d97107c9076ae0e"
-    },
-    {
-      "path": "docs/verification/architecture-wallet-sequence.json",
-      "sha256": "a5cf39ec1e4bf32359564548cadf7e82ab7baa46ed2b4b04a66be294c94f7248"
+      "sha256": "246d64570be293d1322d6849ba3f0840e712e59077a35b68c396fceeec5b6c6b"
     },
     {
       "path": "docs/verification/assets/architecture-018.png",
@@ -472,160 +380,8 @@
       "sha256": "66c06d16d27d35e1f437950088966fa5f86cd278e6e80817358f82258b8b39a7"
     },
     {
-      "path": "docs/verification/assets/architecture-basis-proof-v2-application.png",
-      "sha256": "7e52ba1a418980a862f48edc713cb63f3c992da4f1072e88079d6c725b002a4d"
-    },
-    {
-      "path": "docs/verification/assets/architecture-basis-proof-v2-detail.png",
-      "sha256": "7a33f4c98f49ce20e2d371eb515be6495a75ebe41d09891db1147df44bc66ae3"
-    },
-    {
-      "path": "docs/verification/assets/architecture-c0-catalog-application.png",
-      "sha256": "a4b2852b620fe5ba8132f480937637773d6b6a4d8cfac55c19263b06375d36b0"
-    },
-    {
-      "path": "docs/verification/assets/architecture-c0-catalog-detail.png",
-      "sha256": "6fb184fb70b48f2a2cf340a344369376638436d3bd87226394e6368781e374bb"
-    },
-    {
-      "path": "docs/verification/assets/architecture-c0-reader-application.png",
-      "sha256": "c9853ef39d6491a689762c96651abd6219b836971cfff8f9652bcbc34fd6d078"
-    },
-    {
-      "path": "docs/verification/assets/architecture-complete-sources-application.png",
-      "sha256": "10d6ba59d6f343feaac96aee5e203d043c888dc3be335572893573ea0e058037"
-    },
-    {
-      "path": "docs/verification/assets/architecture-complete-sources-detail.png",
-      "sha256": "dbc1e6b16f47e6d2e5b4c5e63c483a9daa67958c0c159dbbc92ed10095f338d2"
-    },
-    {
-      "path": "docs/verification/assets/architecture-epoch-observer-application.png",
-      "sha256": "55f9c2ea11d879481fc81920da94e8776b31fbdf384c9d4a07487d5480f19d91"
-    },
-    {
-      "path": "docs/verification/assets/architecture-epoch-observer-detail.png",
-      "sha256": "b5529dda57b0cf8bdad3ca19ea09dd5f1a865da92c79fa03cbaeedad0f3aa6de"
-    },
-    {
-      "path": "docs/verification/assets/architecture-init-planner-application.png",
-      "sha256": "7b04f12c69ffb023b60dd3f957d2dcfbdd15e50c0e15a19ade012fc51ed0f982"
-    },
-    {
-      "path": "docs/verification/assets/architecture-init-planner-detail.png",
-      "sha256": "1a4342bcf816abd1c80e838f99228f249a67e2ea363593a0f224c305ce286037"
-    },
-    {
-      "path": "docs/verification/assets/architecture-maintenance-authority-application.png",
-      "sha256": "c4b466e80c4ca8d4e5d7ef0823f63910aadf2fb59363d85903030ddf469ba08e"
-    },
-    {
-      "path": "docs/verification/assets/architecture-maintenance-authority-detail.png",
-      "sha256": "64c040102b93c90af55306fb2a6a4d433db8a568d9b4199f32fd2b63ae9aa4c2"
-    },
-    {
-      "path": "docs/verification/assets/architecture-maintenance-gate-application.png",
-      "sha256": "590742643b2737858bd3c55f5556c40f26d6bc1715603f4d349b995f57f2433a"
-    },
-    {
-      "path": "docs/verification/assets/architecture-maintenance-gate-detail.png",
-      "sha256": "9cbfa137da2f157ae188f84b9f850eb41ef4b47d1f2161ed7b0c67b817dbd09b"
-    },
-    {
-      "path": "docs/verification/assets/architecture-maintenance-integration-isolation-application.png",
-      "sha256": "70dcb7d8e07e9d1f7b69fb8f20458264ed373631f56d2b4e760cb04af95f9022"
-    },
-    {
-      "path": "docs/verification/assets/architecture-maintenance-integration-isolation-detail.png",
-      "sha256": "d31ce74e5f2f1626e90d335f04507677e6a034cdcab436af4a959fa7ba82a428"
-    },
-    {
-      "path": "docs/verification/assets/architecture-maintenance-read-lease-application.png",
-      "sha256": "4b55f5a38be6e48357cadf3df7f01a8704f468eead653b443a92d62cb7a3234c"
-    },
-    {
-      "path": "docs/verification/assets/architecture-maintenance-read-lease-detail.png",
-      "sha256": "6708e02b6df259d767092f1ae42a96f19ad821b30969c88371f0f8a6571b7078"
-    },
-    {
-      "path": "docs/verification/assets/architecture-maintenance-snapshot-application.png",
-      "sha256": "42b1c5b0d622e6c49d6feb73dd16146ca7f7ac021fa71bd67fc0594a4ae8ab11"
-    },
-    {
-      "path": "docs/verification/assets/architecture-maintenance-snapshot-detail.png",
-      "sha256": "57421ec66ee0fc066dbf0a429dde9d6e2d12d9bc3cdf8573993152b44b46c2c7"
-    },
-    {
       "path": "docs/verification/assets/architecture-payment-proof.png",
       "sha256": "c7e27e0e77e94a6afa0382aacac3310d26f9534df12830d2f0a94aa4e4bdf76f"
-    },
-    {
-      "path": "docs/verification/assets/architecture-periodic-budget-prefix-application.png",
-      "sha256": "502952fc4619eec78f4cd8bb3a95a78e9a038a702dc71d5a39513b59d7453963"
-    },
-    {
-      "path": "docs/verification/assets/architecture-periodic-budget-prefix-detail.png",
-      "sha256": "efa8d6f89435310df11c1c8c263082965ff51136cf9737a16ffd90c2ba616ad3"
-    },
-    {
-      "path": "docs/verification/assets/architecture-periodic-budget-prefix-install-detail.png",
-      "sha256": "cb504257850028bb7ddc3cd83d907d5d036d2109573b922939df047353bf22da"
-    },
-    {
-      "path": "docs/verification/assets/architecture-periodic-budget-prefix-profile-application.png",
-      "sha256": "e36431eb93129d0f442afa5096c63e484004d1565b4b1155beedf388770e027d"
-    },
-    {
-      "path": "docs/verification/assets/architecture-periodic-budget-prefix-profile-detail.png",
-      "sha256": "77414cf3b5097b196e3f0683dc6ae5fca723d92891381df25bc69d5f55c46437"
-    },
-    {
-      "path": "docs/verification/assets/architecture-protected-init-application.png",
-      "sha256": "a0b2250486447d4036aae4eb9ff12f89dc64d1a7472fed56d1c60f6b5114cf89"
-    },
-    {
-      "path": "docs/verification/assets/architecture-protected-init-detail.png",
-      "sha256": "e584b9bef1ec433a513b31c38c0af2ed933c43c0c9a0d6b05bea8ec57ff7b56d"
-    },
-    {
-      "path": "docs/verification/assets/architecture-runtime-composer-application.png",
-      "sha256": "b94ccef5f70ae4901fc0d1251bc93ee1b58eba1d1055c6052cfcd09ab0561958"
-    },
-    {
-      "path": "docs/verification/assets/architecture-runtime-composer-detail.png",
-      "sha256": "b093fb376ec2c410e9ecdb7d01f51937914fd9c44a1dd6b6f6f36bee46017f4c"
-    },
-    {
-      "path": "docs/verification/assets/architecture-runtime-read-profile-application.png",
-      "sha256": "8fa012ef1319b194f05a7cd7cb6db0f39cf5b2b4a29941f6dbaeb34f2e983d47"
-    },
-    {
-      "path": "docs/verification/assets/architecture-runtime-read-profile-detail.png",
-      "sha256": "b31c8823b734fe4e5a18d47e971b74a2a9c4c5b328836a73ba3b43c8a749ad01"
-    },
-    {
-      "path": "docs/verification/assets/architecture-source-wallet-application.png",
-      "sha256": "324d0d7f53d52e89b10361e5fe1d17c8a486d5f3397c007706a33641e2b12a88"
-    },
-    {
-      "path": "docs/verification/assets/architecture-source-wallet-detail.png",
-      "sha256": "1482049c492272d0b04d3a7276e108918cc0fb814e4d8602acec92ba116e4369"
-    },
-    {
-      "path": "docs/verification/assets/architecture-wallet-lots-application.png",
-      "sha256": "2867fd53c6f3324bf5427ed47ee85cfbc3ba265f4e1c6363ea280a86e9c19a97"
-    },
-    {
-      "path": "docs/verification/assets/architecture-wallet-lots-detail.png",
-      "sha256": "a6f56dc69341ea4ae61183f58573bb0a0d3701e9afb0b81581352626d6207dc7"
-    },
-    {
-      "path": "docs/verification/assets/architecture-wallet-sequence-application.png",
-      "sha256": "786cec6c42c66b7228609e9ce1f84a02aa5fc9ed66db6fc807255dacac2acff3"
-    },
-    {
-      "path": "docs/verification/assets/architecture-wallet-sequence-detail.png",
-      "sha256": "dbc1e6b16f47e6d2e5b4c5e63c483a9daa67958c0c159dbbc92ed10095f338d2"
     },
     {
       "path": "docs/verification/assets/console-cost-versions.jpg",
@@ -808,22 +564,6 @@
       "sha256": "1b07392009a66331b08dd6273eda6677b49d58b485726e4c07c4da73effcff54"
     },
     {
-      "path": "docs/verification/assets/procurement-cas-019.png",
-      "sha256": "26d8a5b299add85af7e94937b0cb84836683d25b8b470dcf34c322f11cd3e2c8"
-    },
-    {
-      "path": "docs/verification/assets/procurement-mobile-019.png",
-      "sha256": "79aab6017e8cdd0102d8802e7fcc75b54bc40ea1a362ec878a0ab2a6fabb05c7"
-    },
-    {
-      "path": "docs/verification/assets/procurement-observation-final-019.png",
-      "sha256": "d228cae84465fdfe5e979e8a28bae38c43b8186a56ca7e5fbc78b833c325e057"
-    },
-    {
-      "path": "docs/verification/assets/procurement-settled-019.png",
-      "sha256": "80b0bef478a4b24d6890d51779ec50145228c20cbfecb1ee7165414062a2db6d"
-    },
-    {
       "path": "docs/verification/assets/public-catalog-conflict-020.png",
       "sha256": "06507cf9c435edd366e1123a325f4c09de76f16ca9a7648bf4483bf96db9c941"
     },
@@ -872,24 +612,8 @@
       "sha256": "684d5e40af777c5d39d792e28fa745927419943fec48141c3922279438c2ab02"
     },
     {
-      "path": "docs/verification/basis-proof-v2.json",
-      "sha256": "cccfc6755c5f7935f8afd7116d04cc31f862209a309f8559e41fbb7de3797631"
-    },
-    {
-      "path": "docs/verification/basis-proof-v2.md",
-      "sha256": "31ab97bd6a6915105b7d64cc033496bf299c9eb2f6a906a9635bedcd37ae8535"
-    },
-    {
-      "path": "docs/verification/basis-send-metadata-audit.json",
-      "sha256": "11e0ed3487a49e6d331df6324ea25070d0f0feb08c92d097f0cf86a58d02d850"
-    },
-    {
       "path": "docs/verification/browser-qa.md",
       "sha256": "d51d76334dafb4fed0899c89902001d591a56b554f979dc617e4baa9c7f505b2"
-    },
-    {
-      "path": "docs/verification/c0-integration.json",
-      "sha256": "3f885173c9c45c21969e7bd8816363e0ac45c55dc4ab745dcd3d9ebaa964b622"
     },
     {
       "path": "docs/verification/capacity-diagnostic-key-lock-control-share-run1.json",
@@ -1104,20 +828,12 @@
       "sha256": "9c18087d85f7462a736938820588b24c430c50a067ac660ea9c811d2a8823800"
     },
     {
-      "path": "docs/verification/catalog-startup.json",
-      "sha256": "fbddd29a32657ef26830e09c466862d581d9b7f106cd394c7d6e264aa5f3e52d"
-    },
-    {
-      "path": "docs/verification/catalog-startup.md",
-      "sha256": "94a4f5f25c72c3c4c6366ff95d535990c5445eddc49390c56d588fdcd874406d"
-    },
-    {
       "path": "docs/verification/channel-operations.md",
       "sha256": "36dedab75e2671b17f555e1568cb24d090d61b4137c74f4315c01188a90f5080"
     },
     {
       "path": "docs/verification/ci-package-isolation.md",
-      "sha256": "7dfc70d9773e3a9c2666a263d0374aea50560d164473fa9a7d49f21946104e1e"
+      "sha256": "73d227f634152af900e702b0e2d9ccdeab708b29d14bfa77f27b5fd717d7c671"
     },
     {
       "path": "docs/verification/ci-profile-contract.md",
@@ -1125,15 +841,7 @@
     },
     {
       "path": "docs/verification/commerce-concurrency.md",
-      "sha256": "eaf7f537dd3d9cc638cdf96bb62a4d139fa462ce278186ec0d4064df6efbd441"
-    },
-    {
-      "path": "docs/verification/complete-source-integration.json",
-      "sha256": "79f2e6640db5e7ca94e48d06d256602769371c6d3a5337cd7dbd6957ea4305ca"
-    },
-    {
-      "path": "docs/verification/complete-source-reader.md",
-      "sha256": "9cf15aa25fc2f40e6f9e8ea23ef3b20c6377b1f4023d54bdae82103a0dd1db65"
+      "sha256": "e349885f38e614324b78f1129d4dfbf6f9fe68a98146a554a25e3edfe351f2c3"
     },
     {
       "path": "docs/verification/compose-config-025.json",
@@ -1185,19 +893,11 @@
     },
     {
       "path": "docs/verification/current-mvp.md",
-      "sha256": "1f6eb6e7cd63b072953ed5a32e4cbdf8d388689a2772af966a1e71600bc3fa03"
+      "sha256": "5d98c67617e2e5221249df7500669aa33d6be273a7d6edda16d32fb7e58eb73d"
     },
     {
       "path": "docs/verification/dispatch-read-batches.md",
       "sha256": "bf53b3135e2f78ab97e72585003865383d79733cd00491c05fffd312137511a1"
-    },
-    {
-      "path": "docs/verification/epoch-observer.json",
-      "sha256": "42c8990e1b62fd8298b7db634b71808d630dc7b9f5ba6efe4d8b009979f054f7"
-    },
-    {
-      "path": "docs/verification/epoch-observer.md",
-      "sha256": "3e0180ee347c04ad7c6b338ec8805ffc5229e9613df911cf1b269a86710eea30"
     },
     {
       "path": "docs/verification/final-guard-pool32-concurrency100.json",
@@ -1208,72 +908,8 @@
       "sha256": "ad32307062af27bd7c7428792da967291b87a0922bd31a56a768b760d68202ad"
     },
     {
-      "path": "docs/verification/funding-financial-graph.md",
-      "sha256": "5d41a3a8836c597ded067947ecff2f780b02257311d4d34f56523ff3500b1433"
-    },
-    {
-      "path": "docs/verification/funding-ledger-reader.json",
-      "sha256": "edbd4e9ef2f001512efd2645d37a3e76106630522716f6c8416647851e2b6069"
-    },
-    {
-      "path": "docs/verification/funding-ledger-reader.md",
-      "sha256": "26e5150eaddc10cce93d4216f76df95903a2e8fedea8028083a8d0c3bad58191"
-    },
-    {
-      "path": "docs/verification/funding-ledger-rows.md",
-      "sha256": "ef6c55cfe05177105e4bbce6ef8b18dd9601fc5f54e2a703b70361fd7a335a69"
-    },
-    {
-      "path": "docs/verification/funding-lot-candidate.md",
-      "sha256": "dd1f15faa5654f0a0650499599d1096c21ef813da91030f498947af278daf49e"
-    },
-    {
-      "path": "docs/verification/funding-lot-catalog-collector.json",
-      "sha256": "5cd811413fcf90a4f72b9669d950e0024e46ac02ca02dad68a6f981ea9dabb04"
-    },
-    {
-      "path": "docs/verification/funding-lot-catalog-collector.md",
-      "sha256": "93cdd1fe01bed29c8c9fddf570e39e32006ea46e282cef66d082561bace6cbb7"
-    },
-    {
-      "path": "docs/verification/funding-lot-catalog-peer-template-positions.json",
-      "sha256": "533cfc6c8cb465f641e251e44ee57111f79d5e81bb0f51b43d2937e829c6810d"
-    },
-    {
-      "path": "docs/verification/funding-lot-catalog-peers.md",
-      "sha256": "981c74d20cda0a4a617888cc3c3cc6cfc44638071350fe2fdc17ef86d5b8b743"
-    },
-    {
-      "path": "docs/verification/funding-lot-catalog.json",
-      "sha256": "e867ebe1724ffc5c14143fbd61c7730d90c5e63491973cf80b4f2bebb561758a"
-    },
-    {
-      "path": "docs/verification/funding-lot-catalog.md",
-      "sha256": "35c14edcfdd2ec7a8a5bea70779dbc285a5d29c098ba1b2fdffee8212e959f85"
-    },
-    {
-      "path": "docs/verification/funding-lot-descriptor.json",
-      "sha256": "f8de0520b8a1620dc084134aad9d4d44cc81a399fa147a6926d9b52e00db2826"
-    },
-    {
-      "path": "docs/verification/funding-lot-descriptor.md",
-      "sha256": "b020855e7fcc112fb98feecb1cc20156a87e238b135d257e695363a2d08c44ab"
-    },
-    {
       "path": "docs/verification/funding-lot-planners.md",
-      "sha256": "34d457741a7d050700ef9b862198f9fe2f3e5c84e9bc79db07e43c49a738d872"
-    },
-    {
-      "path": "docs/verification/funding-lot-variants.json",
-      "sha256": "f9f92b5094fb62a06adc58f53b7e186f6808925dee2dc7aef6865fb616ed2ed2"
-    },
-    {
-      "path": "docs/verification/funding-lot-variants.md",
-      "sha256": "c8129b541c76fd659ced313a2177b588249872644404d2cb9cf457df831fc15a"
-    },
-    {
-      "path": "docs/verification/funding-source-links.md",
-      "sha256": "7047a033f70e9e9306d44fbe81b3f0fb4d69a60ff97fc74cc98282a0b7abc568"
+      "sha256": "c58e7135fc7d71d4fe1218190433be330780a90e86bbd97fb3045538d39d6b2c"
     },
     {
       "path": "docs/verification/funding-vouchers-022-browser.json",
@@ -1309,7 +945,7 @@
     },
     {
       "path": "docs/verification/github-ci-authority-run.md",
-      "sha256": "87edcd0118abfdb52e33c6fd07faf870f56ff0277c7a7825dd7479555283f301"
+      "sha256": "31eb672c85018c2428399744129721e7205a342070d60196be1807a5124499a8"
     },
     {
       "path": "docs/verification/github-ci-profile.json",
@@ -1317,7 +953,7 @@
     },
     {
       "path": "docs/verification/github-ci-profile.md",
-      "sha256": "7b7c90be88aa7c61759805de63801464880179e75e078a6e7aeb959d31ebd95b"
+      "sha256": "8116e71cfbc8928973c31a80884f7ac59c8359b34d4b0c580e2f52f8ae1f3df0"
     },
     {
       "path": "docs/verification/github-ci-second-run.json",
@@ -1341,7 +977,7 @@
     },
     {
       "path": "docs/verification/github-initial-delivery.md",
-      "sha256": "5026b5886026d17d1e60ccae7a2309b2aafe4f7a33c2e7689b79c81a3758bf29"
+      "sha256": "b9b230c24346d4db3546065f79ed4a4c99dfd713880b9538ba472354d330be4b"
     },
     {
       "path": "docs/verification/github-readme-design-ci.json",
@@ -1349,19 +985,11 @@
     },
     {
       "path": "docs/verification/github-readme-design-delivery.md",
-      "sha256": "1f0940f070400cff2b9669fba796ce08f1874c964131bc10637db53663cf69d8"
+      "sha256": "c2ec0de6a0ffdac4caa904a7907afcbf443708d28109af2eebc56961bad34d35"
     },
     {
       "path": "docs/verification/implementation.md",
-      "sha256": "6a5d36ace7b5d44a0c7eef411f4095ffb6276d5e89042200d568b133bab8de7d"
-    },
-    {
-      "path": "docs/verification/init-planner.json",
-      "sha256": "7fa2b71f5f18d4b574a131647a13997835538d8e931bf99d6e07aa0cfa44411e"
-    },
-    {
-      "path": "docs/verification/init-planner.md",
-      "sha256": "9af1a6bf5d3348f5fb12993aee322f21081230817085928d1e7758d7fa89ca87"
+      "sha256": "8c563d25d38790523436ffc4329c1e5cf9742ffeb5f1f3a9d8b545313530354e"
     },
     {
       "path": "docs/verification/key-access-policy.md",
@@ -1424,86 +1052,6 @@
       "sha256": "7a658d2f489d62d0c0538f940d18ddb0c048f7998ffc4160a834ba7588254112"
     },
     {
-      "path": "docs/verification/maintenance-authority-integration.json",
-      "sha256": "4367c1f7e603fdf50b97968f6ef340f63f70ba230e871f06104bc6fe1f51c901"
-    },
-    {
-      "path": "docs/verification/maintenance-authority-integration.md",
-      "sha256": "04727ef68b457292a1c342b77cc88e53599220039c35b9447b05d1bbbd0fbc36"
-    },
-    {
-      "path": "docs/verification/maintenance-authority.json",
-      "sha256": "ec9c967692337e3a97c591dcbf769147267953c53fa69df3dbc926738f3a2422"
-    },
-    {
-      "path": "docs/verification/maintenance-authority.md",
-      "sha256": "2df3a7163b9ef1fe5a4a2a4b66ac69dcfa999d5f8cedfbdd502cb1221bca3bdc"
-    },
-    {
-      "path": "docs/verification/maintenance-financial-postgres.md",
-      "sha256": "705141502b3347343598eabde5b9573be3b8491b86a15c261de64f0888f40ff3"
-    },
-    {
-      "path": "docs/verification/maintenance-gate.json",
-      "sha256": "151a069ebe23beb05f30134e73573a7f2a8bb846d134e05d473cfca11f3a5731"
-    },
-    {
-      "path": "docs/verification/maintenance-gate.md",
-      "sha256": "69500c640fd7c7fdba200fbee2489f8acc20fb43805df2d50f86057f4b431f7c"
-    },
-    {
-      "path": "docs/verification/maintenance-integration-isolation-post-audit.json",
-      "sha256": "cec5245d83bda5f8563308f92f2e4be06e1c25fdd0008e86359d60bba44ae3bc"
-    },
-    {
-      "path": "docs/verification/maintenance-integration-isolation.json",
-      "sha256": "d98e266412ea1330705df90e7915b13bcc8e3a7c3e7f2b60f9073679db9a074c"
-    },
-    {
-      "path": "docs/verification/maintenance-integration-isolation.md",
-      "sha256": "f953df6fb5732c4f17d2b66bafc95ee0ba5cf67aad0f4c7a1e7c3a8cb4539ff8"
-    },
-    {
-      "path": "docs/verification/maintenance-read-lease-cleanup.json",
-      "sha256": "172e76cd048197d65c3e3fbb93b0e3b6160471ecaafdd923e2d8f188816d633a"
-    },
-    {
-      "path": "docs/verification/maintenance-read-lease-integration.json",
-      "sha256": "2ceba302e2860a02a4f54593669cec503b4aa0f7f772275af5333918f6e20c1c"
-    },
-    {
-      "path": "docs/verification/maintenance-read-lease-integration.md",
-      "sha256": "1b06d8f1fe1327788f43c7dd21680bb5fbbfd42440f40202c1d66e087f2b366c"
-    },
-    {
-      "path": "docs/verification/maintenance-read-lease-post-serial-audit.json",
-      "sha256": "4c675b02bf303f4c27cc0d2d74ca017a8bc26bd9f2cf24a14123560b40e335e1"
-    },
-    {
-      "path": "docs/verification/maintenance-read-lease.json",
-      "sha256": "ed825da0441cb158d1de810be8d9b9a3a0b4a5f3be0f065fcd221eda85f36460"
-    },
-    {
-      "path": "docs/verification/maintenance-read-lease.md",
-      "sha256": "21f8d110d708474863232c97a9f1329163e2193ae1e802e54c376f7dab5625a4"
-    },
-    {
-      "path": "docs/verification/maintenance-snapshot-integration.json",
-      "sha256": "bde70290321ae589a31644da6a700ee24986d6353124710c5bf94c36150884e1"
-    },
-    {
-      "path": "docs/verification/maintenance-snapshot-integration.md",
-      "sha256": "d89a7b9d92187e2bb8b6e40d4bf230ff7b21ed77cac3bfcb014e0f6238279688"
-    },
-    {
-      "path": "docs/verification/maintenance-snapshot.json",
-      "sha256": "aad9169ef933a42f690d9b745a33f43ff4db0e3e6f6f01a8754f97d48c8d0ca6"
-    },
-    {
-      "path": "docs/verification/maintenance-snapshot.md",
-      "sha256": "bf07ae65749409d7b86fc344375720ba35905e781bb0e74155965fdd2849d9b2"
-    },
-    {
       "path": "docs/verification/metering-vectors.md",
       "sha256": "2124eae5f494514a7717c2edd8d787f369665341343cb006efa0058cb48a749d"
     },
@@ -1513,7 +1061,7 @@
     },
     {
       "path": "docs/verification/migration-snapshot.md",
-      "sha256": "5fea39315f2ec3ba7c703fee78dacf3f054cb97baee9a3cdbb0b911e04842391"
+      "sha256": "236f0790f41ebe5aee83997d154ced8c097271dc33d310f5d40efa6ff78af4fd"
     },
     {
       "path": "docs/verification/model-discovery.md",
@@ -1549,7 +1097,7 @@
     },
     {
       "path": "docs/verification/mvp-status.md",
-      "sha256": "15e9d1a0fc3b9f29f7ea33d7cacfe939b80ea2a719fc37273904ce8e01876568"
+      "sha256": "bc5f23810cf61f43f83a449973d7b513efad66adb3990665187592f7f7c87d00"
     },
     {
       "path": "docs/verification/native-protocols.md",
@@ -1605,7 +1153,7 @@
     },
     {
       "path": "docs/verification/p01-operations-report-metadata.md",
-      "sha256": "62a0c23ac77053d3fde8548d69083c13f55e88ea4eb47e5b1b855446d8423da5"
+      "sha256": "787f4020c5046342a4c49f845c547db096492e7310a2223a539ad197e1dfe178"
     },
     {
       "path": "docs/verification/payment-application-022-browser.json",
@@ -1660,48 +1208,8 @@
       "sha256": "11b7723d310de648b376db08ccffa227ab2d586dbb1d2e75362f6853a578acdb"
     },
     {
-      "path": "docs/verification/periodic-budget-prefix-install.json",
-      "sha256": "9dbdc75ecec4c5296676b9c46879bc8549f3679a5c2f1aa4a73047bd08cadfd8"
-    },
-    {
-      "path": "docs/verification/periodic-budget-prefix-install.md",
-      "sha256": "a50886f1b142820eb57cd7c6a6b73b0defd7bff87445ec0f78788f9866cbed6e"
-    },
-    {
-      "path": "docs/verification/periodic-budget-prefix-profile-ci.json",
-      "sha256": "577df274218fce2b9658eb6f9f658a0d865691eed7784658c92bdedc47d3b77d"
-    },
-    {
-      "path": "docs/verification/periodic-budget-prefix-profile.json",
-      "sha256": "39386aac710a453898322b88ff45f3089c5e7a5de2a71111c86ae5e4e6a4796e"
-    },
-    {
-      "path": "docs/verification/periodic-budget-prefix-profile.md",
-      "sha256": "125b87eac70c5c1a7c30b06277054f54931f47662d53b1a6205c3e3b050bc5c4"
-    },
-    {
-      "path": "docs/verification/periodic-budget-prefix.json",
-      "sha256": "a6f15c19d20d213a916487e8eaa779a4790bc6dfe8fd74d8cc3e85c6df3b1358"
-    },
-    {
-      "path": "docs/verification/periodic-budget-prefix.md",
-      "sha256": "7af66f39c34e9d54ede750eda7a9dfbd5c9968fce6e82c7c404950465b5688a8"
-    },
-    {
       "path": "docs/verification/periodic-budgets.md",
       "sha256": "11d0d9b862aa4625673caaf8cfbc3447e91f304f5a032f7f6471fa59392108e0"
-    },
-    {
-      "path": "docs/verification/periodic-prefix-catalog-cpu.md",
-      "sha256": "24807c3c59e92d71b02d9d7ddfa2d144ab01b5a4b30b74209da6b53ef6daf764"
-    },
-    {
-      "path": "docs/verification/periodic-prefix-catalog-static.md",
-      "sha256": "50ac986a918de41dd2ce0ec9085b30240d3c46d8d6ace879f1bec77f6401ed5d"
-    },
-    {
-      "path": "docs/verification/periodic-prefix-profile-roots.json",
-      "sha256": "b7a7cf424790b89ff4f3bff6f490292e1473cd72f5b4da2f89c0eb1080272bc9"
     },
     {
       "path": "docs/verification/phase0-external-upstream.md",
@@ -1713,11 +1221,11 @@
     },
     {
       "path": "docs/verification/phase1-acceptance-runner.md",
-      "sha256": "00433d325372f3d0493e281af8bbfac64ba7d765f369932e15a8483127ceb11f"
+      "sha256": "d5cdcb5c4be4f989f79acc6019762432b1b831bd13715ac6a1951f93646541a1"
     },
     {
       "path": "docs/verification/phase1-browser-preview.md",
-      "sha256": "24531f483e4b7a8b9c08a43532defd8e70c056cf6053cbcfeba0a14269b7f98a"
+      "sha256": "afef4b9cf61daf48a2d03b16b9b7d8e0b4203dbc79a5f90595e88d2129677b4f"
     },
     {
       "path": "docs/verification/phase1/031-mock-harness.md",
@@ -2689,7 +2197,7 @@
     },
     {
       "path": "docs/verification/phase2/032-implementation.md",
-      "sha256": "9dc39761daa886ed56e6dd71a018acadcfd06583a9f843e2dd74a51f2dee08bd"
+      "sha256": "18721c15a08e936d8d14b19e9116b9f765aa4d66f9d4ba44282fc56744e0d62b"
     },
     {
       "path": "docs/verification/phase3-dynamic-routing.md",
@@ -2705,7 +2213,7 @@
     },
     {
       "path": "docs/verification/pricing-lock-ci.md",
-      "sha256": "9422fa302f367d6b0319a1611b4eb6cda2b45048da5f5c09b1e4d3b616ddd559"
+      "sha256": "ce37f65602766161cc7c73d7d00890e758968afb815f3bccdf3bd8b2f4d71a0b"
     },
     {
       "path": "docs/verification/procurement-019-browser.json",
@@ -2728,136 +2236,8 @@
       "sha256": "dc56c51fb85237e0e0d3c14293bf26cba9644e1b231dab1fb119569dbe414e67"
     },
     {
-      "path": "docs/verification/procurement-account-lock-acl.json",
-      "sha256": "0e255b605017ce873705307335b0f77b724bd18f5a3c5f7a8785d6486014ebeb"
-    },
-    {
-      "path": "docs/verification/procurement-account-lock-acl.md",
-      "sha256": "81a2b8314716871e0d6102d43aeafc1f1f11ec5855bc0125b547985435be21cb"
-    },
-    {
-      "path": "docs/verification/procurement-account-prefix.md",
-      "sha256": "1e8b11db9528ed13c83073ecfc1521911adaebee72e6888169f94c89913a8b8a"
-    },
-    {
       "path": "docs/verification/procurement-accounts.md",
-      "sha256": "ca9e545ab749a4e106ce736b9fc39549b85e0a2541e94fc5f7e0ad1d97328119"
-    },
-    {
-      "path": "docs/verification/procurement-attempt-birth-hardening.json",
-      "sha256": "beeda5819ff7bee27e2867dffeb67177f7b8b34c9a0c8eea9291327ca5b8d5c0"
-    },
-    {
-      "path": "docs/verification/procurement-attempt-birth.md",
-      "sha256": "090db5aaed6fe7e7590822e04f985dc48a99f4e7792fea4e4a3aca94042fae19"
-    },
-    {
-      "path": "docs/verification/procurement-attempt-rules.md",
-      "sha256": "610cf182c31a46ede340e859bea068169aad705848917745ad61095a682f0d2a"
-    },
-    {
-      "path": "docs/verification/procurement-attempt-synchronization.json",
-      "sha256": "ace177595f608ec5cc6ebbfbfc8881f3f5a0f704833542ed9974785c756f5461"
-    },
-    {
-      "path": "docs/verification/procurement-attempt-synchronization.md",
-      "sha256": "6246b44d2d437794aa08b1ffd58db7a06b7b41595f3dee8984e2a02c0c384e27"
-    },
-    {
-      "path": "docs/verification/procurement-budget-maintenance.md",
-      "sha256": "dd8d17588d3fea664f82aa750113295c920394ec0279f2141b732e4ff6cad403"
-    },
-    {
-      "path": "docs/verification/procurement-cost-finish-replay.md",
-      "sha256": "6e8af43710d1b4e7a64a868a134203f6c525fe47879aa1b24a0835b9e7cff76a"
-    },
-    {
-      "path": "docs/verification/procurement-current-source-clocks.md",
-      "sha256": "f3174854ccba09fc66c916e3f5c4f622acb5843d1f13c791c1a73f5088a6034d"
-    },
-    {
-      "path": "docs/verification/procurement-execution-observer.json",
-      "sha256": "de8fb3802bed2a722aadcb2f954be5c4f4457ba3df0ce16c7e8fdb8233c4768d"
-    },
-    {
-      "path": "docs/verification/procurement-execution-observer.md",
-      "sha256": "56e939bff709787a23dad45942ea3f439515b4740ba96e48325aef5eb80b5801"
-    },
-    {
-      "path": "docs/verification/procurement-execution-protocol.json",
-      "sha256": "13769f8a64abd21917ce003bc8e398587f46346e4279a210c9d4245f74296b13"
-    },
-    {
-      "path": "docs/verification/procurement-execution-protocol.md",
-      "sha256": "009da3a436c315c160032af3d8a00fa42e31dc88a8c6a85b47f4078cf30a5341"
-    },
-    {
-      "path": "docs/verification/procurement-execution-runner.json",
-      "sha256": "db62666ec54d30b14c88577234f2f702a75b46ecdb67a92200114a7d796722fb"
-    },
-    {
-      "path": "docs/verification/procurement-execution-runner.md",
-      "sha256": "3b5f609575c4e5096de301ac894d4a789fb680e09ba059bdc985f26a8d2b9bdd"
-    },
-    {
-      "path": "docs/verification/procurement-identity-ci.json",
-      "sha256": "f91f4cb85aa1a57424b8de005bf96e6ca3e38bc4c4f60f6db3eb4926feacf9c1"
-    },
-    {
-      "path": "docs/verification/procurement-identity-ci.md",
-      "sha256": "5630e99268a9d0678bf615fc606110ceae6f2b8a517d6c48c8631a486120e22f"
-    },
-    {
-      "path": "docs/verification/procurement-identity-leaf.json",
-      "sha256": "94893df056f22a89614f128af9663e91161801927738edf68a6138d530d8148e"
-    },
-    {
-      "path": "docs/verification/procurement-identity-leaf.md",
-      "sha256": "fdd60bc5b008361408bed2f9563f034569bf4e6d1f9086cc51bef417f84383ec"
-    },
-    {
-      "path": "docs/verification/procurement-pb-relations.md",
-      "sha256": "1d112ae0f827a9e6fcd75bbcd011e3aa1f9c68c1c20d7c2f27a9473a1967d3cf"
-    },
-    {
-      "path": "docs/verification/procurement-pb-snapshot-dml.md",
-      "sha256": "5546bb763f142462e9f19f39b1adf51c034b37cbef678cde64c271211f957b4f"
-    },
-    {
-      "path": "docs/verification/procurement-prefix-layout.md",
-      "sha256": "6117e7baec278d566d8d5e6560d6d4f036052df921089356c53f61398a467203"
-    },
-    {
-      "path": "docs/verification/procurement-reconciliation-order.md",
-      "sha256": "61e41fb8031c91968647a48960384741fb2933cfe06d4f42419b9649d8b79cc9"
-    },
-    {
-      "path": "docs/verification/procurement-relation-materials.md",
-      "sha256": "53b7c6e24e4ccd6e4604685b7b9553970b1bad63bf8a4bafb79d8bd5f0fdd8d1"
-    },
-    {
-      "path": "docs/verification/procurement-replay-leaves.md",
-      "sha256": "c644821a7bc44f2c3232fa11bf01abbd261e62c9c077814be94ff2c5ab7b8980"
-    },
-    {
-      "path": "docs/verification/procurement-request-birth.md",
-      "sha256": "3050c63b4a1fbede6d72a8677f17ea9481c98363675882502aa0b35adcc522f5"
-    },
-    {
-      "path": "docs/verification/procurement-source-relations.md",
-      "sha256": "9bd1b3a94a1d947dac2fa3243c0d691a34edba2ccc07d0be17d61055d4f7b387"
-    },
-    {
-      "path": "docs/verification/procurement-source-values-continuity.md",
-      "sha256": "01320fc70d1bbea93e244792836c7a68fce70fe9a04c6d9fe1cfa3b350b0fcb3"
-    },
-    {
-      "path": "docs/verification/protected-init-phase.json",
-      "sha256": "ceb0a82d164e9982e17706c1f28e4552e498e40f04ef864bd504c2dc131c4dea"
-    },
-    {
-      "path": "docs/verification/protected-init-phase.md",
-      "sha256": "6544e9b3ede4b8778ca7edcfc9dc6e53b33ce92c8b02c2ef8213a346243dc889"
+      "sha256": "4c1f823024d88fb0fae48fcc27bd74ac1e7bbb32c54295e58f9f58c359d7476b"
     },
     {
       "path": "docs/verification/provider-qualification-baiyang.md",
@@ -2892,30 +2272,6 @@
       "sha256": "d1d9823f28a017d4419e26616fafa43c75485bc27abb8745be2ae309164979f0"
     },
     {
-      "path": "docs/verification/runtime-composer.json",
-      "sha256": "5e1e1e894b6b43d90cd5d4e6590d4781b8e167e86be482c3013623cb662b13ab"
-    },
-    {
-      "path": "docs/verification/runtime-composer.md",
-      "sha256": "5a774e4780b48b2364b6841e484aa110c6bf9bfbdf1ee37c7e8aba238b27e081"
-    },
-    {
-      "path": "docs/verification/runtime-read-profile-roots.json",
-      "sha256": "54f409b88f1c19d1320a15151b4d349502325558af58f69e6ab51723141e9e4b"
-    },
-    {
-      "path": "docs/verification/runtime-read-profile.json",
-      "sha256": "58546fe32e5e659d9091b3ff7e1a949da3deb29a1ad781d749d91bffcae49abc"
-    },
-    {
-      "path": "docs/verification/runtime-read-profile.md",
-      "sha256": "4a159b7970b6c35676f1e9f29292691ca77d5e53fba9a5f6222ea07f65ec67c1"
-    },
-    {
-      "path": "docs/verification/sandbox-capture-links.md",
-      "sha256": "f70b45018b415000fcd1594397b9fc7deba0be6247c882ddcc2bfef42047472e"
-    },
-    {
       "path": "docs/verification/self-service-identity-021-browser.json",
       "sha256": "6959e824eb568974fa4645e6200626dab66369eec28d23c27407b93806de7aa6"
     },
@@ -2930,22 +2286,6 @@
     {
       "path": "docs/verification/self-service-identity.md",
       "sha256": "aaf21d20902b707a4f549338a83095020bb7b064eb736109e9a14774b0e337e7"
-    },
-    {
-      "path": "docs/verification/source-graph-cores.md",
-      "sha256": "cb842867cce58f57e9ffb95c6ed250619430498f5ac24185316ea58425597cc5"
-    },
-    {
-      "path": "docs/verification/source-graph-integration.json",
-      "sha256": "8e25b3aedccfc241d3a58d36c687339e020d354c5b3a6be14d5bdf6fa80bc6db"
-    },
-    {
-      "path": "docs/verification/source-wallet-reader.json",
-      "sha256": "1b11197b9116af418384503f8bb879946808cfdc33ec2500f0cb1b3bf1fff78a"
-    },
-    {
-      "path": "docs/verification/source-wallet-reader.md",
-      "sha256": "e9a3bf3f3e1ea997abecdda3c22c0f20ec71a10f201c9affa657cc14a5d31232"
     },
     {
       "path": "docs/verification/tenant-pricing-023-browser.json",
@@ -2964,36 +2304,12 @@
       "sha256": "bb7bf9eb6e94feedf0d65044d539dc084684c8cf0ea6a7ee51e3a6dc99452c56"
     },
     {
-      "path": "docs/verification/testdata/procurement-account-lock-acl/main.go",
-      "sha256": "141ae824254a72473dabf1aadba9927d8eeff3d02e6841f0354ecbc6c82fc2a1"
-    },
-    {
-      "path": "docs/verification/testdata/procurement-writer-namespace/main.go",
-      "sha256": "dc6dba442cf9992c4665b0708790d3a506cc41b2603d2abd8ff3fb4612e3fb3d"
-    },
-    {
       "path": "docs/verification/unified-metering.json",
       "sha256": "20c25c061fa645664c6c2b06985ee26a47b87d136a8647263e1f7c09610f09fa"
     },
     {
       "path": "docs/verification/unified-metering.md",
-      "sha256": "d87d0176c9ba68fbfdb88f5c4f96fc7952f54b786a4ec3975a4fc22043fb8f46"
-    },
-    {
-      "path": "docs/verification/wallet-lots-rows.json",
-      "sha256": "7e6bb6f425c7e4b4e83534aaa8c3dab9f60b8739192c485934deac3e065cfd54"
-    },
-    {
-      "path": "docs/verification/wallet-lots-rows.md",
-      "sha256": "eb5a4e8ebf153f3e9c54567de1e8a099db39143bbd02ecccbfd72728a68ba1d1"
-    },
-    {
-      "path": "docs/verification/wallet-sequence-rows.json",
-      "sha256": "f6682cc5dedccc6ada90f398a732b2e16cd87967a5c25e6a75f75eaa9b43e351"
-    },
-    {
-      "path": "docs/verification/wallet-sequence-rows.md",
-      "sha256": "1f1fe5245e6346192fda9e40a47a171f451fff955e435deef72598bf3edf164d"
+      "sha256": "242b0b0d054c1fdff6b5b8c5fa49b6a4260a0a510ddf7ebf5ffb7c34623ba0c4"
     },
     {
       "path": "docs/verification/wallet-sources.json",
@@ -6533,7 +5849,7 @@
     },
     {
       "path": "scripts/acceptance-parallel-runner.md",
-      "sha256": "4be73bec62f49420322d9d7c83b3e79ee44c0b4fe381edfb12af0eb2964494e4"
+      "sha256": "9a0ef15ca5b40d37abb608291d1dc8fab210bbfcc52c158603a16b36bac8f2de"
     },
     {
       "path": "scripts/acceptance-parallel-runner.py",
@@ -6645,11 +5961,11 @@
     },
     {
       "path": "scripts/check-architecture/main.go",
-      "sha256": "7dcb3f3f0046e46bc41115a7e5d0d2bff441c590ee07cb2c0019f257fa1bff38"
+      "sha256": "a692b8b2ffc68fbd694f22c60ef2f31f9afacdb3ec50b7545350a9714eb40b1d"
     },
     {
       "path": "scripts/check-architecture/main_test.go",
-      "sha256": "b9c8547d923e76d38cf285e039632c81fcaa6fcca00d5b18df904ada7f995f8b"
+      "sha256": "8ebcd40a77c112915646c40f6f3907163a84adbdb76bc9dfa599591bc1b24a29"
     },
     {
       "path": "scripts/check-go-test-evidence.py",
@@ -7312,204 +6628,12 @@
       "sha256": "1ce2209b9bd6b116ed1c89485f78acac70420409cfab792286bde32baeaa7bcb"
     },
     {
-      "path": "specs/022-self-service-payments/c0-authority-contract.md",
-      "sha256": "8fbadb96f6cdc372f37c2749783f977beecc3c6a02da45357786e9baa860bc5f"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-basis-reader-contract.md",
-      "sha256": "f0adc1f348b5ae12fe1d5d9d28a4f827a089a8b210008236ea2abb38d1ad171b"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-basis-send-metadata-candidate.json",
-      "sha256": "1bd800f0014a159d1528e716275263c7b6c97e6fb91a037d034e1fbbe028684b"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-candidate-regression-contract.md",
-      "sha256": "e84dd91758ca7b2880892c57aaa84ecacf151e3c64f036c517c41405786c3549"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-complete-source-reader-contract.md",
-      "sha256": "e4dfa312b2adee82ef55e15f42abd85c9f4297595013e7fc37fe9ed606933e79"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-core-prototype.sql",
-      "sha256": "37190889e2c805dda53760705c5412d337ae15ae20337ec23cfd85e0c46cbc55"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-customer-key-graph-contract.md",
-      "sha256": "4535714114f1f22c50b0d793a46a1f5fb47cd190db3cc77db42224f7d4c4e909"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-epoch-observer-contract.md",
-      "sha256": "20772af954b11693c1f63140e7e2c29e2522e54815c0af669a0d565b053bb305"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-financial-read-session-contract.md",
-      "sha256": "6b37660031100a0d53b25145a58a59536275696b5e78447e28c6f140cbb8f2e6"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-funding-source-graph-contract.md",
-      "sha256": "6c1f7e46668b71fc06ab2cea624a062c28466af0f218e3909b6182c8ea162b45"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-init-planner-contract.md",
-      "sha256": "6121e35ad4b3e05f3c410a69ec282933e786e9f8fb594e4c42cb5c26b1b5f838"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-ledger-reader-contract.md",
-      "sha256": "84ca1bc87211327ccf8be77b118b5d893d1dc5fdfec5a8100b890674f830fb71"
-    },
-    {
       "path": "specs/022-self-service-payments/c0-lot-contract.md",
-      "sha256": "4562e344c53588dfd2dcdf59bd916a73ac474f9284b61e70f0af060d6e6ce168"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-maintenance-contract.md",
-      "sha256": "eae757344d183ac49bf9399de91c0f0bf913f7f184ae0b1bc8687ece165526c3"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-ordinary-permissions.sql",
-      "sha256": "864a3e5b19a9e7d21d98b6557abf1d4903ca6ced438f1ec0259e786582b0d74e"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-ordinary-public-contract.md",
-      "sha256": "a18f4c31415e8020c384ed827aba40c04b05ce24434be82d70aa4733795abf8d"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-periodic-budget-graph-contract.md",
-      "sha256": "bc543e73ca55d6c16c34e243f1d20e1e9af6e59d634b1830b26631ed3e812303"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-permissions-prototype.sql",
-      "sha256": "08ce933768254f93c7d1e65de0ef9c05ffaff43c2ceec918dd9443caa70bca09"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-permit-contract.md",
-      "sha256": "c2fad4df6759664dfc4215d3f1327b9f103c5b018581cce7d65651eea3ddff7e"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-predecessor-contract.md",
-      "sha256": "c91920fc6354b29d77bf00471f2c56c051a7c7f14afbe8ba65a48e8c08d3bc0f"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-procurement-approval-contract.md",
-      "sha256": "198d12acc4a02496a3e3772f0149beb959e28ce56a58fd4a08a6d687aa7d4df3"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-procurement-attempt-contract.md",
-      "sha256": "f318de6ee262db89cdd7ccc624a322d454652eef403a9f226f2cf9a88b8b61a3"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-procurement-budget-contract.md",
-      "sha256": "cf0c4e0af5cc08e41735c871829791f7675e104e18b7fade880f01a9223baa2c"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-procurement-command-contract.md",
-      "sha256": "c0169799a900d15d9d1d7b708023603a159f8124f06fd29c8b68f358e6e5132b"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-procurement-cost-journal-contract.md",
-      "sha256": "169b2d273dfcdd56e0d5344567cc1f60708740b81d090be0185d8ade68c65ae2"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-procurement-evidence-graph-contract.md",
-      "sha256": "30d7f46451852c7068738ce9cafafa85f31a5164478b16d96458b26b70e4c121"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-procurement-history-read-contract.md",
-      "sha256": "bd8c0d014c8538a2b53f21597d05767bc3956f83580c8d72d4c15e7fbda31ee2"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-production-permissions.sql",
-      "sha256": "9ddeecca3c2e9ec9d26f77bea80c92e4505e07f0f2a4c4bdc75d9e09b02876ae"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-production-schema.sql",
-      "sha256": "e61eb57ec2697fce94be6bac4dd306c86f8b05a339541339dd0fd554f3632047"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-proof-v2-codec-contract.md",
-      "sha256": "e615ef1c8c1fc3fc721e9b8ecf766eb6bdfbe15ff34d0124f99807e1af70dc38"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-protected-init-phase-contract.md",
-      "sha256": "84309749e34fd513b927b4f5a004ecba21fdfc29fbb48f918e3970e106659c27"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-read-lease-contract.md",
-      "sha256": "93120760a306577dca9f8a3cec10891976e208682a59d30e9549ac64c2ff0c40"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-runtime-composer-contract.md",
-      "sha256": "b40a22694a511e3b81ab611ac6e3d618af66105bcf012df8268d108a209466d7"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-runtime-helper-contract.md",
-      "sha256": "acce6837eed6f4487c5fbebec5a3507fb491dd86c7753c534cb6ba77a1c73888"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-runtime-pb-evidence-gap.md",
-      "sha256": "39ad6f2f7d8174f42e54e3a9760e223cb6d7611cfb9189973555c5c5e5536128"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-runtime-read-permissions.sql",
-      "sha256": "97abd87df7e5d0e7a03adae4158470e76ab94d58c9e9d8b92ae792aeb84867c2"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-runtime-read-profile-contract.md",
-      "sha256": "f728d395d00dfd73e07ccc41109c9a9cb7ee295dc940c94177d31e0521f7b499"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-sandbox-capture-link-contract.md",
-      "sha256": "789360542544a26255fb824e9fdad5746056a5d57a3baf83d02c490099cf540c"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-sandbox-catalog-contract.md",
-      "sha256": "80dd51a048fc4b780a9727dc2c63238d12bf1628ce74962b674eef5de4458ef8"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-sandbox-source-graph-contract.md",
-      "sha256": "450af1cab5da001fc1e3e75fd8e31c773de818cd84efcb019b3c07c04f3347d1"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-schema-check-contract.md",
-      "sha256": "b4685346879ca48b518a8cb6e382571711dc26b100032886260595060b5d2742"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-sequence-contract.md",
-      "sha256": "6466b1038d1e5aaaf9db38796da8fd2b554736ad01e11efe2846e3004c5a4abd"
+      "sha256": "a509594efa301e1552f65f39c480465d6f0c42c117bd944f09734ad3b94b75a3"
     },
     {
       "path": "specs/022-self-service-payments/c0-snapshot-contract.md",
-      "sha256": "7e3fdfeea85be50125bf4f030a6a984f42f0155b7af2a50df424f01a143757a7"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-snapshot-lifecycle-contract.md",
-      "sha256": "b066274facb99ec1706f3f44b3127a921b088fd42e83dac6f073fe4441052f21"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-source-link-contract.md",
-      "sha256": "4675d4b0edd3e7bc44db121abeb66e95224e764835e7e8d6c11fa16a612bc3df"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-source-wallet-reader-contract.md",
-      "sha256": "675c0220624b1d40c36e2d958e82288b7aa884a372ab5d9c9a8f0e84ec01e07b"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-verifier-contract.md",
-      "sha256": "de12e7dd1f7638e9c701d075753c8a691a15bcf8621aebe11adee8a02081adfa"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-wallet-lots-rows-contract.md",
-      "sha256": "e0620ff7317b61ddc9a4ce915c6ec2ec8126eb99356c9c84374cbd5416bc682c"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-wallet-readset.json",
-      "sha256": "ea723b504214a3531f84bbf47147ec3a68c226a5a18d218662264c6f58823466"
-    },
-    {
-      "path": "specs/022-self-service-payments/c0-wallet-sequence-rows-contract.md",
-      "sha256": "76fef6209ac47224173ea93ebbe04c678f99f76790e11abed789d65973fd0f0b"
+      "sha256": "db2c4212cccbacfeb206084ea5dd7c46fda4c0c94151389cc3c8bbce0c2e173d"
     },
     {
       "path": "specs/022-self-service-payments/c1-m-mock-contract.md",
@@ -7525,15 +6649,15 @@
     },
     {
       "path": "specs/022-self-service-payments/c1-refund-contract.md",
-      "sha256": "8c1ac9e68dd353838ceb533aa9e1766eb4b6347181206f1854b9d2c2794d594e"
+      "sha256": "b50eb2b2d31229827e3548ec42d8ac658deeea07e8ee8049031fb1eb42ce7063"
     },
     {
       "path": "specs/022-self-service-payments/c2-dispute-contract.md",
-      "sha256": "4da105caa0b53c9a1cd840ce31314a14d4f292c83827eb105dde2ba074bcd2ec"
+      "sha256": "dd5fb9238d23b17dbaab3a714978ec175ead041dcbd34103eecded65f961794e"
     },
     {
       "path": "specs/022-self-service-payments/c3-cross-recovery-contract.md",
-      "sha256": "6228fec493ce7ebf2fb655d48da19b10cc6614c061d3610b3edc61168a84b460"
+      "sha256": "1f4f1236a13c81074ebb13f15afd2f9828feb6624a7a76c56b9374e33e021457"
     },
     {
       "path": "specs/022-self-service-payments/contract.md",
@@ -7541,7 +6665,7 @@
     },
     {
       "path": "specs/022-self-service-payments/plan.md",
-      "sha256": "a910f872341f6c66b29f8d7d9ac623384b05caccaa1403b2948f64bd34db5eb4"
+      "sha256": "e94fde86ce01ec032cad69150a05a8879059f3e31de56264f3ae125d587e1c3d"
     },
     {
       "path": "specs/022-self-service-payments/spec.md",
@@ -7565,7 +6689,7 @@
     },
     {
       "path": "specs/023-periodic-products/b-contract.md",
-      "sha256": "cfa9d252d9e921a0fe5d6a68a13d39f6ab9772f02dfea20792817842a20e6168"
+      "sha256": "011a128c68fdf8b9f940f1ae2855694b001a4e06dff682bc37d53383930b399c"
     },
     {
       "path": "specs/023-periodic-products/b-core.sql",
@@ -7582,262 +6706,6 @@
     {
       "path": "specs/023-periodic-products/b-permissions.sql",
       "sha256": "be4683bf0c179f53fadb069eb25f0fe7c9ca3bf6b3476edb53ec184d55b79c7f"
-    },
-    {
-      "path": "specs/023-periodic-products/b-prefix-candidate.sql",
-      "sha256": "b225c3ff61b735d6830aed1d25edc27bc4784f8e251cb2c1d656196d8d9c630e"
-    },
-    {
-      "path": "specs/023-periodic-products/b-prefix-contract.md",
-      "sha256": "fa2de2dd188da3ad57b97880ef6e5babf558e28d350ec0c6f32fc58a00007e4e"
-    },
-    {
-      "path": "specs/023-periodic-products/b-prefix-install-contract.md",
-      "sha256": "deae955b67a61fabd82934b77564cedf1c17516b9d02af5329312412948623bd"
-    },
-    {
-      "path": "specs/023-periodic-products/b-prefix-permissions.sql",
-      "sha256": "aaea2994d5a79726df8b5c1767b5adb054d14ee8cb81fa12b43b87d24a2f28bf"
-    },
-    {
-      "path": "specs/023-periodic-products/b-prefix-procurement-barrier-gap.md",
-      "sha256": "f07cef794507e9331d8fa331303ede1ba6ff073f67f34157b134799390c2429f"
-    },
-    {
-      "path": "specs/023-periodic-products/b-prefix-profile-contract.md",
-      "sha256": "e572bad0a6ed5c8d8e7367e1a38ad748b390c76426dea31692675e5437d4b657"
-    },
-    {
-      "path": "specs/023-periodic-products/b-prefix-readset.json",
-      "sha256": "2dad293610e6b63adf3306b37a1b2629d26f1de4bcc93eb1c40ddc13688bd4a3"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-account-contract.md",
-      "sha256": "9dea852d65eb4805369bf24bbe44b0e78b8b1d6311d6906af3115000d479ce74"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-account-d1-proposal.md",
-      "sha256": "7f3df7d86e743d43f84c561c591adff85fc27e89de19d131e088a1fbe18ca36d"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-account-ddl-contract.md",
-      "sha256": "1f19bc5654d4ee61b10a9a483b78354d8b9096549224955219a9c191b2b53116"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-account-writer-contract.md",
-      "sha256": "c0f29f90b5801eb718486e4269135fe5b6213caebd5442bcb45a4433588e829f"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-account-writer-dml-fault-contract.md",
-      "sha256": "38353933e54d0522b202bb39aada21e8ef2c8aeababa18a92b198f7083d2b5fd"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-account-writer-fault-matrix.md",
-      "sha256": "5f9803cb3938175d6f1f9d9a966101d72e81ffa6dc6d4dfc7a2e9472db8bb5e5"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-attempt-birth-writer-contract.md",
-      "sha256": "fca49465c9ed59cee6d7eb0597b9bdaa2ad2a1746ee409a349d07c077cc55ab2"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-attempt-fault-deadline-contract.md",
-      "sha256": "fdb1d335f23b76281edabf91373c4c92bfe6b41587458445611116bda909708f"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-attempt-installation-contract.md",
-      "sha256": "7a9df9979e5d5b1ab66acd1102d8ec09ab32d0f75b88948164b4cf055dca0918"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-attempt-rules-contract.md",
-      "sha256": "9f4bc5fca0905abfc151c5abb2b8df6f952cec9fbdabc9ddc5e2e417e4946a5b"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-attempt-synchronization-contract.md",
-      "sha256": "f6c6287bd1a53132b2f1a73286d4c654a8eaaf6602eba0edc195c62d106bf180"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-birth-exact-link-integration-contract.md",
-      "sha256": "586bff4593c7d9ac12ad352b2f61119f81b5adce9d6cd3a9ab9b63bf59533300"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-column-layout-v1.json",
-      "sha256": "e65ff3e978aced6a0d632f7e83f9f8d1f7dba97ce1d7b6e314504a6c146850a7"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-core-dto-contract.md",
-      "sha256": "9d05181f72eaa033931817d4bd8d763a33c1c2dbb44fd7232b97d62603b54c5a"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-correction-original-relations-contract.md",
-      "sha256": "7d14ee8488743a849e1aaac82a659e01ab5857e336257942d35aff721f6493fe"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-cost-ddl-contract.md",
-      "sha256": "9017b2249626973bacc43addcec418e4cee9636090d35cd1ea210badd3342b6e"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-cost-request-contract.md",
-      "sha256": "040bdcda10997e8b7cec162c0faa7e949b6696821f853117f4f99dd6072ca7f7"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-cost-request-d1-proposal.md",
-      "sha256": "3359ea519f8682884210003d2ff478c89fe50297d537aa491fb761289d6bc171"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-effect-relations-contract.md",
-      "sha256": "c3bd7a253495bc9ce5ef749601db089dd2347d3df98538f455c6b87d24015e02"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-exact-link-contract.md",
-      "sha256": "c82fc69b8cd485e0c7a197c662b47449d8aec39f048846d5690950cc8dc269d0"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-exact-link-inventory-v1.json",
-      "sha256": "265717cee6cfd6514c1a10a97a19dd65a8df40136a95f54379c1e9142c32b2ef"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-execution-contract.md",
-      "sha256": "546a87dc0753d3fbdb843dfeb4237ecd5f86f6135aa79a4059cb2936d62809f3"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-executor-adapter-contract.md",
-      "sha256": "49dc8c1eb9dc805c520adaace0f5e395e63da12e53a4b0a44359f4758276cd7d"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-executor-observation-contract.md",
-      "sha256": "9c3815610aae7d46921c24d37beb96d1c67b9feb3d3c91d19eaa4afa76d19fa3"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-executor-transaction-acceptance-contract.md",
-      "sha256": "b091c05b08217c5587b69ce853ace7f58244e413649a9cfc6ba426d3dadfced2"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-executor-transaction-contract.md",
-      "sha256": "a5b9d4279fcca74b0aa59066d6f663fd56543052ecd203ac686769ac6fe35cf0"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-full-acl-contract.md",
-      "sha256": "3c92720bea0bd5aee5b954a1481312ec3f6be6ffda5a8fce732aa0f155361dbd"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-historical-observation-design.md",
-      "sha256": "0498aa653b08d8cad516231469bfd8d9d1d88bad2589d94271dca4108577ccab"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-identity-contract.md",
-      "sha256": "b1df33e929f9d950124f8f052150ed9180a82cbbd5446f302d903f6b907da352"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-observer-acceptance-contract.md",
-      "sha256": "3186fc8c398e3114cf259cc7f618408a3a0e6434e075b57c80a45ca6730950c9"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-original-column-layout-v1.json",
-      "sha256": "34637787ac3a94249752633901ba5aab62a1af9334804e80aa2515ee177a28a8"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-original-core-layout-v1.json",
-      "sha256": "132333daaeb265e1645530816a41fc9ad5205977a8ed8b66f956b6010a2d8e06"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-original-ddl-contract.md",
-      "sha256": "7404ca91b301d2a334b9f949ed1a498d3d3013015fcfa59903baf8bbd25c7b03"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-payload-relations-contract.md",
-      "sha256": "4164f3eddfb373e6d4d1076528536c6c26de3975498d43d8c921b1e9022ce0e0"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-pb-acl-contract.md",
-      "sha256": "c8d41289b76daed96ac0d74146662a8537a1233552dfd6f515719a181cc12132"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-pb-event-relations-contract.md",
-      "sha256": "66b540944b04384d085690a259845d862a0e4a5dbfcac63f8a29d616f5d267d2"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-pb-json-contract.md",
-      "sha256": "dac92b42f29a774f63b3744ab0ab66bebe5b8a37e3b6ca0cd7cee79a0e4a68d1"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-pb-operation-relations-contract.md",
-      "sha256": "adcbc00f597f6f04597bc53ee85bb4b3eb0d4712bc45b8a0f8e5053778a2d4cf"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-pb-snapshot-prefix-contract.md",
-      "sha256": "ae8d2e833b3968302f6a066f2a849c8c5f132d58864b4a96bfab679e0272b2da"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-prefix-design.md",
-      "sha256": "a2bad7818cd37a4f8e46847110db025bfe63e9c9b34771944bdb24cfaf3003d4"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-prospective-executor-contract.md",
-      "sha256": "5df55a99eddd93cd1de5a92f2d061178befe11b555c48b194707b468e36f9857"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-replay-closure-plan.md",
-      "sha256": "2ceac6182063c692676848c40eae1bd78c066be6f35ac60de2d8d3557e543fb9"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-replay-implementation-contract.md",
-      "sha256": "5d783e3008892f0f7f96cc26efb94a5a6c5b08d75b686b5a925b2d55c5854df6"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-replay-read-contract.md",
-      "sha256": "d6c1bbee38ed76a502c4bb85957968fdc14060556cfa9c4cf7811cbce63e1141"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-request-birth-budget-contract.md",
-      "sha256": "b8f495b378989a197ffdfb449b2e4b53f5ff2af67faad841c0ca51a4bcea0892"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-request-birth-catalog-contract.md",
-      "sha256": "4b5e3aed23d12ab17319dffd551c2e7a9728d449824d99a7d1065e509004a4fc"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-request-birth-commit-unknown-contract.md",
-      "sha256": "6a5c1df8324afbb7f58e83c92b9f7b31f6fe63969fb62ad67a4274e0a934076f"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-request-birth-grant-fault-contract.md",
-      "sha256": "d1390beb08c1b65ffe73ab5d5124eef577372349129d36ed60bc6e7eedfd1ee5"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-request-birth-parent-wait-contract.md",
-      "sha256": "271691ace046b502a4057c6653cf8edf27c350353ff2c9e57a695dbf6be91cc0"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-request-birth-pb-wait-contract.md",
-      "sha256": "5e40b7ebb40f2bf9f863a47f2f53788e8e353aeb24e6e240a8b92b58a87c2430"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-request-birth-raw-contract.md",
-      "sha256": "595efaf00067d094261421fd27b9d17699ea80ae5b47446d6d65b5debe09e169"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-request-birth-wait-contract.md",
-      "sha256": "5383cb3238a41da429810fa27c7fb5ec2add6af4db941f39a58ba9154fbb5363"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-request-birth-writer-contract.md",
-      "sha256": "48177a7dbff4256ad4fc5a773442fed763f5f4fc66c0777394062202eacf6ea7"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-schema-contract.md",
-      "sha256": "e21376896756c6711397280c3903f49a67225fe82d738104b5c57fba5d8d39eb"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-source-contract.md",
-      "sha256": "f1b70d0f9a6737cfc2d558c9dba54c11830c3d13aad6de3cf1508856b55727be"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-source-ddl-contract.md",
-      "sha256": "d4c3e16ef686323c082e8b06d23840fd3e18ad1390b52158fe629c07972890cc"
-    },
-    {
-      "path": "specs/023-periodic-products/b-procurement-writer-authority-contract.md",
-      "sha256": "edfa7c449d453eeee5ac439c11c2bf2421d038d825f4e6cb2a8f8645afba39fb"
     },
     {
       "path": "specs/023-periodic-products/b-reader-contract.md",
@@ -7857,11 +6725,7 @@
     },
     {
       "path": "specs/023-periodic-products/c-contract.md",
-      "sha256": "5a33a56a1fde0a9a843d893cbbc2eb340555babe3857a8e9de6de15841a54410"
-    },
-    {
-      "path": "specs/023-periodic-products/c-value-contract.md",
-      "sha256": "5b5e5ec0be6cf78cc75aee861802398b42729ca83abc8e909f0f100acdc9edc2"
+      "sha256": "568aa75a1b596c0f8178b04010c9477d646e4e780609c161afc25eaa6537a28c"
     },
     {
       "path": "specs/023-periodic-products/contract.md",
@@ -7869,7 +6733,7 @@
     },
     {
       "path": "specs/023-periodic-products/plan.md",
-      "sha256": "5dbd1daba2d15ade104da533962c32d348a764ebcf8e035efcadec06da4229ef"
+      "sha256": "9e216c464296955b3738705ed647039ea17dadcf9a111ad047755e02089b852a"
     },
     {
       "path": "specs/023-periodic-products/review.md",
@@ -7889,7 +6753,7 @@
     },
     {
       "path": "specs/024-extension-platform/b0-metering-contract.md",
-      "sha256": "4f31e7dbd72eaf68964be51f05fc7f634feeb63daa838abbb49d4b2883553bdc"
+      "sha256": "1799bdc49046e8885d3eae0f9e427161b4c916933f1122adc640ce46329a6012"
     },
     {
       "path": "specs/024-extension-platform/b0-pure-contract.md",
@@ -7973,7 +6837,7 @@
     },
     {
       "path": "specs/028-unified-metering-media/u-consumer-inventory.md",
-      "sha256": "3c8ec9c5a615e27c8ed6801c1b277fd8b843710ec4beda9c42adce83b8b53fc6"
+      "sha256": "c25749dba5b01b76a3441e1b2e2382bd499825243b46fd369ced1ec0a40d353f"
     },
     {
       "path": "specs/028-unified-metering-media/u-domain-contract.md",
@@ -8081,11 +6945,11 @@
     },
     {
       "path": "specs/040-acceptance-parallelism/plan.md",
-      "sha256": "43ea0aed6c607521b89093ddfed3640c09864213e25f21651c9a30599b628d31"
+      "sha256": "5231c65a9dd4c50da34338b6b31df0f148636d12715feca8f2a84874fdc7b19b"
     },
     {
       "path": "specs/040-acceptance-parallelism/spec.md",
-      "sha256": "0cfd80f66e45cb2ca0dceea9a429ef1e11ee30724db54a8e5e85993accc14019"
+      "sha256": "66b2cab4f5e5ea1db18c2a07587fb43e0898c0fabacdf462f8895b89b8a395c2"
     },
     {
       "path": "specs/041-profit-hybrid-platform/design.md",
@@ -8197,7 +7061,7 @@
     },
     {
       "path": "specs/044-adr005-archive/design.md",
-      "sha256": "cb4384098c76d13a5687efb358f7c48ae4b64a1847a64813f0e1081cc6fac46d"
+      "sha256": "b5b03f8e28f9801938cac46a9bcba96132040da3f7a9b3e58f5ac35e94bd7c2c"
     },
     {
       "path": "specs/044-adr005-archive/spec.md",
@@ -8205,7 +7069,7 @@
     },
     {
       "path": "specs/044-adr005-archive/tasks.md",
-      "sha256": "9ac0f61c3677beeb3174bc4e3bbbf3307c80e4be38abe4281c5a775991aa1e31"
+      "sha256": "042936b8aecd30ea1ed73935c355294769d53fd872d92c376369e32fa8fc3efe"
     },
     {
       "path": "third_party/README.md",

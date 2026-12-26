@@ -2,6 +2,8 @@
 
 ## 默认运行时路径审计（2026-11-10）
 
+> 本节保留当时的审计结论。[044](../../specs/044-adr005-archive/spec.md) 已移除离线维护扫描和 descriptor 工具及其专属消费者，原始材料见[历史归档](../archive/README.md)。
+
 本记录只判断默认构建、启动、迁移和部署链路，不把历史 fixture、维护组合器或离线 descriptor 工具当成当前服务入口。
 
 | 阶段 | 现行入口 | 证据 |
@@ -40,7 +42,7 @@ TEST_DATABASE_URL='postgres://moni_test@127.0.0.1:55439/moni_test?sslmode=disabl
 
 | 分组 | 当前范围 |
 | --- | --- |
-| 结构检查 | 当前架构和采购布局的只读检查 |
+| 结构检查 | 当前架构与上游来源的只读检查 |
 | current-only 安装 | 空库安装、`VerifyCurrent`、追加迁移、历史库/非空库拒迁 |
 | 权限与拒迁 | 实际 LOGIN 角色、APP/worker/payment 边界、历史业务事实拒绝 |
 | 028-U guard | schema/capability/route/retail/supplier 五类全局事实与 request/attempt/observation/finalization/procurement 五类租户事实的十类 guard；canonical、quote、并发、回滚、实际 LOGIN 表面和权限专项 |

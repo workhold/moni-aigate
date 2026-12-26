@@ -2,7 +2,7 @@
 
 2026-11-01。**生产接线仍为设计候选；仅[B0-P精确纯层合同](b0-pure-contract.md)已根冻结并实现，见[纯层验证](../../docs/verification/metering-vectors.md)。尚未追加迁移或接入provider/billing。** 本文给出通用计量层后续接线和唯一同步媒体端点候选；本文较宽的subset/diagnostic registry不在已实现纯层中。B0不注册媒体生成路由，不表示任何供应商/模型已可售；B1必须另过官方语义与真实调用/扣费两道门禁。
 
-依据：[024规格](spec.md)、[合同B–F](contract.md#7-bf的后续冻结出口)、[计划](plan.md)、[验收](acceptance.md)、[模块设计](../../docs/design/extension-platform.md)、[HLD](../../docs/design/HLD.md)、[LLD](../../docs/design/LLD.md)、[018成本路由](../018-cost-aware-routing/spec.md)、[019采购](../019-procurement-accounts/contract.md)、[023-A售价组](../023-periodic-products/a-contract.md)、[023-B事务](../023-periodic-products/b-integration-contract.md)、[022来源候选](../022-self-service-payments/c0-lot-contract.md)、[全钱包序列候选](../022-self-service-payments/c0-sequence-contract.md)、[商品候选](../023-periodic-products/c-contract.md)。来源和商品候选不是已实现前置。
+依据：[024规格](spec.md)、[合同B–F](contract.md#7-bf的后续冻结出口)、[计划](plan.md)、[验收](acceptance.md)、[模块设计](../../docs/design/extension-platform.md)、[HLD](../../docs/design/HLD.md)、[LLD](../../docs/design/LLD.md)、[018成本路由](../018-cost-aware-routing/spec.md)、[019采购](../019-procurement-accounts/contract.md)、[023-A售价组](../023-periodic-products/a-contract.md)、[023-B事务](../023-periodic-products/b-integration-contract.md)、[022来源候选](../022-self-service-payments/c0-lot-contract.md)、[全钱包序列候选](../../docs/archive/specs/022-self-service-payments/c0-sequence-contract.md)、[商品候选](../023-periodic-products/c-contract.md)。来源和商品候选不是已实现前置。
 
 ## 1. 真实代码基线及需要改变的边界
 

@@ -8,9 +8,9 @@
 
 采购U数值已改读原attempt完整supplier界和同域原Rates，数据库新增独立数值guard；采购预期Quote及派发检查已在本次续片切完整原件，详细范围见下段。实际管理端[采购预占列表](../../internal/procurement/store.go)已按存储合同7.2切换原attempt快照/界行，返回supplier Bounds wire及原profile/schema/default，原旧列503已修复；TS/UI同步撤旧字段，缺失/错绑整页失败。[受限APP读取专项](../../internal/server/procurement_meter_integration_test.go)只证明当前局部出口，冻结研究reader仍保持原合同，不顺手改成当前读取。
 
-2026-11-05完整报价续片已将[routecost](../../internal/routecost/quote.go)接入A类[catalog候选](../../internal/catalog/store.go)、[routing](../../internal/routing/cost.go)、[billing报价复验](../../internal/billing/cost_policy.go)与[采购锁后](../../internal/billing/procurement.go)，删除routing.CostQuote/CostScore与内部两价cap镜像。读取原完整canonical/digest，精确有理cap和CompareExactCost不反算每百万，金额只委托metering。普通Store已无prospective分支；显式[ProspectiveStore](../../internal/billing/prospective.go)只接受独立冻结输入，不接受新Quote或提升当前资金方法。它不是B类兼容层，不增报价身份，也不代表已收口全部HTTP/发布指纹/完整guard。
+2026-11-05完整报价续片已将[routecost](../../internal/routecost/quote.go)接入A类[catalog候选](../../internal/catalog/store.go)、[routing](../../internal/routing/cost.go)、[billing报价复验](../../internal/billing/cost_policy.go)与[采购锁后](../../internal/billing/procurement.go)，删除routing.CostQuote/CostScore与内部两价cap镜像。读取原完整canonical/digest，精确有理cap和CompareExactCost不反算每百万，金额只委托metering。普通Store已无prospective分支；显式[ProspectiveStore](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/billing/prospective.go)只接受独立冻结输入，不接受新Quote或提升当前资金方法。它不是B类兼容层，不增报价身份，也不代表已收口全部HTTP/发布指纹/完整guard。
 
-当前[受限APP报价链](../../internal/server/cost_vector_application_integration_test.go)以SET ROLE验证六文本paid/known-zero与unknown政策，另有原价排期跨锁测试；不是独立LOGIN或完整六文本商业出口。B类历史SQL/旧列/迁移范围/pins不升级；原来把current billing当历史业务oracle的组合，现经[test-only编译拒绝边界](../../internal/testsupport/frozenattempt/attempt.go)明确失败，**仅编译，没有恢复历史业务oracle**，也没有以固定错误冒充原业务结果。显式冻结适配器的13参字节单测仍独立通过，实际原库验收须另补；periodicbudget现行billing夹具使用当前canonical测试选择器，55439缺库仍只编译。
+当前[受限APP报价链](../../internal/server/cost_vector_application_integration_test.go)以SET ROLE验证六文本paid/known-zero与unknown政策，另有原价排期跨锁测试；不是独立LOGIN或完整六文本商业出口。B类历史SQL/旧列/迁移范围/pins不升级；原来把current billing当历史业务oracle的组合，现经[test-only编译拒绝边界](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/testsupport/frozenattempt/attempt.go)明确失败，**仅编译，没有恢复历史业务oracle**，也没有以固定错误冒充原业务结果。显式冻结适配器的13参字节单测仍独立通过，实际原库验收须另补；periodicbudget现行billing夹具使用当前canonical测试选择器，55439缺库仍只编译。
 
 `serve` 的实际路径是 [main](../../cmd/moni-aigate/main.go) → [server.New](../../internal/server/server.go) → `catalog.New`、`billing.New`、`procurement.New`、`provider.NewClient`、`routing.NewEngine`。六文本入口由 [gateway](../../internal/server/gateway.go) 编排。现行钱包来源 HTTP 及 `check-wallet-sources` CLI 直接调用 [Store.CheckWalletSources](../../internal/billing/wallet_sources_read.go)，不是扫描旧 proof/profile 后取得运行权。
 
@@ -22,7 +22,7 @@
 | B：冻结研究，保持编译与原拒绝边界 | `billing/funding_financial_read.go`、`billing/procurement_attempt_read.go` → `maintenancescan`/`maintenancetrust` 显式研究接口；`fundinglotscan` → 独立研究组合；`billing.NewProspective`/`procurement.NewProspective` → 显式可选SQL原型 | **不是027线上checker，不要求升级到028向量兼容矩阵**。保留冻结材料与历史fixture，current源/历史不符必须拒绝；不能借028重新签pins或把历史验收升级为current验收 |
 | C：测试材料 | 普通构造器下当前迁移fixture、协议HTTP/SSE fixture、前端DTO fixture，以及B类独立历史fixture | A类fixture随当前合同升级；B类保留其精确历史范围，断言新current被拒绝。两类不得共用“latest迁移”助手冒充相同前提 |
 
-B类定位依据：[金融事实维护组合](../../internal/maintenancescan/funding_financial.go)显式调用 `ReadFundingFinancialFacts`；[采购维护组合](../../internal/maintenancescan/procurement.go)显式调用 `ReadProcurementAttemptBindingFacts`；普通 `server.New` 不调用这些组合、`fundinglotscan` 或 `NewProspective`。现行 [CheckWalletSources](../../internal/billing/wallet_sources_read.go) 检查023正式来源、lot、分配、账本及余额合同，不应被旧静态扫描替换。
+B类定位依据：[金融事实维护组合](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/maintenancescan/funding_financial.go)显式调用 `ReadFundingFinancialFacts`；[采购维护组合](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/maintenancescan/procurement.go)显式调用 `ReadProcurementAttemptBindingFacts`；普通 `server.New` 不调用这些组合、`fundinglotscan` 或 `NewProspective`。现行 [CheckWalletSources](../../internal/billing/wallet_sources_read.go) 检查023正式来源、lot、分配、账本及余额合同，不应被旧静态扫描替换。
 
 ## 2. A类：必须一起替换的当前消费者
 
@@ -76,9 +76,9 @@ B类定位依据：[金融事实维护组合](../../internal/maintenancescan/fun
 
 以下文件中的标量是**冻结历史输入格式**，不是028还要保留的现行合同：
 
-- [funding_financial_read](../../internal/billing/funding_financial_read.go)、[procurement_attempt_read](../../internal/billing/procurement_attempt_read.go)及其raw facts，与[maintenancescan](../../internal/maintenancescan)研究接口保持原范围；它们不被普通serve或 `check-wallet-sources` 调用。
-- [fundinglotscan](../../internal/fundinglotscan) 的固定投影、[fundinglotverify](../../internal/fundinglotverify) 对应纯行算法及独立runtime/proof/profile组合保持冻结；不把current新快照转换回两价两界喂给它们，不新增旧scan兼容矩阵。
-- [billing/prospective](../../internal/billing/prospective.go)、[procurement/prospective](../../internal/procurement/prospective.go)、[procurementexecution](../../internal/procurementexecution) 的CostQuote/13参SQL/观察器属于显式原型，普通构造器不装配。若共同现行类型替换引起编译依赖，应隔离原型自己的冻结DTO/接缝或明确不接受current；不得为编译保留在线scalar分支、重新资格认定旧SQL原型或旁路执行资金操作。
+- [funding_financial_read](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/billing/funding_financial_read.go)、[procurement_attempt_read](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/billing/procurement_attempt_read.go)及其raw facts，与[maintenancescan](https://github.com/workhold/moni-aigate/tree/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/maintenancescan)研究接口保持原范围；它们不被普通serve或 `check-wallet-sources` 调用。
+- [fundinglotscan](https://github.com/workhold/moni-aigate/tree/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/fundinglotscan) 的固定投影、[fundinglotverify](https://github.com/workhold/moni-aigate/tree/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/fundinglotverify) 对应纯行算法及独立runtime/proof/profile组合保持冻结；不把current新快照转换回两价两界喂给它们，不新增旧scan兼容矩阵。
+- [billing/prospective](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/billing/prospective.go)、[procurement/prospective](https://github.com/workhold/moni-aigate/blob/f7fd08586fbceb40026c7d04353656a29eddfa5a/internal/procurement/prospective.go)、[procurementexecution](../../internal/procurementexecution) 的CostQuote/13参SQL/观察器属于显式原型，普通构造器不装配。若共同现行类型替换引起编译依赖，应隔离原型自己的冻结DTO/接缝或明确不接受current；不得为编译保留在线scalar分支、重新资格认定旧SQL原型或旁路执行资金操作。
 
 迁移001–023原材料不改；要求exact original22的研究继续使用 [Original22材料](../../migrations/original22.go)，不能把023或未来迁移追加到其“原22”列表。current源码/迁移集合发生变化后，旧exporter/catalog/source pins按原合同拒绝current是正确边界，不用刷新pins制造通过。冻结历史fixture只验证其声明的历史对象，不能据此称028当前库兼容或027线上checker通过。任何当前入口都不得绕过历史/源绑定检查直调旧reader并误报完整系统认证。
 

@@ -9,7 +9,7 @@
 - 2.3：复用 023-B 客户周期预算，新增安全 402 `budget_exceeded` 字段和 Playground/请求详情的严格投影；没有新增余额或拒绝预占。
 - 2.4/2.5：同租户精确 JSON 缓存、同价 cache-hit finalization/settlement、无 attempt/event/采购事实、已知零供应商成本、TTL 清理和角色/报表隔离。
 
-合同见 [032 设计](../../specs/032-phase2-text-data-plane/design.md) 与 [028-U §6.2.2](../../specs/028-unified-metering-media/u-storage-contract.md)。
+合同见 [032 设计](../../../specs/032-phase2-text-data-plane/design.md) 与 [028-U §6.2.2](../../../specs/028-unified-metering-media/u-storage-contract.md)。
 
 ## 已执行验证
 

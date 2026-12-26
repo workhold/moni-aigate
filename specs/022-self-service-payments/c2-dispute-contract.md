@@ -1,6 +1,6 @@
 # 022-C2：争议、确认拒付、来源偿付与反转合同（设计候选）
 
-2026-11-01。**独立设计候选，未冻结生产SQL、协议版本或资金实现，未执行任何拒付/债务处理。** 依据[022总规格](spec.md)、[总合同§9](contract.md#9-c争议拒付和独立债务)、[C0完整来源](c0-lot-contract.md)、[C0钱包序列](c0-sequence-contract.md)、[C0维护](c0-maintenance-contract.md)、[C1原路退款](c1-refund-contract.md)。C0只有纯分配算法已实现，不具备本片资金前置；现有P协议的争议通知仍是unsupported_effect_review，不能直接改分支应用资金。
+2026-11-01。**独立设计候选，未冻结生产SQL、协议版本或资金实现，未执行任何拒付/债务处理。** 依据[022总规格](spec.md)、[总合同§9](contract.md#9-c争议拒付和独立债务)、[C0完整来源](c0-lot-contract.md)、[C0钱包序列](../../docs/archive/specs/022-self-service-payments/c0-sequence-contract.md)、[C0维护](../../docs/archive/specs/022-self-service-payments/c0-maintenance-contract.md)、[C1原路退款](c1-refund-contract.md)。C0只有纯分配算法已实现，不具备本片资金前置；现有P协议的争议通知仍是unsupported_effect_review，不能直接改分支应用资金。
 
 本稿仅针对本地sandbox原capture，不将模拟争议称为真实银行拒付。正式PSP的争议、暂扣、最终扣回、仲裁、费用、部分撤销与账户负余额均须独立认证。没有真实协议证据时保留未验收，不要求生产客户或真实支付凭据参与本地设计。
 

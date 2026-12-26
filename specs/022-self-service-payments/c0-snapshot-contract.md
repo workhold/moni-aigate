@@ -1,6 +1,6 @@
 # 022-C0-S：caller-owned RR 迁移清单核验（窄片冻结）
 
-2026-11-01，根冻结，允许实现 `migrations.VerifySnapshotTx`。此片是离线维护的依赖，只验证完整嵌入迁移清单，不发行 maintenance permit、epoch 或 proof，不验证对象正文，不接入资金入口；[完整维护合同](c0-maintenance-contract.md)仍为候选。
+2026-11-01，根冻结，允许实现 `migrations.VerifySnapshotTx`。此片是离线维护的依赖，只验证完整嵌入迁移清单，不发行 maintenance permit、epoch 或 proof，不验证对象正文，不接入资金入口；[完整维护合同](../../docs/archive/specs/022-self-service-payments/c0-maintenance-contract.md)仍为候选。
 
 ```go
 func VerifySnapshotTx(ctx context.Context, tx pgx.Tx) error

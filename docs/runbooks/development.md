@@ -127,38 +127,18 @@ make check
 make verify-mvp
 ```
 
-`make test`、`make verify-mvp` 及CI每个runner的Go执行命令均以 `-p 1` 按包串行使用其专用数据库；完整包集合、race与包内显式并发保持。CI使用14组独立runner/数据库：billing、server、A2 attempt各四份，加identity与other，每个测试进程保留原10分钟上限；`make test` 保留其原默认期限与skip条件。随机schema不能隔离同一创建者的全局默认函数权限，因此不要同时对同一专库启动另一条数据库测试命令。串行执行可能更久，本地通过不代表远端CI或容量验收通过；故障证据、修订及覆盖边界见[包隔离验证](../verification/ci-package-isolation.md)。
+本地 Go 测试用 `-p 1` 按包串行运行。同一专库一次只跑一条数据库测试命令，随机 schema 无法隔离同一创建者的全局默认函数权限。CI 使用 10 组独立 runner 和数据库，billing、server 各四组，identity 和 other 各一组。完整 029 默认使用[串行验收](../verification/phase1-acceptance-runner.md)。
 
-直接运行 `go test` 而未设置 `TEST_DATABASE_URL` 会跳过数据库测试；`make verify-mvp` 则在变量缺失时直接失败。默认测试不启用 C0 等独立 opt-in 专项，这些专项及固定 catalog profile 按各自验证合同执行。这样的跳过结果不能替代完整验收。当前五类包归属、14组执行合同见[包隔离验证](../verification/ci-package-isolation.md)；原CI环境与历史范围见[CI 验证](../verification/github-ci-profile.md)、[第三轮记录](../verification/github-ci-third-run.md)及[T2发布记录](../verification/github-ci-authority-run.md)。容量测试需显式开关，复现见[容量报告](../verification/capacity.md)。
-
-B-P4 的纯采购身份 SQL 材料使用独立开关，可在同一专库串行运行；它不安装完整业务 writer。CI 仅在 `other` 分区命令级显式启用，精确差分与权限范围见[叶子验证](../verification/procurement-identity-leaf.md)。
+直接运行 `go test` 未设置 `TEST_DATABASE_URL` 时会跳过数据库测试，`make verify-mvp` 则直接失败。跳过的用例不构成验证证据。CI 中的 billing 分片额外启用原始采购规则差分和报价采样，本地可在同一专库依次执行常规测试和以下专项。
 
 ```sh
-PROCUREMENT_IDENTITY_DATABASE_URL="$TEST_DATABASE_URL" go test -race ./internal/procurementidentity -count=1 -timeout 120s
+PROCUREMENT_ATTEMPT_RULES_DATABASE_URL="$TEST_DATABASE_URL" \
+  go test -race -p 1 ./internal/billing -run '^TestPostgresProcurementAttempt(OriginalRules|QuoteSampling)$' -count=1
 ```
 
-B-P1 周期预算观察来源是独立 SQL 候选，不由普通迁移安装。使用上述专库可单独执行：
-
-```sh
-PB_PREFIX_DATABASE_URL="$TEST_DATABASE_URL" go test -race -p 1 ./internal/periodicbudget -run '^TestPBPrefix' -count=1 -timeout 180s
-go test -race ./internal/periodicbudgetprefix -count=1
-```
-
-fixture 现按B-P2明确应用原001–022，以固定历史材料和同事务核验替代临时“current恰有22项”的guard；再在随机schema的savepoint中原子追加候选/最小权限并用actual APP验证，不随未来latest漂移。CI仅在原`other`分区的Go测试命令显式启用此候选，其他分区和默认本地`make verify-mvp`不自动启用。B-P1原语义证据见[候选验证](../verification/periodic-budget-prefix.md)，本轮安装、权限与复跑边界见[安装验证](../verification/periodic-budget-prefix-install.md)。
+离线资金证明、维护扫描与采购前缀试验已[归档](../archive/README.md)。开发环境无需安装这些历史材料。
 
 项目没有内置管理员账号、默认密码或自动演示余额。各开发环境应使用自己的私有配置和独立测试数据库；不要将账号、恢复码、Key 或数据库文件提交到仓库。
-
-### 资金来源维护库（022-C0）
-
-`internal/maintenancetrust` 已实现 Gate、私有单次 RR Snapshot，以及库级二参 `Attest(ctx, snapshot)` 和 `Permit.Verify(ctx)`。T2 从 Snapshot 内部持有的安装证明出发，在同一原始事务内核对固定迁移 manifest/history、实际维护 LOGIN、全体 runtime 的新鲜停服采样、空安装与完整前驱；Init 最后按账户 ID 的 C 序完整锁行。Permit 复制共享撤销，取消、失败或开始终结后失效，不暴露原连接、事务或任意 SQL 回调。具体合同见[真实维护授权](../../specs/022-self-service-payments/c0-authority-contract.md)。
-
-T0/T1 的历史专项结果见[Gate](../verification/maintenance-gate.md)和[Snapshot](../verification/maintenance-snapshot.md)；本轮 T2 的[真实 PostgreSQL race 专项](../verification/maintenance-authority.md)已通过，333.879秒、89顶层/832父子终态全部PASS；第三轮CI仍只证明其精确旧源码。专项使用独立 `C0_MAINTENANCE_DATABASE_URL` 显式选择上述专库；ordinary public profile 会创建并精确清理随机数据库，不使用父库的 public 作为安装目标。
-
-维护装配位于独立 `internal/maintenancescan`，单向依赖billing、periodicbudget及maintenancetrust→fundinglotcatalog；普通billing/PB/main及领域测试不依赖维护或catalog，依赖门禁同时检查生产与测试图。真正维护消费者仍在初始化时完整认证固定catalog，普通服务不为未调用的维护能力支付初始化成本。Compose与1Panel没有维护装配，也没有生产维护CLI、basis或epoch开账入口；库级新增第七kind的84表来源+lot读取，保留旧68表入口，原Permit绑定的受控读取结果不发行初始化或资金权限；规格目录中的C0 SQL尚非已追加的应用迁移，现行027安装执行完整001–024与`provision`，不执行这些历史候选SQL。
-
-T3首片提供`Permit.BeginScan`、封闭`ReadLease`与账本/PB维护reader。领域包保留原public入口及唯一固定读取算法；窄raw-facts接缝只返回不可信局部事实，不接受或发行authority。maintenancescan仅接受真实`*ReadLease`，私有adapter执行Require→固定schema SELECT与算法→Finish后才构造绑定原Permit的私有结果，不接收外部provider、报告或通过位。两个摘要仍仅为`supplied_ledger_rows`和`periodic_budget_rows`，不发行全来源或开账许可。独立专项使用同一专库的`C0_MAINTENANCE_DATABASE_URL`，重PG测试必须串行；默认`make verify-mvp`不自动打开此专项。实际命令及取消/资源边界见[T3专项](../verification/maintenance-read-lease.md)，整仓结果见[集成记录](../verification/maintenance-read-lease-integration.md)。当前没有可调用的生产维护CLI，请勿据这些库接口自行跳过完整来源/basis/epoch门禁。
-
-依赖隔离按[SDD§7](../../specs/022-self-service-payments/c0-read-lease-contract.md#7-ci-启动回归后的维护集成隔离根冻结)修复远端启动回归。此前本地串行整仓1172.881秒成功保留原版本；精确f572bbd/CI run 41359784155在billing-0原12秒helper、server-2/3原10秒main和other周期核验CLI原60秒观察失败，不能用本地通过替代。原进程、真实双reader/资源界、无权威core、整仓和新精确提交CI须重新验收；本次不修改固定root、SQL/ACL、五秒issuer预算、原测试期限或skip条件。
 
 ## 客户Key来源策略（015）
 
@@ -528,30 +508,3 @@ curl --get http://localhost:8080/api/public/models \
 019须排空升级、owner迁移及provision后启动受限serve。provision原子配置并核验权限，外部group越权导致拒绝并整体回滚；需离线运维修正角色关系。详见[验收记录](../verification/operations-alerts.md)。
 
 `make verify-mvp`的完整Go race套件每包预算为1200秒。真实进程、密码哈希与商业用例增加后，600秒预算不足，当前 server 包实测约601秒；仅延长测试期限，生产密码哈希成本、请求超时和测试断言保持原值。必须显式传专用TEST_DATABASE_URL，跳过数据库测试不算验收。
-
-原[84表来源与钱包读取](../verification/source-wallet-reader.md)的独立opt-in记录仅验证reader：非空C0使用owner RR核真实SQL与算法，当期维护Plan/Init保持16表空并如实报告缺epoch。后续[受保护phase](../verification/protected-init-phase.md)、[独立停服观察](../verification/epoch-observer.md)和[APP runtime](../verification/runtime-composer.md)已按各自合同实现库级候选，预算新证据组合见下文B-P3。不能用旧空安装发行入口或Init lease任意SQL代替protected phase；ReadLease没有SQL只读解析器，固定scanner只发送受审SELECT。正式迁移/CLI及在线writer仍待后续交付。
-
-
-固定109表[basis与v2叶子](../verification/basis-proof-v2.md)为独立库专项：basis使用原迁移隔离schema与只读RR，先验证真实目录/UTF8，再读取原二进制；v2无需数据库，兼容差分放维护包单向引用。二者没有生产CLI，不新增启动参数或要求开发者手工发行证明；不能将CanonicalV2或Summary当运行授权。专库测试须串行并清理，不改同集群预览或全局设置。受保护phase、observer和APP runtime分别在原事务内组合这些原件，新V3使用下述独立112表descriptor；正式迁移、CLI与在线接线仍在后续。
-
-受保护开账的完整维护专项须同时设置 `C0_MAINTENANCE_DATABASE_URL` 与 `MONI_TEST_DATABASE_URL` 指向上述同一专库，再串行运行 `go test -race -p 1 ./internal/maintenancetrust ./internal/maintenancescan ./internal/fundinglotbasis ./internal/fundinglotproof ./internal/fundinglotinit ./internal/fundinglotscan ./internal/fundinglotverify ./scripts/online-dependency-qa -count=1 -timeout 1200s`。前者启用真实Gate/Permit/phase与独立观察器，后者启用basis/seed来源SQL；仅一个开关通过不能替代另一组。本轮实际以900秒预算通过维护包（894.881秒）；新增经营、沙箱和故障场景后，建议为手动串行专项保留1200秒累计测试包预算。产品phase/观察事务累计30秒、原leaf与独立cleanup预算及断言不变。检查具体SKIP和失败，精确执行记录见[事务验证](../verification/protected-init-phase.md)与[观察验证](../verification/epoch-observer.md)。
-
-预算观察前缀专项继续显式使用 `PB_PREFIX_DATABASE_URL` 指向同一专库，串行运行 `go test -race -p 1 ./internal/periodicbudget -run '^TestPBPrefix' -count=1 -timeout 180s`。B-P2 fixture 明确 `ApplyThrough(...022)`，在原 RR RW 的同一 savepoint 核固定历史、安装候选与最小 ACL；不要把候选 SQL 放进普通 main，也不要在候选后重跑旧 `provision`。原历史 API 专项使用 `TEST_DATABASE_URL`：`go test -race ./migrations -run '^TestOriginal22' -count=1`。新包 `periodicbudgetprefixschema` 是纯材料，`testsupport/periodicprefix` 仅用于专库 fixture，没有生产安装命令。证据见[安装验证](../verification/periodic-budget-prefix-install.md)。
-
-### B-P3 预算证据完整组合专项
-
-按[冻结合同](../../specs/023-periodic-products/b-prefix-profile-contract.md)，新显式 `PeriodicPrefixV3` 入口已接入同快照 scanner、basis、完整 catalog、受保护 Plan/Init、独立停服 observer 和 actual APP runtime composer。固定读取为 source 71表/635列、source+wallet 87表/804列、basis 112表/1004列，全 catalog 为128张普通表；source/wallet 的 history 两列另核，basis 已包含 history。旧68/84表和109表入口、旧根与缺证结果保留，不会随新枚举自动升级。详细模块及实际结果见[组合架构](../architecture/periodic-budget-prefix-profile.md)和[组合验证](../verification/periodic-budget-prefix-profile.md)。
-
-针对新 profile 的 PostgreSQL 专项可按以下方式串行运行；三个变量均须指向上文同一个隔离专库。此命令只选择新 profile 专项，旧接口回归、B-P1/B-P2及最终仓库检查仍按各自合同执行：
-
-```sh
-MONI_TEST_DATABASE_URL="$TEST_DATABASE_URL" \
-C0_CATALOG_DATABASE_URL="$TEST_DATABASE_URL" \
-C0_MAINTENANCE_DATABASE_URL="$TEST_DATABASE_URL" \
-go test -race -p 1 ./internal/fundinglotscan ./internal/fundinglotbasis \
-  ./internal/fundinglotcatalog ./internal/maintenancetrust \
-  -run '^(TestPostgresPrefix|TestIndependentPostgresPrefix|TestPeriodicPrefix)' \
-  -count=1 -timeout 1200s
-```
-
-各受保护操作仍只有累计30秒，catalog发行保留5秒子预算；测试包的1200秒覆盖多次独立安装与故障用例，不改变产品期限。普通安装、`migrate`、`provision`、`serve`和Compose不接入此候选。genuine sandbox 专项保留原本地 manifest/nonce 和真实充值来源；本地模拟验证也不代表正式支付或供应商认证。必须检查具体 PASS/SKIP 与清理结果，不能因包返回成功就宣布 B-P3 完整验收。

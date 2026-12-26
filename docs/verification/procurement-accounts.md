@@ -26,15 +26,15 @@
 
 390×844页面body/main宽均390，无水平溢出；测试后恢复视口。console warn/error为空。首轮包SHA-256为 `c1afec200be621090e314252c68e5176e62ae929c622e4b0dc0552217ff0d987`。详见[首轮业务](procurement-019-browser.json)、[首轮清理](procurement-019-harness.json)。
 
-![持久配置冲突回执](assets/procurement-cas-019.png)
+![持久配置冲突回执](../archive/docs/verification/assets/procurement-cas-019.png)
 
-![采购逐次结算](assets/procurement-settled-019.png)
+![采购逐次结算](../archive/docs/verification/assets/procurement-settled-019.png)
 
-![移动布局](assets/procurement-mobile-019.png)
+![移动布局](../archive/docs/verification/assets/procurement-mobile-019.png)
 
 首轮后仅修正人工观察unknown文案为“余额未知”。重新strict构建与嵌入后的最终SHA-256为 `d62e42931573442fd50eb71962d4bc6c251308652dd56e8c3626eb571bdc7400`。另开随机隔离实例，浏览器追加unknown并验证“余额未知”及持久applied回执；通过直接HTTP执行一次本地SSE，再核对客户20/采购22、held0及平衡账本。最终补验没有将首轮CAS操作冒称在新包重做，见[最终业务](procurement-019-final-browser.json)。console warn/error为空。
 
-![最终包的人工余额观察](assets/procurement-observation-final-019.png)
+![最终包的人工余额观察](../archive/docs/verification/assets/procurement-observation-final-019.png)
 
 两轮QA均正常排空；mock各仅收到1次认证SSE，无额外目录/probe请求。schema、角色与listener均确认清理，manifest密码/供应商秘密和本轮自建私密文件移除：[最终清理](procurement-019-final-harness.json)。
 

@@ -6,7 +6,7 @@
 
 `scripts/phase1-acceptance-matrix.json` 固定 41 个唯一 ID 和 82 个必需 Go 测试绑定。`scripts/phase1-acceptance.py --check` 逐包检查测试名存在；正式执行使用 `go test -json` 验证每个必需测试实际得到 PASS，缺失、FAIL 或 SKIP 均使对应项失败。
 
-全局门禁包括静态架构/采购布局、vet/build、前端测试与严格构建、全 Go race、current-only PostgreSQL/Compose 验证。采购 attempt 原始规则差异测试所需的 `PROCUREMENT_ATTEMPT_RULES_DATABASE_URL` 由执行器显式设置为已核验的专用 `TEST_DATABASE_URL`，不能因缺变量产生必需 SKIP。身份与邮件 real-main 使用独立串行套件；支付使用本地沙箱真实进程；文本部署场景使用 031 deterministic mock。控制台项另需同一提交的隔离浏览器桌面与 390px 证据。任何必需门禁失败都不能产生 MVP 完成结论；修复后必须在新干净提交上整单重跑 41 项，不能只复跑失败项。
+全局门禁包括架构与上游来源检查、vet/build、前端测试与严格构建、全 Go race、current-only PostgreSQL/Compose 验证。采购 attempt 原始规则差异测试所需的 `PROCUREMENT_ATTEMPT_RULES_DATABASE_URL` 由执行器显式设置为已核验的专用 `TEST_DATABASE_URL`，不能因缺变量产生必需 SKIP。身份与邮件 real-main 使用独立串行套件；支付使用本地沙箱真实进程；文本部署场景使用 031 deterministic mock。控制台项另需同一提交的隔离浏览器桌面与 390px 证据。任何必需门禁失败都不能产生 MVP 完成结论；修复后必须在新干净提交上整单重跑 41 项，不能只复跑失败项。
 
 ## 自测
 
@@ -99,10 +99,12 @@ scripts/phase1-acceptance.sh --execute \
 
 只有 `summary.json` 的 `overall_status=PASS`、`counts={total:41,pass:41,fail:0,skip:0}` 才表示本地第一阶段清单通过。该结论仍不覆盖真实供应商、正式支付商、生产凭据、生产 SLA、多实例 HA 或第二阶段能力。
 
-## 040 workers=2 候选（默认关闭，当前未通过）
+## 040 双 worker 候选（默认关闭）
 
-040 PR-D 可显式设置 `PHASE1_ACCEPTANCE_PARALLEL_WORKERS=2`，让本入口生成新 run_id、调用专用 VM 协调器执行 14 片/17 part，再进入相同的 current-MVP 与串行尾部。该变量与 `PHASE1_ACCEPTANCE_GO_EVIDENCE_V2` 互斥；未设置时仍执行上文的 serial v1。候选模式必须同时提供新的仓库外 `--artifacts` 和 `--output`，以便同一干净提交连续运行；外部 workers=2 manifest 也必须附同 attempt 的 runner report/proof。具体命令、隔离与缓存边界见[runner 手册](../../scripts/acceptance-parallel-runner.md)。
+**完整 029 默认使用 serial v1。** 不设置 `PHASE1_ACCEPTANCE_PARALLEL_WORKERS` 和 `PHASE1_ACCEPTANCE_GO_EVIDENCE_V2` 即可按上文执行。当前 v2 无法依靠默认测试环境完成严格合并。LiteLLM 只读管理和 New API 转发的两个真实网关测试未获得本地实例与令牌配置，都会产生 [22 项基线](../../specs/040-acceptance-parallelism/spec.md#skip-基线)之外的 SKIP。不能放宽基线，也不能用局部分片或旧报告补齐本轮证据。
 
-去重前第一轮完整 029 已达到 41/41 PASS，但 `wall_seconds=3554.532`，未达整单提速目标；去重后的下一轮仍需实测。历史多轮 workers=2 失败及 workers=1 控制见[workers=2 候选与未通过验收记录](acceptance-workers-2.md)，不得把局部分片、canary 或失败但较快的运行写成本页 41/41 通过。
+仅在诊断并行候选时显式设置 `PHASE1_ACCEPTANCE_PARALLEL_WORKERS=2`，同时提供新的仓库外 `--artifacts` 和 `--output`。该入口与指定外部 manifest 的 `PHASE1_ACCEPTANCE_GO_EVIDENCE_V2` 互斥。外部双 worker manifest 还需同轮 runner report 与双库证明。详见[runner 手册](../../scripts/acceptance-parallel-runner.md)。
 
-去重后的 attested 路径在有效 runner report/proof 下通过 `verify_current_mvp_attested.py` 复用 runner 内部严格合并结果，不再单独执行矩阵合并和九个 current-MVP 的重复源码发现；standalone v2 和 serial v1 不变。第一轮完整 029 为 41/41 PASS 但 `wall_seconds=3554.532`，优化后的下一轮仍需实测，详见[去重优化与整单墙钟](acceptance-workers-2-performance.md)。
+现行计划有 10 个逻辑分片、13 个执行单元。身份分片的四个单元顺序执行并共享本片数据库。带有效 report 的路径通过 `verify_current_mvp_attested.py` 一次性严格校验 100 个 current-MVP 测试和 77 个矩阵唯一测试的并集。成功后才能展开 82 个绑定，独立生命周期和浏览器仍须实跑。
+
+归档前 14 片、17 个执行单元的双 worker 方案去重前整单耗时 3554.532 秒，提交 `d9b55f0` 去重后连续两轮 41/41，整单耗时 2668.525 和 2636.994 秒。详见[历史候选记录](acceptance-workers-2.md)和[去重实测](acceptance-workers-2-performance.md)。这两轮不覆盖现行计划。

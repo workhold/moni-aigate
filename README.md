@@ -7,7 +7,7 @@
 
 **当前版本：`v0.1.0-dev`，持续开发中。核心商业链路已完成限定本地验收；正式收款、生产部署与真实供应商认证尚未完成。**
 
-[系统架构](docs/architecture/README.md) · [本地开发](docs/runbooks/development.md) · [部署手册](docs/runbooks/deployment.md) · [MVP 状态](docs/verification/mvp-status.md) · [交付计划](docs/design/delivery-plan.md)
+[文档索引](docs/README.md) · [系统架构](docs/architecture/README.md) · [本地开发](docs/runbooks/development.md) · [部署手册](docs/runbooks/deployment.md) · [MVP 状态](docs/verification/mvp-status.md) · [交付计划](docs/design/delivery-plan.md)
 
 快速导航：[特点](#定位与特点) · [能力与协议](#能力状态) · [架构](#架构概览) · [本地启动](#本地启动) · [Docker Compose](#docker-compose-部署) · [首次配置](#从部署到第一次-api-调用) · [API 示例](#api-示例) · [配置](#常用配置) · [贡献](#反馈与贡献) · [许可](#license-与来源)
 
@@ -260,7 +260,7 @@ make check
 make verify-mvp
 ```
 
-`make check` 执行只读架构与候选采购列布局检查、Go vet 和前端构建；`make verify-mvp` 额外运行前端测试、Go race 测试和二进制构建，并强制要求测试库配置。Go race 测试还需要启用 CGO 并提供可用的 C 编译器。同一专库的测试包使用 `-p 1` 串行执行，避免 fixture 临时调整创建者全局默认权限时影响其他包；包内的业务并发测试继续执行。独立 opt-in 专项仍须单独执行；跳过的数据库测试不能作为商业验收完成。
+`make check` 执行只读架构检查和上游来源核查、Go vet 和前端构建；`make verify-mvp` 额外运行前端测试、Go race 测试和二进制构建，并强制要求测试库配置。Go race 测试还需要启用 CGO 并提供可用的 C 编译器。同一专库的测试包使用 `-p 1` 串行执行，避免 fixture 临时调整创建者全局默认权限时影响其他包；包内的业务并发测试继续执行。独立 opt-in 专项仍须单独执行；跳过的数据库测试不能作为商业验收完成。
 环境准备与提交要求见[贡献指南](CONTRIBUTING.md)，实际验收范围见 [MVP 状态](docs/verification/mvp-status.md)和[发布验收](docs/verification/mvp-release-qualification.md)。
 
 当前优先完善能力，再推进性能专项。网关额外首字节延迟与模型首 token 时间分开衡量；历史 Mock 结果不能代表当前版本或真实供应商。

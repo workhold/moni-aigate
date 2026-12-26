@@ -424,3 +424,57 @@ func TestStableInventoryAndExternalLinks(t *testing.T) {
 		t.Fatalf("inventory order is unstable: %+v", m.Files)
 	}
 }
+
+func TestArchiveOnlyExemptsStaticHistory(t *testing.T) {
+	root := fixture(t)
+	refreshFixture(t, root)
+	for _, name := range []string{"docs/archive/specs/contract.md", "docs/archive/specs/candidate.sql", "docs/archive/docs/verification/report.json", "docs/archive/docs/verification/image.png"} {
+		writeFixture(t, root, name, "historical evidence\n")
+	}
+	if err := run(root, false, false, "", fixedTime, new(bytes.Buffer)); err != nil {
+		t.Fatalf("archived records changed the active snapshot: %v", err)
+	}
+	active := []string{"CONTRIBUTING.md", "docs/README.md", "docs/archive/README.md", "docs/archive-extra/analysis.json", "docs/archives/candidate.sql", "docs/design/archive/spec.md", "docs/verification/archive/report.json", "specs/docs/archive/test.md"}
+	for _, name := range active {
+		writeFixture(t, root, name, "active\n")
+	}
+	var output bytes.Buffer
+	if err := run(root, false, false, "", fixedTime, &output); err == nil {
+		t.Fatal("active docs and similarly named paths bypassed review")
+	}
+	for _, name := range active {
+		if !strings.Contains(output.String(), "added "+name+"\n") {
+			t.Errorf("missing architecture review for %s", name)
+		}
+	}
+	refreshFixture(t, root)
+	if err := run(root, false, false, "", fixedTime, new(bytes.Buffer)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestArchiveRejectsProgramsAndLinks(t *testing.T) {
+	for _, name := range []string{"run.go", "tool.py", "deploy.sh", "Dockerfile", "workflow.yml", "bin/hidden.go", "vendor/execute.js", "executable.md", "link.json"} {
+		t.Run(name, func(t *testing.T) {
+			root := fixture(t)
+			rel := "docs/archive/" + name
+			full := filepath.Join(root, rel)
+			if name == "link.json" {
+				writeFixture(t, root, "docs/archive/README.md", "active\n")
+				if err := os.Symlink(filepath.Join(root, "internal/test.go"), full); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				writeFixture(t, root, rel, "code\n")
+				if name == "executable.md" {
+					if err := os.Chmod(full, 0755); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			if _, err := inventory(root); err == nil || !strings.Contains(err.Error(), rel) {
+				t.Fatalf("archive must reject %s explicitly, got %v", rel, err)
+			}
+		})
+	}
+}

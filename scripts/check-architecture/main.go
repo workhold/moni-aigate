@@ -23,6 +23,8 @@ import (
 )
 
 const (
+	archiveRoot  = "docs/archive"
+	archiveIndex = archiveRoot + "/README.md"
 	documentPath = "docs/architecture/README.md"
 	historyPath  = "docs/architecture/changes.md"
 	manifestPath = "docs/architecture/architecture-manifest.json"
@@ -183,7 +185,14 @@ func excluded(name string, dir bool) bool {
 	return generatedEvidence || name == ".claude/settings.local.json" || name == ".claude/launch.json" || name == "web/dist" || strings.HasPrefix(name, "web/dist/") || strings.HasPrefix(name, "docs/architecture/.architecture-") || strings.HasSuffix(name, ".tsbuildinfo") || strings.HasSuffix(name, ".DS_Store") || strings.HasSuffix(name, ".pyc") || (!dir && privateEnv)
 }
 
+func inArchive(name string) bool {
+	return name == archiveRoot || strings.HasPrefix(name, archiveRoot+"/")
+}
+
 func covered(name string) bool {
+	if inArchive(name) {
+		return name == archiveIndex
+	}
 	if excluded(name, false) || name == documentPath || name == historyPath || name == manifestPath {
 		return false
 	}
@@ -193,7 +202,7 @@ func covered(name string) bool {
 		}
 	}
 	switch name {
-	case "AGENTS.md", "README.md", "Makefile", "Dockerfile", ".dockerignore", ".gitignore", ".env.example", "go.mod", "go.sum", "docs/research/dependency-provenance.md":
+	case "AGENTS.md", "README.md", "CONTRIBUTING.md", "docs/README.md", "Makefile", "Dockerfile", ".dockerignore", ".gitignore", ".env.example", "go.mod", "go.sum", "docs/research/dependency-provenance.md":
 		return true
 	}
 	switch path.Ext(name) {
@@ -214,6 +223,25 @@ func inventory(root string) ([]fileDigest, error) {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
+		// Inspect the archive before ordinary cache/build exclusions: even a
+		// nested bin/ or vendor/ must not hide executable tools in history.
+		if inArchive(rel) {
+			if d.IsDir() {
+				return nil
+			}
+			switch path.Ext(rel) {
+			case ".md", ".json", ".sql", ".png":
+			default:
+				return fmt.Errorf("unsupported archive file: %s", rel)
+			}
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+			if !info.Mode().IsRegular() || info.Mode().Perm()&0111 != 0 {
+				return fmt.Errorf("archive requires non-executable regular files: %s", rel)
+			}
+		}
 		if excluded(rel, d.IsDir()) {
 			if d.IsDir() {
 				return filepath.SkipDir
