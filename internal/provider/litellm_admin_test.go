@@ -114,3 +114,73 @@ func TestLiteLLMModelInfo(t *testing.T) {
 		t.Fatal("empty key accepted")
 	}
 }
+
+func TestLiteLLMDeploymentProjectsOnlyOrigin(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		base  any
+		want  string
+		valid bool
+	}{
+		{"empty", "", "", true},
+		{"sensitive suffix", "https://HOST.invalid:444/v1/signed?token=opaque#private", "https://host.invalid:444", true},
+		{"default port", "http://gateway.invalid:80/v1", "http://gateway.invalid", true},
+		{"local IPv6", "http://[::1]:4321/v1", "http://[::1]:4321", true},
+		{"userinfo", "https://name:private@api.invalid/v1", "", false},
+		{"missing host", "https:///v1", "", false},
+		{"unsupported scheme", "ftp://example.invalid", "", false},
+		{"non string", 42, "", false},
+		{"invalid port", "https://example.invalid:65536", "", false},
+		{"invalid IPv6", "https://[invalid]:444", "", false},
+		{"malformed URL", "https://example.invalid/%", "", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			deployment, err := parseLiteLLMDeployment(map[string]any{
+				"model_name":     "public",
+				"litellm_params": map[string]any{"model": "upstream", "api_base": test.base},
+				"model_info":     map[string]any{"id": "dep-1", "db_model": true},
+			}, "test-credential")
+			if test.valid {
+				if err != nil || deployment.APIBase != test.want {
+					t.Error("deployment did not project the expected origin")
+				}
+			} else if !errors.Is(err, ErrLiteLLMIncomplete) || deployment.APIBase != "" {
+				t.Error("invalid deployment URL was accepted")
+			}
+		})
+	}
+}
+
+func TestLiteLLMRejectsOpaqueManagementTokenEcho(t *testing.T) {
+	for _, field := range []string{"id", "model_name", "model", "custom_llm_provider", "api_base"} {
+		t.Run(field, func(t *testing.T) {
+			const access = "opaque.mock.credential"
+			upstream := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				params := map[string]any{"model": "upstream"}
+				info := map[string]any{"id": "dep-1", "db_model": true}
+				row := map[string]any{"model_name": "public", "litellm_params": params, "model_info": info}
+				switch field {
+				case "id":
+					info["id"] = "id-" + access
+				case "model_name":
+					row["model_name"] = "model-" + access
+				case "api_base":
+					params["api_base"] = "https://example.invalid/v1?key=" + access
+				default:
+					params[field] = "value-" + access
+				}
+				writer.Header().Set("Content-Type", "application/json")
+				if err := json.NewEncoder(writer).Encode(map[string]any{"data": []any{row}}); err != nil {
+					t.Error(err)
+				}
+			}))
+			t.Cleanup(upstream.Close)
+			port := uint16(upstream.Listener.Addr().(*net.TCPAddr).Port)
+			endpoint := Endpoint{URL: upstream.URL, APIKey: access, Network: NetworkPolicy{AllowHTTP: true, AllowedCIDRs: []string{"127.0.0.0/8"}, AllowedPorts: []uint16{port}}}
+			rows, err := NewClient(ClientOptions{}).ReadLiteLLMModels(t.Context(), endpoint)
+			if !errors.Is(err, ErrLiteLLMIncomplete) || rows != nil {
+				t.Error("management token echo must discard the whole snapshot")
+			}
+		})
+	}
+}

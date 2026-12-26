@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -55,13 +56,16 @@ func (store *Store) LiteLLMTarget(ctx context.Context, channel string) (LiteLLMT
 	return view.LiteLLMTarget, err
 }
 
-func (store *Store) LiteLLMView(ctx context.Context, channel string) (LiteLLMView, error) {
+func (store *Store) LiteLLMView(ctx context.Context, channel string, keys ...string) (LiteLLMView, error) {
 	var view LiteLLMView
 	err := pgx.BeginTxFunc(ctx, store.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		var err error
 		view, err = readLiteLLMTarget(tx.QueryRow(ctx, liteLLMTargetSQL, channel))
 		if err != nil {
 			return err
+		}
+		if !provider.SafeAdminText(view.LastConnection, 80, keys...) {
+			view.LastConnection = ""
 		}
 		if view.ObservationID == "" {
 			return nil
@@ -78,16 +82,47 @@ func (store *Store) LiteLLMView(ctx context.Context, channel string) (LiteLLMVie
 		if err != nil || len(snapshots) == 0 {
 			return err
 		}
-		view.Current = &snapshots[0]
-		if len(snapshots) == 2 {
-			view.Previous = &snapshots[1]
+		// Historical observations may predate origin-only projection. Never
+		// mutate the append-only record or expose a malformed old address.
+		for i := range snapshots {
+			if !snapshots[i].project(keys) {
+				break // an unsafe snapshot cannot serve as a diff baseline
+			}
+			if i == 0 {
+				view.Current = &snapshots[i]
+			} else {
+				view.Previous = &snapshots[i]
+			}
 		}
 		return nil
 	})
 	return view, err
 }
 
+func (snapshot *LiteLLMSnapshot) project(keys []string) bool {
+	if !provider.SafeAdminText(snapshot.Connection, 80, keys...) || !provider.SafeAdminText(snapshot.AdminURL, 512, keys...) {
+		return false
+	}
+	for i, d := range snapshot.Deployments {
+		if !provider.SafeAdminText(d.ID, 256, keys...) || !provider.SafeAdminText(d.ModelName, 256, keys...) ||
+			!provider.SafeAdminText(d.LitellmModel, 256, keys...) ||
+			d.CustomLLMProvider != "" && !provider.SafeAdminText(d.CustomLLMProvider, 64, keys...) {
+			return false
+		}
+		snapshot.Deployments[i].APIBase, _ = provider.LiteLLMOrigin(d.APIBase, keys...)
+	}
+	return true
+}
+
 func (store *Store) RecordLiteLLMObservation(ctx context.Context, target LiteLLMTarget, actor, connection, adminURL, code string, deployments []provider.LiteLLMDeployment) error {
+	deployments = slices.Clone(deployments)
+	for i, deployment := range deployments {
+		origin, valid := provider.LiteLLMOrigin(deployment.APIBase)
+		if !valid {
+			return provider.ErrLiteLLMIncomplete
+		}
+		deployments[i].APIBase = origin
+	}
 	return pgx.BeginFunc(ctx, store.Pool, func(tx pgx.Tx) error {
 		var current string
 		var enabled bool

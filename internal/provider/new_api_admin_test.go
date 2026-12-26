@@ -12,7 +12,7 @@ import (
 )
 
 func TestNewAPIChannelPages(t *testing.T) {
-	for _, scenario := range []string{"complete", "duplicate", "changed total", "short page", "invalid mapping", "redirect"} {
+	for _, scenario := range []string{"complete", "duplicate", "changed total", "short page", "invalid mapping", "echo in mapping", "redirect"} {
 		t.Run(scenario, func(t *testing.T) {
 			var calls atomic.Int32
 			upstream := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
@@ -38,6 +38,8 @@ func TestNewAPIChannelPages(t *testing.T) {
 						items[0]["id"] = 1
 					case "changed total":
 						total = 52
+					case "echo in mapping":
+						items[0]["model_mapping"] = `{"public":"prefix-nap_short"}`
 					case "invalid mapping":
 						items[0]["model_mapping"] = `{"b":"one","b":"two"}`
 					}
@@ -50,6 +52,9 @@ func TestNewAPIChannelPages(t *testing.T) {
 			t.Cleanup(upstream.Close)
 			port := uint16(upstream.Listener.Addr().(*net.TCPAddr).Port)
 			endpoint := Endpoint{URL: upstream.URL, APIKey: "nap_" + strings.Repeat("a", 43), Network: NetworkPolicy{AllowHTTP: true, AllowedCIDRs: []string{"127.0.0.0/8"}, AllowedPorts: []uint16{port}}}
+			if scenario == "echo in mapping" {
+				endpoint.APIKey = "nap_short"
+			}
 			rows, err := NewClient(ClientOptions{}).ReadNewAPIChannels(t.Context(), endpoint)
 			if scenario == "complete" {
 				if err != nil || len(rows) != 51 || rows[50].Weight != "0" || rows[50].Priority != "" || strings.Join(rows[50].Models, ",") != "b,z" {

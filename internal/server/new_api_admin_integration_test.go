@@ -117,6 +117,16 @@ func TestNewAPIAdminReadOnly(t *testing.T) {
 		t.Fatal("unexpected data stored")
 	}
 	assertAdminConnectorContract(t, fixture, channel, direct, access, &calls)
+	if _, err = fixture.pool.Exec(ctx, `INSERT INTO new_api_observations(id,channel_id,channel_version_id,actor,connection_name,admin_url,error_code,channels)
+		VALUES('6f6d1125-4a54-4824-abc6-9710381da553',$1,$2,$3,$4,$5,'','[]'::jsonb)`, channel, version, fixture.actor, "old-"+access, upstream.URL); err != nil {
+		t.Fatal(err)
+	}
+	for _, suffix := range []string{"/new-api", "/admin-connector"} {
+		raw := check("GET", fixture.path(suffix), "", fixture.session, "", 200)
+		if !strings.Contains(string(raw), `"current":null`) {
+			t.Error("unsafe historical connection name was displayed")
+		}
+	}
 }
 
 // assertAdminConnectorContract exercises the generic read-only management plane

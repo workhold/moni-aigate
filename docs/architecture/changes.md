@@ -10373,3 +10373,47 @@ bound quality alert thresholds by alert kind at the HTTP boundary
 - modified `internal/server/alert_test.go`
 
 </details>
+
+## 2026-12-26T12:06:57Z · 89e9e2ab8ee5
+
+收紧 New API 和 LiteLLM 管理投影、管理操作日志与关联头的凭据边界，补网关配置同源浏览器及导出、日志验收。无新数据表、下游写或资金路径变更。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2836 个源文件；本次 33 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/catalog/admin_operations.go`
+- modified `internal/catalog/admin_operations_integration_test.go`
+- modified `internal/catalog/admin_operations_test.go`
+- modified `internal/catalog/litellm_observations.go`
+- modified `internal/catalog/new_api_observations.go`
+- added `internal/provider/admin_projection.go`
+- modified `internal/provider/client.go`
+- added `internal/provider/correlation_boundary_test.go`
+- modified `internal/provider/litellm_admin.go`
+- modified `internal/provider/litellm_admin_test.go`
+- modified `internal/provider/new_api_admin.go`
+- modified `internal/provider/new_api_admin_test.go`
+- modified `internal/server/admin_connector.go`
+- added `internal/server/admin_connector_test.go`
+- modified `internal/server/admin_operations.go`
+- modified `internal/server/admin_operations_integration_test.go`
+- added `internal/server/admin_origin_test.go`
+- modified `internal/server/litellm_admin.go`
+- modified `internal/server/litellm_admin_integration_test.go`
+- modified `internal/server/new_api_admin.go`
+- modified `internal/server/new_api_admin_integration_test.go`
+- modified `internal/server/server.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/phase1_browser_qa_test.py`
+- modified `specs/041-profit-hybrid-platform/p2-admin-operation-journal.md`
+- added `specs/041-profit-hybrid-platform/p2-admin-same-origin.md`
+- modified `specs/041-profit-hybrid-platform/p2-execution-evidence.md`
+- modified `specs/041-profit-hybrid-platform/p2-lite-llm-readonly.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/gateway-config.ts`
+- modified `web/tests/gateway-config.test.mjs`
+
+</details>

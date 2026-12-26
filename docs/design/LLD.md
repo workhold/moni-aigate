@@ -218,6 +218,8 @@ AdminConnector 先只读快照和差异草稿，每资源一个日常写者；ty
 
 操作日志首片已落地为 `admin_operations` 与追加式 `admin_operation_events`。`prepared/dispatching/submitted/unknown` 通过部分唯一索引保证每资源单写者，`unknown` 特意保持非终态以继续占位。任何下游写 I/O 前必须先持久化 operation ID、baseline digest、desired 与 actor；本片不提供 dispatch 端点。启动恢复把所有非终态一律锁为 `unknown` 并用原 ID 核查，因为本地 `prepared` 不能证明请求未发出。`rejected` 必须带 read-back 摘要，状态变更还要求同事务存在匹配事件，越权改写 desired 或绕过事件改 state 都被数据库拒绝。
 
+管理连接和操作日志的[输出合同](../../specs/041-profit-hybrid-platform/p2-admin-same-origin.md)覆盖连接元数据、当前与历史快照、差异计划和操作事件。LiteLLM 的 `api_base` 仅展示站点。管理操作只允许 New API 渠道的 `weight/priority` 与 LiteLLM deployment 的 `blocked`，核查摘要来源仍为管理员。浏览器策略禁止嵌入 frame 与 object。
+
 只读层已落地为 `internal/adminconnector`：`Registry` 按 `channel_kind` 注册适配器，`Capabilities` 恒不声明写能力，`BuildChangePlan` 只产出差异草稿（add/remove/change 与字段前后值），不生成 desired 版本、不持久化、不执行。New API 是首个适配器，复用其既有分页、脱敏与出站策略；LiteLLM 是第二个，用来验证契约对不同资源模型的通用性——它的资源是 deployment 而非渠道，字段里带 `config_source` 区分数据库与 `config.yaml`。`GET /api/platform/channels/:id/admin-connector` 对 admin 与 `platform_observer` 可读，按 `channel_kind` 分发到对应适配器的已存快照，未注册类型返回 `unsupported_kind`，直连渠道返回 404。external commercial、inner retry、订阅成本分摊、媒体/Realtime 动态路由和多币种均留后续独立 SDD。
 
 ### 4.12 041-P0 物理合同与状态机

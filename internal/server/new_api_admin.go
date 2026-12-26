@@ -3,19 +3,15 @@ package server
 import (
 	"context"
 	"errors"
-	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/gin-gonic/gin"
 	"github.com/moni-ai/moni-aigate/internal/catalog"
 	"github.com/moni-ai/moni-aigate/internal/provider"
-	"github.com/moni-ai/moni-aigate/internal/strictjson"
 	"golang.org/x/time/rate"
 )
 
@@ -33,26 +29,12 @@ func (server *Server) newAPIConnections(target catalog.NewAPITarget) ([]newAPICo
 
 func loadNewAPIConnections(path, serviceURL string, cidrs []string) ([]newAPIConnection, bool) {
 	connections := []newAPIConnection{}
-	if path == "" {
-		return connections, true
-	}
-	file, err := os.Open(path)
-	if err != nil {
-		return connections, false
-	}
-	defer file.Close()
-	const maxSize = 256 << 10
-	body, err := io.ReadAll(io.LimitReader(file, maxSize+1))
-	if err != nil {
-		return connections, false
-	}
-	value, err := strictjson.Parse(body, maxSize)
-	entries, ok := value.([]any)
-	if err != nil || !ok || len(entries) > 256 {
+	config := readAdminConnectionFile(path)
+	if !config.valid {
 		return connections, false
 	}
 	seen := map[string]bool{}
-	for _, entry := range entries {
+	for _, entry := range config.entries {
 		fields, _ := entry.(map[string]any)
 		service, _ := fields["service_url"].(string)
 		if service == "" || len(fields) != 4 {
@@ -66,9 +48,9 @@ func loadNewAPIConnections(path, serviceURL string, cidrs []string) ([]newAPICon
 		token, _ := fields["token"].(string)
 		address = strings.TrimSuffix(address, "/")
 		parsed, err := url.Parse(address)
-		if err != nil || parsed.Path != "" || parsed.ForceQuery || strings.ContainsAny(address, "?#") || len(address) > 512 ||
-			strings.TrimSpace(name) == "" || len(name) > 80 || seen[name] || strings.ContainsFunc(name, unicode.IsControl) ||
-			!scopedNewAPIToken.MatchString(token) || strings.Contains(name, token) || strings.Contains(address, token) {
+		if err != nil || parsed.Path != "" || parsed.ForceQuery || strings.ContainsAny(address, "?#") ||
+			seen[name] || !provider.SafeAdminText(name, 80, config.tokens...) || !provider.SafeAdminText(address, 512, config.tokens...) ||
+			!scopedNewAPIToken.MatchString(token) {
 			return []newAPIConnection{}, false
 		}
 		endpoint := provider.Endpoint{URL: address, APIKey: token, Network: catalog.NetworkPolicy(address, cidrs)}

@@ -32,7 +32,7 @@ type Adapter interface {
 | `physical_model_id` / `upstream_model` | FrozenExecution / candidate | 不缺失 |
 | `execution_policy_id` | FrozenExecution | `policy_unbound` |
 | `inner_pool_version` / `inner_pool_digest` | FrozenExecution | `unknown` |
-| `downstream_request_id` | provider 响应头 `X-Request-Id` / `X-Oneapi-Request-Id` | `missing` |
+| `downstream_request_id` | 仅从单值 `X-Request-Id` / `X-Oneapi-Request-Id` 读取，排除渠道凭据回显和已知凭据格式 | 执行观察 `missing`，终态观察 `unknown` |
 | `final_account_alias` | 当前无来源 | `unknown` |
 | `actual_model` | 响应 `model` 字段 | `unknown` |
 | `protocol_outcome` / `transport_end_reason` | 现有 finalization 同源判定 | 不缺失 |

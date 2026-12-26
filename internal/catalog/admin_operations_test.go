@@ -58,20 +58,20 @@ func TestAdminOperationTransitionGraph(t *testing.T) {
 
 func TestCanonicalAdminOperationDigestIsOrderIndependent(t *testing.T) {
 	left, leftDigest, err := CanonicalAdminOperation(PrepareAdminOperationInput{
-		Kind: "litellm", ResourceType: "deployment", ResourceID: "dep-1",
-		BaselineDigest: digestOf("baseline"), Desired: json.RawMessage(`{"b":2,"a":1}`),
+		Kind: "new_api", ResourceType: "channel", ResourceID: "42",
+		BaselineDigest: digestOf("baseline"), Desired: json.RawMessage(`{"weight":2,"priority":-1}`),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	right, rightDigest, err := CanonicalAdminOperation(PrepareAdminOperationInput{
-		Kind: "litellm", ResourceType: "deployment", ResourceID: "dep-1",
-		BaselineDigest: digestOf("baseline"), Desired: json.RawMessage(` { "a" : 1 , "b" : 2 } `),
+		Kind: "new_api", ResourceType: "channel", ResourceID: "42",
+		BaselineDigest: digestOf("baseline"), Desired: json.RawMessage(` { "priority" : -1 , "weight" : 2 } `),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if leftDigest != rightDigest || string(left.Desired) != string(right.Desired) {
+	if leftDigest != digestOf(`{"priority":-1,"weight":2}`) || leftDigest != rightDigest || string(left.Desired) != string(right.Desired) {
 		t.Fatalf("equivalent intents produced different digests: %s vs %s", leftDigest, rightDigest)
 	}
 	if _, _, err = CanonicalAdminOperation(PrepareAdminOperationInput{
@@ -82,8 +82,48 @@ func TestCanonicalAdminOperationDigestIsOrderIndependent(t *testing.T) {
 	}
 	if _, _, err = CanonicalAdminOperation(PrepareAdminOperationInput{
 		Kind: "LiteLLM", ResourceType: "deployment", ResourceID: "dep-1",
-		BaselineDigest: digestOf("baseline"), Desired: json.RawMessage(`{"a":1}`),
+		BaselineDigest: digestOf("baseline"), Desired: json.RawMessage(`{"blocked":true}`),
 	}); err == nil {
 		t.Fatal("non-canonical kind accepted")
+	}
+}
+
+func TestCanonicalAdminOperationOnlyTypedIntent(t *testing.T) {
+	for i, tc := range []struct {
+		kind, typ, id, desired string
+		valid                  bool
+	}{
+		{"new_api", "channel", "42", `{"priority":-3}`, true},
+		{"new_api", "channel", "42", `{"weight":0}`, true},
+		{"litellm", "deployment", "dep-1", `{"blocked":false}`, true},
+		{"litellm", "deployment", "shared", `{"blocked":true}`, true},
+		{"custom", "channel", "42", `{"weight":1}`, false},
+		{"new_api", "deployment", "42", `{"weight":1}`, false},
+		{"new_api", "channel", "042", `{"weight":1}`, false},
+		{"new_api", "channel", "0", `{"weight":1}`, false},
+		{"new_api", "channel", "1", `{"weight":-1}`, false},
+		{"new_api", "channel", "1", `{"priority":1.5}`, false},
+		{"new_api", "channel", "1", `{"priority":9223372036854775808}`, false},
+		{"new_api", "channel", "1", `{"weight":"2"}`, false},
+		{"new_api", "channel", "1", `{"weight":1,"weight":2}`, false},
+		{"new_api", "channel", "1", `{"weight":1}{}`, false},
+		{"new_api", "channel", "1", `{"blocked":false}`, false},
+		{"litellm", "deployment", "dep-1", `{"blocked":null}`, false},
+		{"litellm", "deployment", "dep-1", `{"blocked":0}`, false},
+		{"litellm", "deployment", "dep-1", `{"blocked":"true"}`, false},
+		{"litellm", "deployment", "dep-1", `{"blocked":{"token":"sentinel"}}`, false},
+		{"litellm", "deployment", "dep-1", `{"blocked":false,"api_key":"sentinel"}`, false},
+		{"litellm", "deployment", "dep-1", `{"blocked":true,"b\u006cocked":false}`, false},
+		{"litellm", "deployment", "https://fixture.invalid", `{"blocked":false}`, false},
+		{"litellm", "deployment", "dep-sk-sentinel", `{"blocked":false}`, false},
+		{"litellm", "deployment", "NAP_sentinel", `{"blocked":false}`, false},
+		{"litellm", "deployment", "mg_live_sentinel", `{"blocked":false}`, false},
+	} {
+		_, _, err := CanonicalAdminOperation(PrepareAdminOperationInput{
+			Kind: tc.kind, ResourceType: tc.typ, ResourceID: tc.id, BaselineDigest: digestOf("baseline"), Desired: json.RawMessage(tc.desired),
+		})
+		if (err == nil) != tc.valid {
+			t.Errorf("typed intent case %d valid=%t, err=%v", i, tc.valid, err)
+		}
 	}
 }

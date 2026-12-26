@@ -179,6 +179,8 @@ PR-D 已实现最多两个 worker 的 14 片调度、双活动 cluster 的同名
 
 [管理操作日志首片](../../specs/041-profit-hybrid-platform/p2-admin-operation-journal.md)为下游网关写建立可恢复的操作事实。下游写与本地事务不同：请求一旦发出就可能已生效，而 aigate 只看到超时，换 ID 重发会重复应用。因此任何下游写之前先持久化 operation ID、baseline 摘要、desired 与操作者，每资源同时只允许一个非终态操作，启动时把所有非终态锁为 `unknown` 并用原 ID 核查——本地 `prepared` 不能证明请求未发出。只有带 read-back 证据才能终结为 `rejected`，新 desired 必须等原事实明确。本片只落状态机与持久化，不调用下游写接口。
 
+[管理面同源边界](../../specs/041-profit-hybrid-platform/p2-admin-same-origin.md)要求浏览器只连接 aigate。服务端读取外部管理数据后只投影允许展示的字段，操作日志只接收按资源定义的配置与固定核查原因。历史记录在读取时过滤，保持原事实不变。
+
 [网关监控首片](../../specs/041-profit-hybrid-platform/p2-request-impact.md)按文本推理 HTTP 入口计数，包含准入前拒绝。单活动实例内按分钟聚合七天，重启重新累计，界面展示实际覆盖时间。上游协议完成、本地完整写出和账务结算分别取证，监控读取不访问供应商或改变路由。
 
 [上游质量](../../specs/041-profit-hybrid-platform/p2-upstream-quality.md)从持久文本尝试读取渠道版本排行、模型协议成功率、流式首内容延迟、已确认 Token 和分币采购成本。首跳失败与回退后协议完成独立可见。按尝试创建窗口、实际版本、上游模型与异常状态打开调用记录，再进入原请求查单。

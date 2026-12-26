@@ -40,8 +40,9 @@ function parseDeployment(value: unknown): LiteLLMDeployment {
   const row = commerceObject(value, ['id', 'model_name', 'litellm_model', 'custom_llm_provider', 'api_base', 'db_model', 'input_cost_per_token', 'output_cost_per_token'])
   const apiBase = row.api_base === '' ? '' : (() => {
     const raw = commerceText(row.api_base, 512)
-    const url = new URL(raw)
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) invalid()
+    let url: URL
+    try { url = new URL(raw) } catch { return invalid() }
+    if (!['http:', 'https:'].includes(url.protocol) || url.origin !== raw) invalid()
     return raw
   })()
   return {

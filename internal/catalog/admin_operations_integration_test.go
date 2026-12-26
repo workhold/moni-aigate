@@ -111,6 +111,20 @@ func TestAdminOperationSingleWriterAndRecovery(t *testing.T) {
 	if _, err = store.PrepareAdminOperation(ctx, actor, input, digest); !errors.Is(err, ErrAdminOperationConflict) {
 		t.Fatalf("unknown released the writer slot: %v", err)
 	}
+	// Neither a reason code alone nor another outcome's evidence may release the lock.
+	for _, tc := range []struct {
+		to             AdminOperationState
+		reason, digest string
+	}{
+		{AdminOperationApplied, "applied_confirmed", ""},
+		{AdminOperationPartialNeedsReview, "partial_needs_review", ""},
+		{AdminOperationApplied, "not_applied_confirmed", digestOf("readback")},
+		{AdminOperationRejected, "free text sentinel", digestOf("readback")},
+	} {
+		if _, err := store.TransitionAdminOperation(ctx, actor, first.ID, AdminOperationUnknown, tc.to, tc.reason, tc.digest); !errors.Is(err, ErrAdminOperationTransition) {
+			t.Errorf("invalid reconcile to %s accepted: %v", tc.to, err)
+		}
+	}
 	// Reconcile with evidence resolves it and frees the slot.
 	readback := digestOf("readback")
 	resolved, err := store.TransitionAdminOperation(ctx, actor, first.ID, AdminOperationUnknown, AdminOperationRejected, "confirmed not applied", readback)
@@ -122,7 +136,7 @@ func TestAdminOperationSingleWriterAndRecovery(t *testing.T) {
 		t.Fatalf("terminal operation did not free the slot: %+v %v", third, err)
 	}
 	_, events, err = store.AdminOperation(ctx, first.ID)
-	if err != nil || len(events) != 2 || events[1].ReadbackDigest != readback {
+	if err != nil || len(events) != 2 || events[1].ReadbackDigest != readback || events[1].Reason != "not_applied_confirmed" {
 		t.Fatalf("reconcile event not appended: %+v %v", events, err)
 	}
 	// Original desired is immutable even across state changes.

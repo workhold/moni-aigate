@@ -1,18 +1,19 @@
 package catalog
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/moni-ai/moni-aigate/internal/strictjson"
 )
 
 // AdminOperationState is the downstream-write lifecycle. Non-terminal states
@@ -37,8 +38,8 @@ var (
 )
 
 var (
-	adminOperationKind       = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
-	adminOperationResource   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$`)
+	adminDeploymentID        = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$`)
+	adminCredentialMarker    = regexp.MustCompile(`(?i)(^|[-_])(sk-|nap_|mg_|bearer[-_]|api[-_]?key[-_]|token[-_]|secret[-_]|gh[pousr]_|github_pat_|xox[baprs]-)`)
 	adminOperationDigestText = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
@@ -95,31 +96,116 @@ type PrepareAdminOperationInput struct {
 	Desired        json.RawMessage
 }
 
+func validAdminOperationResource(kind, resourceType, id string) bool {
+	switch kind {
+	case "new_api":
+		channel, err := strconv.ParseInt(id, 10, 64)
+		return resourceType == "channel" && err == nil && channel > 0 && strconv.FormatInt(channel, 10) == id
+	case "litellm":
+		return resourceType == "deployment" && adminDeploymentID.MatchString(id) && !adminCredentialMarker.MatchString(id)
+	default:
+		return false
+	}
+}
+
+// Only typed management controls may enter the journal. Never retain arbitrary
+// configuration objects or downstream strings, including on a partial match.
+func canonicalAdminDesired(kind string, raw json.RawMessage) (json.RawMessage, error) {
+	value, err := strictjson.Parse(raw, 64<<10)
+	object, ok := value.(map[string]any)
+	if err != nil || !ok || len(object) == 0 {
+		return nil, ErrInvalid
+	}
+	switch kind {
+	case "new_api":
+		for key, value := range object {
+			number, ok := value.(json.Number)
+			if !ok || (key != "priority" && key != "weight") {
+				return nil, ErrInvalid
+			}
+			integer, err := number.Int64()
+			if err != nil || key == "weight" && integer < 0 {
+				return nil, ErrInvalid
+			}
+			object[key] = integer
+		}
+	case "litellm":
+		if _, ok := object["blocked"].(bool); !ok || len(object) != 1 {
+			return nil, ErrInvalid
+		}
+	default:
+		return nil, ErrInvalid
+	}
+	return json.Marshal(object)
+}
+
 // CanonicalAdminOperation normalizes intent and returns its digest. A digest
 // mismatch means the caller reviewed a different payload than the one stored.
 func CanonicalAdminOperation(in PrepareAdminOperationInput) (PrepareAdminOperationInput, string, error) {
-	if !adminOperationKind.MatchString(in.Kind) || !adminOperationResource.MatchString(in.ResourceType) ||
-		!adminOperationResource.MatchString(in.ResourceID) || !adminOperationDigestText.MatchString(in.BaselineDigest) ||
-		len(in.Desired) == 0 || len(in.Desired) > 64<<10 {
+	if !validAdminOperationResource(in.Kind, in.ResourceType, in.ResourceID) || !adminOperationDigestText.MatchString(in.BaselineDigest) {
 		return PrepareAdminOperationInput{}, "", ErrInvalid
 	}
-	var value any
-	decoder := json.NewDecoder(bytesReader(in.Desired))
-	decoder.UseNumber()
-	if err := decoder.Decode(&value); err != nil {
-		return PrepareAdminOperationInput{}, "", ErrInvalid
-	}
-	object, ok := value.(map[string]any)
-	if !ok || len(object) == 0 || len(object) > 64 {
-		return PrepareAdminOperationInput{}, "", ErrInvalid
-	}
-	canonical, err := json.Marshal(object)
+	canonical, err := canonicalAdminDesired(in.Kind, in.Desired)
 	if err != nil {
 		return PrepareAdminOperationInput{}, "", ErrInvalid
 	}
 	in.Desired = canonical
 	digest := sha256.Sum256(canonical)
 	return in, hex.EncodeToString(digest[:]), nil
+}
+
+// These fixed phrases were accepted by existing clients. Only the canonical
+// code is persisted on new transitions or exposed when reading old events.
+func adminOperationReason(to AdminOperationState, reason string) string {
+	switch to {
+	case AdminOperationDispatching:
+		if reason == "dispatch started" || reason == "dispatch_started" {
+			return "dispatch_started"
+		}
+	case AdminOperationSubmitted:
+		if reason == "submitted" {
+			return reason
+		}
+	case AdminOperationUnknown:
+		if reason == "startup_recovery" || reason == "probe" || reason == "dispatch_unknown" {
+			return reason
+		}
+	case AdminOperationApplied:
+		if reason == "applied_confirmed" {
+			return reason
+		}
+	case AdminOperationRejected:
+		if reason == "not applied" || reason == "confirmed not applied" || reason == "not_applied_confirmed" {
+			return "not_applied_confirmed"
+		}
+	case AdminOperationPartialNeedsReview:
+		if reason == "partial_needs_review" {
+			return reason
+		}
+	}
+	return ""
+}
+
+// MarshalJSON applies the same output boundary to list, detail, create and
+// reconcile. Project a copy so an unsafe legacy record remains immutable and
+// can still be reconciled under its original operation ID.
+func (op AdminOperation) MarshalJSON() ([]byte, error) {
+	type view AdminOperation
+	if !validAdminOperationResource(op.Kind, op.ResourceType, op.ResourceID) {
+		op.Kind, op.ResourceType, op.ResourceID, op.Desired = "redacted", "redacted", "redacted", nil
+	} else {
+		op.Desired, _ = canonicalAdminDesired(op.Kind, op.Desired)
+	}
+	return json.Marshal(view(op))
+}
+
+func (event AdminOperationEvent) MarshalJSON() ([]byte, error) {
+	type view AdminOperationEvent
+	event.Reason = adminOperationReason(event.ToState, event.Reason)
+	if event.Reason == "" {
+		event.Reason = "redacted"
+	}
+	return json.Marshal(view(event))
 }
 
 // PrepareAdminOperation durably records intent before any downstream I/O.
@@ -154,13 +240,14 @@ func (store *Store) PrepareAdminOperation(ctx context.Context, actor string, in 
 // TransitionAdminOperation applies one legal transition and appends the
 // matching event. rejected is only reachable with explicit confirmation.
 func (store *Store) TransitionAdminOperation(ctx context.Context, actor, operationID string, from, to AdminOperationState, reason, readbackDigest string) (AdminOperation, error) {
+	reason = adminOperationReason(to, reason)
 	if !canonicalOperationUUID(operationID) || !AdminOperationTransitionAllowed(from, to) ||
-		reason == "" || len(reason) > 256 || readbackDigest != "" && !adminOperationDigestText.MatchString(readbackDigest) {
+		reason == "" || readbackDigest != "" && !adminOperationDigestText.MatchString(readbackDigest) {
 		return AdminOperation{}, ErrAdminOperationTransition
 	}
-	// rejected means "confirmed not applied". It requires downstream evidence,
-	// so a read-back digest is mandatory.
-	if to == AdminOperationRejected && readbackDigest == "" {
+	// Every resolution of unknown, and every rejection even before recovery,
+	// needs a recorded read-back digest before the single-writer lock is freed.
+	if (from == AdminOperationUnknown || to == AdminOperationRejected) && readbackDigest == "" {
 		return AdminOperation{}, ErrAdminOperationTransition
 	}
 	var operation AdminOperation
@@ -254,8 +341,6 @@ func (store *Store) AdminOperation(ctx context.Context, operationID string) (Adm
 	})
 	return operation, events, err
 }
-
-func bytesReader(body []byte) *bytes.Reader { return bytes.NewReader(body) }
 
 func isUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
