@@ -98,6 +98,14 @@ type requestLookupCandidate struct {
 }
 
 func (s *Server) platformRequestLookup(c *gin.Context) {
+	s.serveRequestLookup(c, false)
+}
+
+func (s *Server) platformRequestProfit(c *gin.Context) {
+	s.serveRequestLookup(c, true)
+}
+
+func (s *Server) serveRequestLookup(c *gin.Context, withProfit bool) {
 	request := c.Param("id")
 	params, err := url.ParseQuery(c.Request.URL.RawQuery)
 	tenant := params.Get("tenant_id")
@@ -106,7 +114,7 @@ func (s *Server) platformRequestLookup(c *gin.Context) {
 		s.fail(c, http.StatusBadRequest, "invalid_request_lookup", "请提供规范的请求 ID，可指定客户及其文本或媒体来源")
 		return
 	}
-	result, err := s.readPlatformRequest(c.Request.Context(), request, tenant, source)
+	result, err := s.readPlatformRequest(c.Request.Context(), request, tenant, source, withProfit)
 	if errors.Is(err, errRequestIDAmbiguous) {
 		s.fail(c, http.StatusConflict, "request_id_ambiguous", "请求 ID 指向多条记录，请指定客户；同一客户有多条记录时也需指定来源")
 		return
@@ -115,7 +123,11 @@ func (s *Server) platformRequestLookup(c *gin.Context) {
 		s.error(c, err)
 		return
 	}
-	s.ok(c, result)
+	if withProfit {
+		s.ok(c, result)
+		return
+	}
+	s.ok(c, result.requestLookup)
 }
 
 func canonicalRequestLookupID(value string) bool {
@@ -133,21 +145,40 @@ func validRequestLookupQuery(raw string, params url.Values) bool {
 		(params.Get("source") == "text" || params.Get("source") == "media")
 }
 
-func (s *Server) readPlatformRequest(ctx context.Context, id, tenant, source string) (requestLookup, error) {
+func (s *Server) readPlatformRequest(ctx context.Context, id, tenant, source string, withProfit bool) (requestProfit, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	tx, err := s.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
-		return requestLookup{}, err
+		return requestProfit{}, err
 	}
 	defer func() {
 		cleanup, stop := context.WithTimeout(context.Background(), 5*time.Second)
 		defer stop()
 		_ = tx.Rollback(cleanup)
 	}()
-	if _, err = tx.Exec(ctx, `SELECT pg_catalog.set_config('lock_timeout','3s',true),pg_catalog.set_config('statement_timeout','5s',true)`); err != nil {
-		return requestLookup{}, err
+	var result requestProfit
+	var lockTimeout, statementTimeout string
+	err = tx.QueryRow(ctx, `SELECT clock_timestamp(),pg_catalog.set_config('lock_timeout','3s',true),pg_catalog.set_config('statement_timeout','5s',true)`).Scan(&result.AsOf, &lockTimeout, &statementTimeout)
+	if err != nil {
+		return requestProfit{}, err
 	}
+	result.AsOf = result.AsOf.UTC()
+	if result.requestLookup, err = readRequestLookup(ctx, tx, id, tenant, source); err != nil {
+		return requestProfit{}, err
+	}
+	if withProfit {
+		if err = result.readProfit(ctx, tx); err != nil {
+			return requestProfit{}, err
+		}
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return requestProfit{}, err
+	}
+	return result, nil
+}
+
+func readRequestLookup(ctx context.Context, tx pgx.Tx, id, tenant, source string) (requestLookup, error) {
 	type requestMatch struct{ Source, Tenant string }
 	rows, err := tx.Query(ctx, `SELECT source,tenant_id FROM (
 		SELECT 'text' AS source,tenant_id FROM request_records WHERE id=$1 AND ($2='' OR tenant_id=$2) AND ($3='' OR $3='text')
@@ -207,9 +238,6 @@ func (s *Server) readPlatformRequest(ctx context.Context, id, tenant, source str
 		if err != nil {
 			return requestLookup{}, err
 		}
-	}
-	if err = tx.Commit(ctx); err != nil {
-		return requestLookup{}, err
 	}
 	return result, nil
 }

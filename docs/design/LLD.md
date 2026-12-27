@@ -593,6 +593,8 @@ SSRF 防护覆盖主调用、探测、模型发现：限制 scheme/port、拒绝
 
 「运营与成本报表」已提供[按请求 ID 查单](../../specs/041-profit-hybrid-platform/p2-request-lookup.md)，查询独立于报表时间窗。控制台以请求发生时的路由和渠道版本展示结果，现有客户结算、用量证据与采购成本分别显示。
 
+`GET /api/platform/requests/:id/profit` 沿用查单的身份消歧与只读权限。同一只读事务返回 `lookup`、`as_of`、单行 `report` 与 `observations`。按租户和请求加载资金来源与成本更正，无时间窗现金退款。多次媒体尝试时 `report` 为空，仍可查单。执行观察只显示所属尝试、阶段、时间、冲突和下游标识是否留存。详见[数据边界](../../specs/041-profit-hybrid-platform/p2-request-profit-workbench.md)。
+
 请求明细与收费核对通过已持久化请求关联。进入精确核对视图时按所属客户和请求 ID 读取原单，回查附文本来源以消解偶然同 ID 的媒体请求。链接只读取已有事实，核对写操作仍在原资源执行。[联动合同](../../specs/041-profit-hybrid-platform/p2-request-reconciliation-links.md)
 
 可选Open WebUI接入单独标为未验证集成；它可能额外生成标题/标签等任务，每个实际推理请求单独收费。客户自有实例应配置本租户受限Key并按需关闭未支持功能；平台代管跨客户共享聊天实例需另立身份与凭据隔离规格。
@@ -931,9 +933,9 @@ MVP前的新功能按[ADR-005](../decisions/ADR-005-pre-mvp-single-path.md)只�
 
 ## 当前请求窗口经营报表（026）
 
-[reporting.Read](../../internal/reporting/read.go)校验带时区起止时间和可选UUID，`[from,to)`最长31天；按数据库微秒精度向上取整边界以保持纳秒输入语义。一次Acquire和最多5秒工作context内开启RR READ ONLY，读取`clock_timestamp()`作为as_of与固定3s/5s设置，再按时间/ID倒序读取至多5001个request。超过5000返回零报告与`ErrRangeTooLarge`；其余只读这些ID的全部attempt，最多每请求两次。rows关闭排流，Rollback与必要Close共享独立5秒清理预算，健康idle才Release；清理错误同样清空结果。
+[reporting.Read](../../internal/reporting/read.go)校验带时区起止时间和可选UUID，`[from,to)`最长31天；按数据库微秒精度向上取整边界以保持纳秒输入语义。一次Acquire和最多5秒工作context内开启RR READ ONLY，读取`clock_timestamp()`作为as_of与固定3s/5s设置，再按时间/ID倒序读取至多5001个request。超过5000返回零报告与`ErrRangeTooLarge`；其余只读入选请求的全部尝试，文本每请求最多两次。媒体分配边只关联入选的租户与请求 ID 配对，尝试按租户与尝试 ID 去重。媒体结算按租户、请求、尝试三者匹配后才计入该次供应商成本，未命中的尝试保留未知并阻断毛利。rows关闭排流，Rollback与必要Close共享独立5秒清理预算，健康idle才Release；清理错误同样清空结果。
 
-[聚合](../../internal/reporting/report.go)先按request保存唯一settlement的charged/refunded，再关联attempt与channel；用big.Int核规范NUMERIC100字符串，禁止重复request/attempt、超两次尝试或非法金额。contract/invoice且金额非NULL才累加已知成本；其余增加未知计数。summary/model/request只在未结算与未知计数均零时给出可为负的毛利；channel仅含请求去重计数、attempt和成本。空队列返回空数组、零金额及零毛利，模型/渠道按ID稳定排序。
+[聚合](../../internal/reporting/report.go)先按request保存唯一settlement的charged/refunded，再关联attempt与channel；用big.Int核规范NUMERIC100字符串，禁止重复request/attempt、文本请求超两次尝试或非法金额。contract/invoice且金额非NULL才累加已知成本；其余增加未知计数。summary/model/request只在未结算与未知计数均零时给出可为负的毛利；channel仅含请求去重计数、attempt和成本。空队列返回空数组、零金额及零毛利，模型/渠道按ID稳定排序。
 
 [HTTP](../../internal/server/operating_reports.go)提供平台GET `reports/operations`及`.csv`，沿现有平台角色中间件；重复/未知参数400，上限422，读取/超时503且不泄露cause。JSON沿标准envelope，CSV完整生成后发送no-store/UTF-8/nosniff与固定安全文件名；[CSV](../../internal/reporting/csv.go)对文本公式前缀转义，保留微元整数与负毛利，null毛利留空。无迁移、写权限或报表后台任务。
 

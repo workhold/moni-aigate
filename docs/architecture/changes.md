@@ -11638,24 +11638,108 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 
 </details>
 
-## 2026-12-27T10:51:50Z · 240be2d62aae
+## 2026-12-26T22:11:33Z · 1d31b74e9a8f
 
-将供应商核对 PR 重放到已验收的 ZQ deadline 提交，保留两项功能变更并重新生成架构快照
+经营报表请求 ID 按客户、来源与请求联合下钻，避免同号媒体打开文本路由。
 
-已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2012 个源文件；本次 11 个源文件变化，架构正文变化：true。
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2018 个源文件；本次 3 个源文件变化，架构正文变化：true。
 
 <details><summary>源文件变化</summary>
 
+- modified `specs/041-profit-hybrid-platform/p2-request-profit-workbench.md`
+- modified `web/src/components/OperatingReport.vue`
+- modified `web/tests/request-profit.test.mjs`
+
+</details>
+
+## 2026-12-27T04:29:44Z · b5fad8f8c8e2
+
+修复媒体报表按租户、请求与尝试归属采购成本，补充隔离回归
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2018 个源文件；本次 7 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/architecture/operating-reports.md`
 - modified `docs/design/HLD.md`
 - modified `docs/design/LLD.md`
-- added `internal/billing/cancellation_audit_integration_test.go`
-- modified `internal/server/gateway.go`
-- added `internal/server/stream_write_failure_integration_test.go`
-- added `scripts/supplier-credit-audit/README.md`
-- added `scripts/supplier-credit-audit/credits.go`
-- added `scripts/supplier-credit-audit/main.go`
-- added `scripts/supplier-credit-audit/main_test.go`
-- added `specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md`
+- modified `internal/reporting/read.go`
+- modified `internal/reporting/read_postgres_test.go`
+- modified `internal/server/request_profit.go`
+- modified `specs/041-profit-hybrid-platform/p2-request-profit-workbench.md`
+
+</details>
+
+## 2026-12-27T04:33:47Z · f706a569cf57
+
+重建请求与利润工作台到最新供应商核对基线，复核租户隔离与媒体成本归属
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2018 个源文件；本次 26 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/architecture/operating-reports.md`
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/reporting/read.go`
+- modified `internal/reporting/read_postgres_test.go`
+- modified `internal/reporting/report_test.go`
+- modified `internal/server/request_lookup.go`
+- modified `internal/server/request_lookup_integration_test.go`
+- added `internal/server/request_profit.go`
+- added `internal/server/request_profit_integration_test.go`
+- modified `internal/server/server.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/phase1_browser_qa_test.py`
+- added `specs/041-profit-hybrid-platform/p2-request-profit-workbench.md`
 - modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/App.vue`
+- modified `web/src/components/OperatingReport.vue`
+- modified `web/src/components/PlatformRequestLookup.vue`
+- added `web/src/components/RequestProfitSummary.vue`
+- modified `web/src/navigation.ts`
+- modified `web/src/operating-report.ts`
+- modified `web/src/platform-request-lookup.ts`
+- added `web/src/request-profit.ts`
+- modified `web/src/router.ts`
+- modified `web/tests/navigation.test.mjs`
+- added `web/tests/request-profit.test.mjs`
+
+</details>
+
+## 2026-12-27T10:52:20Z · 8b6cfabe014a
+
+将请求与利润工作台重放到已验收的供应商核对与 ZQ deadline 提交，刷新统一架构快照
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2018 个源文件；本次 26 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/architecture/operating-reports.md`
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/reporting/read.go`
+- modified `internal/reporting/read_postgres_test.go`
+- modified `internal/reporting/report_test.go`
+- modified `internal/server/request_lookup.go`
+- modified `internal/server/request_lookup_integration_test.go`
+- added `internal/server/request_profit.go`
+- added `internal/server/request_profit_integration_test.go`
+- modified `internal/server/server.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/phase1_browser_qa_test.py`
+- added `specs/041-profit-hybrid-platform/p2-request-profit-workbench.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/App.vue`
+- modified `web/src/components/OperatingReport.vue`
+- modified `web/src/components/PlatformRequestLookup.vue`
+- added `web/src/components/RequestProfitSummary.vue`
+- modified `web/src/navigation.ts`
+- modified `web/src/operating-report.ts`
+- modified `web/src/platform-request-lookup.ts`
+- added `web/src/request-profit.ts`
+- modified `web/src/router.ts`
+- modified `web/tests/navigation.test.mjs`
+- added `web/tests/request-profit.test.mjs`
 
 </details>

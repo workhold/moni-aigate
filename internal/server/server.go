@@ -313,6 +313,7 @@ func (s *Server) Engine() *gin.Engine {
 	p.GET("/procurement-cost-proposals/:id", s.procurementCostProposal)
 	p.POST("/procurement-cost-proposals/:id/approve", s.approveProcurementCost)
 	p.GET("/requests/:id", s.platformRequestLookup)
+	p.GET("/requests/:id/profit", s.platformRequestProfit)
 	p.GET("/gateway-monitor/requests", s.gatewayRequestImpact)
 	p.GET("/gateway-monitor/upstream", s.gatewayUpstreamQuality)
 	p.GET("/requests/:id/attempts", s.attempts)
@@ -707,6 +708,7 @@ func observerReadablePath(method, path string) bool {
 		"/api/platform/procurement-cost-proposals",
 		"/api/platform/procurement-cost-proposals/:id",
 		"/api/platform/requests/:id",
+		"/api/platform/requests/:id/profit",
 		"/api/platform/requests/:id/attempts",
 		"/api/platform/requests/:id/route-decisions",
 		"/api/platform/gateway-monitor/requests",

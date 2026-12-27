@@ -93,28 +93,32 @@ function parseTotals(value: unknown): OperatingTotals {
   } else if (currency === null || valuation === null || valuation === 'fx_snapshot' && result.fx_policy_versions.length === 0 || valuation === 'original_currency' && result.fx_policy_versions.length !== 0) return reportInvalid()
   return result
 }
+export function operatingRequestSource(protocol: OperatingResponseProtocol): 'text' | 'media' {
+  return reportMediaProtocols.includes(protocol as OperatingProtocol) ? 'media' : 'text'
+}
+export function parseOperatingRequest(value: unknown): OperatingRequest {
+  const row = reportObject(value, ['request_id', 'tenant_id', 'tenant_name', 'model_id', 'model_name', 'status', 'billing_status', 'created_at', 'protocol', 'execution_kind', 'profile_version', 'schema_id', 'schema_digest', 'variant_key', 'offer_version_id', 'task_class', ...totalFields])
+  const protocol = row.protocol, executionKind = row.execution_kind
+  if (protocol !== '' && !reportProtocols.includes(protocol as OperatingProtocol) || typeof executionKind !== 'string' || executionKind !== '' && !['synchronous', 'asynchronous'].includes(executionKind)) return reportInvalid()
+  if (typeof row.model_id !== 'string' || (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(row.model_id) && !reportModelKeys.includes(row.model_id))) return reportInvalid()
+  const offer = reportString(row.offer_version_id), task = reportString(row.task_class)
+  if (offer === '' && task !== '' || offer !== '' && !reportTaskClasses.includes(task as OperatingTaskClass)) return reportInvalid()
+  return {
+    request_id: reportText(row.request_id), tenant_id: reportText(row.tenant_id), tenant_name: reportText(row.tenant_name), model_id: reportText(row.model_id), model_name: reportText(row.model_name),
+    status: reportText(row.status), billing_status: reportText(row.billing_status), created_at: reportTimeValue(row.created_at),
+    protocol: protocol as OperatingResponseProtocol, execution_kind: executionKind as OperatingResponseExecutionKind,
+    ...reportMetadata(row, protocol as OperatingResponseProtocol),
+    offer_version_id: offer, task_class: task as OperatingTaskClass | '',
+    ...parseTotals(Object.fromEntries(totalFields.map(key => [key, row[key]]))),
+  }
+}
 export function parseOperatingReport(value: unknown): OperatingReport {
   const raw = reportObject(value, ['from', 'to', 'as_of', 'currency', 'amount_unit', 'scope', 'summary', 'models', 'channels', 'requests', 'offer_reports'])
   if (raw.currency !== 'COIN' || raw.amount_unit !== 'micro_coin' || raw.scope !== 'request_created_window' || !Array.isArray(raw.models) || !Array.isArray(raw.channels) || !Array.isArray(raw.requests) || !Array.isArray(raw.offer_reports) || raw.requests.length > 5000) return reportInvalid()
   const models = raw.models.map(value => { const row = reportObject(value, ['model_id', 'model_name', ...totalFields]); return { ...parseTotals(Object.fromEntries(totalFields.map(key => [key, row[key]]))), model_id: reportText(row.model_id), model_name: reportText(row.model_name) } })
   const offers = raw.offer_reports.map(value => { const row = reportObject(value, ['offer_version_id', 'task_class', ...totalFields]); if (!reportTaskClasses.includes(row.task_class as OperatingTaskClass)) return reportInvalid(); return { ...parseTotals(Object.fromEntries(totalFields.map(key => [key, row[key]]))), offer_version_id: reportText(row.offer_version_id), task_class: row.task_class as OperatingTaskClass } })
   const channels = raw.channels.map(value => { const row = reportObject(value, ['channel_id', 'channel_name', 'request_count', 'attempt_count', 'unknown_provider_costs', 'known_provider_cost']); return { channel_id: reportText(row.channel_id), channel_name: reportText(row.channel_name), request_count: reportCount(row.request_count), attempt_count: reportCount(row.attempt_count), unknown_provider_costs: reportCount(row.unknown_provider_costs), known_provider_cost: reportAmount(row.known_provider_cost)! } })
-  const requests = raw.requests.map(value => {
-    const row = reportObject(value, ['request_id', 'tenant_id', 'tenant_name', 'model_id', 'model_name', 'status', 'billing_status', 'created_at', 'protocol', 'execution_kind', 'profile_version', 'schema_id', 'schema_digest', 'variant_key', 'offer_version_id', 'task_class', ...totalFields])
-    const protocol = row.protocol, executionKind = row.execution_kind
-    if (protocol !== '' && !reportProtocols.includes(protocol as OperatingProtocol) || typeof executionKind !== 'string' || executionKind !== '' && !['synchronous', 'asynchronous'].includes(executionKind)) return reportInvalid()
-    if (typeof row.model_id !== 'string' || (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(row.model_id) && !reportModelKeys.includes(row.model_id))) return reportInvalid()
-    const offer = reportString(row.offer_version_id), task = reportString(row.task_class)
-    if (offer === '' && task !== '' || offer !== '' && !reportTaskClasses.includes(task as OperatingTaskClass)) return reportInvalid()
-    return {
-      request_id: reportText(row.request_id), tenant_id: reportText(row.tenant_id), tenant_name: reportText(row.tenant_name), model_id: reportText(row.model_id), model_name: reportText(row.model_name),
-      status: reportText(row.status), billing_status: reportText(row.billing_status), created_at: reportTimeValue(row.created_at),
-      protocol: protocol as OperatingResponseProtocol, execution_kind: executionKind as OperatingResponseExecutionKind,
-      ...reportMetadata(row, protocol as OperatingResponseProtocol),
-      offer_version_id: offer, task_class: task as OperatingTaskClass | '',
-      ...parseTotals(Object.fromEntries(totalFields.map(key => [key, row[key]]))),
-    }
-  })
+  const requests = raw.requests.map(parseOperatingRequest)
   return { from: reportTimeValue(raw.from), to: reportTimeValue(raw.to), as_of: reportTimeValue(raw.as_of), currency: 'COIN', amount_unit: 'micro_coin', scope: 'request_created_window', summary: parseTotals(raw.summary), models, channels, requests, offer_reports: offers }
 }
 export interface OperatingFilterDraft { from: string | null; to: string | null; tenant_id: string; model_id: string; protocol: OperatingProtocol | ''; execution_kind: OperatingExecutionKind | '' }

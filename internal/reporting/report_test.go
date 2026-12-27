@@ -520,6 +520,9 @@ func TestReadSQLHasBoundedCurrentFactsOnly(t *testing.T) {
 	if !strings.Contains(requestsSQL, "LIMIT 5001") || !strings.Contains(requestsSQL, "r.created_at >= $1 AND r.created_at < $2") || !strings.Contains(attemptsSQL, "ANY($1::pg_catalog.text[])") || !strings.Contains(mediaRequestsSQL, "q.created_at >= $1 AND q.created_at < $2") || !strings.Contains(mediaAttemptsSQL, "ANY($1::pg_catalog.text[])") {
 		t.Fatal("cohort bound or exact interval removed")
 	}
+	if !strings.Contains(mediaAttemptProjection, "s.attempt_id=a.id") || !strings.Contains(mediaSettlementLotsSQL, "unnest($1::pg_catalog.text[],$2::pg_catalog.text[])") {
+		t.Fatal("media supplier facts are not scoped to the exact tenant/request/attempt pair")
+	}
 	for _, sql := range []string{requestsSQL, attemptsSQL, mediaRequestsSQL, mediaAttemptsSQL} {
 		for _, forbidden := range []string{"FOR UPDATE", "FOR SHARE", "INSERT ", "UPDATE ", "DELETE ", "report_totals", "platform_probe", "pp_", "funding_lot", "text_response_cache", "response_body"} {
 			if strings.Contains(sql, forbidden) {
