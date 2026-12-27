@@ -11669,3 +11669,40 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `specs/041-profit-hybrid-platform/p2-request-profit-workbench.md`
 
 </details>
+
+## 2026-12-27T04:33:47Z · f706a569cf57
+
+重建请求与利润工作台到最新供应商核对基线，复核租户隔离与媒体成本归属
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2018 个源文件；本次 26 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/architecture/operating-reports.md`
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/reporting/read.go`
+- modified `internal/reporting/read_postgres_test.go`
+- modified `internal/reporting/report_test.go`
+- modified `internal/server/request_lookup.go`
+- modified `internal/server/request_lookup_integration_test.go`
+- added `internal/server/request_profit.go`
+- added `internal/server/request_profit_integration_test.go`
+- modified `internal/server/server.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/phase1_browser_qa_test.py`
+- added `specs/041-profit-hybrid-platform/p2-request-profit-workbench.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/App.vue`
+- modified `web/src/components/OperatingReport.vue`
+- modified `web/src/components/PlatformRequestLookup.vue`
+- added `web/src/components/RequestProfitSummary.vue`
+- modified `web/src/navigation.ts`
+- modified `web/src/operating-report.ts`
+- modified `web/src/platform-request-lookup.ts`
+- added `web/src/request-profit.ts`
+- modified `web/src/router.ts`
+- modified `web/tests/navigation.test.mjs`
+- added `web/tests/request-profit.test.mjs`
+
+</details>
