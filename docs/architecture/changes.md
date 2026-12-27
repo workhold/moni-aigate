@@ -11600,3 +11600,18 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `specs/041-profit-hybrid-platform/tasks.md`
 
 </details>
+
+## 2026-12-27T04:29:44Z · a7acdb195235
+
+收紧供应商 credits 核对输入合同，使未确认用量不进入估算
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2012 个源文件；本次 4 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/supplier-credit-audit/README.md`
+- modified `scripts/supplier-credit-audit/main.go`
+- modified `scripts/supplier-credit-audit/main_test.go`
+- modified `specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md`
+
+</details>

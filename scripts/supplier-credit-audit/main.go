@@ -88,8 +88,11 @@ func (x execution) valid() bool {
 		!slices.Contains([]string{"confirmed_final", "conflicting", "missing", "provisional", "estimated"}, x.Usage) {
 		return false
 	}
-	if (x.Input == nil) != (x.Output == nil) || (x.Input != nil && (*x.Input < 0 || *x.Output < 0)) ||
-		(x.Usage == "confirmed_final" && x.Input == nil) {
+	if x.Usage == "confirmed_final" {
+		if x.Input == nil || x.Output == nil || *x.Input < 0 || *x.Output < 0 {
+			return false
+		}
+	} else if x.Input != nil || x.Output != nil {
 		return false
 	}
 	switch x.Billing {

@@ -110,6 +110,33 @@ func TestUncertainEvidenceNeverBecomesConfirmedByMatchingAnAmount(t *testing.T) 
 	invoke(t, s, attempts(strings.Replace(settled(firstID, 43, 21), "done", "client_cancelled", 1)), 0)
 }
 
+func TestAuditQuantitiesRequireConfirmedFinalUsage(t *testing.T) {
+	s := statement(nearest, bill(firstID, 1, 10, 2, 0, 0, 0))
+	for _, state := range []string{"missing", "conflicting", "provisional", "estimated"} {
+		t.Run(state, func(t *testing.T) {
+			local := func(input, output string) string {
+				return attempts(fmt.Sprintf(`{"downstream_id_hash":%q,"end":"client_cancelled","usage_state":%q,
+					"input":%s,"output":%s,"billing":"pending_reconciliation","settlements":0,"charged_micro":null}`, firstID, state, input, output))
+			}
+			r := invoke(t, s, local("null", "null"), 1)
+			row := r["records"].([]any)[0].(map[string]any)
+			if row["usage_state"] != state || row["usage_status"] != "unconfirmed" || r["verdict"] != "hold" {
+				t.Fatal(r)
+			}
+			invoke(t, s, local("10", "2"), 2)
+			invoke(t, s, local("0", "0"), 2)
+			invoke(t, s, local("null", "2"), 2)
+			invoke(t, s, local("10", "null"), 2)
+		})
+	}
+	zero := strings.Replace(statement(nearest, bill(firstID, 1, 0, 0, 0, 0, 0)), `"request":"0"`, `"request":"1"`, 1)
+	local := attempts(settled(firstID, 0, 0))
+	invoke(t, zero, local, 0)
+	invoke(t, zero, strings.NewReplacer(`"input":0`, `"input":null`, `"output":0`, `"output":null`).Replace(local), 2)
+	invoke(t, zero, attempts(settled(firstID, -1, 0)), 2)
+	invoke(t, zero, attempts(settled(firstID, 0, -1)), 2)
+}
+
 func TestRoundEachPositiveLineOnlyWithEvidence(t *testing.T) {
 	halfUp := strings.TrimSuffix(nearest, "}") + fmt.Sprintf(`,"half_up_evidence_sha256":%q}`, strings.Repeat("d", 64))
 	for _, tc := range []struct {

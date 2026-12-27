@@ -40,7 +40,8 @@
 ```
 
 - 两侧分别对原始下游请求 ID 的 UTF-8 字节取 SHA-256 小写十六进制。ZQ 取消费日志的请求 ID。aigate 按 `upstream_attempts.id = execution_evidence.outer_attempt_id` 找 `source=execution` 的 `evidence.downstream_request_id`。排除已知未发出或明确未消费的请求。若消费可能发生但 ID 缺失、执行证据冲突或来源不唯一，应停止该批核对，不能通过删行取得通过。命令拒绝空值、全零串与空字串、`missing`、`unknown` 的摘要。它无法验证上游导出是否完整、是否来自正确账户，或发现两边都漏掉的行。
-- 按同一尝试的原终态填 `end`（结束原因）、`usage_state`（零售用量状态）和输入输出 token。只对 `confirmed_final` 比较数量。缺量填写两个 `null`。禁止从供应商扣费推断客户用量。按所属请求填 `billing`、结算行数和客户实扣微单位。`pending_reconciliation` 对应 0 行和 `null`，`released` 对应 1 行和 0，`settled` 对应 1 行和非负整数。客户实扣仅用于判定是否存在扣款，不与 credits 比价。
+- 按同一尝试的原终态填 `end`（结束原因）和 `usage_state`（零售用量状态）。`confirmed_final` 时将 `input`、`output` 填为已确认的非负整数，明确的零如实填写。`missing`、`conflicting`、`provisional`、`estimated` 时两项均填 `null`，即使原始记录存在流式进度或估值。状态与数量不符会拒绝整批输入。禁止从供应商扣费推断客户用量。
+- 按所属请求填 `billing`、结算行数和客户实扣微单位。`pending_reconciliation` 对应 0 行和 `null`，`released` 对应 1 行和 0，`settled` 对应 1 行和非负整数。客户实扣仅用于判定是否存在扣款，不与 credits 比价。
 - 此片用于单次派发的直连样本。若存在多次尝试，不可将整笔客户扣费分别归因给各次上游尝试。重放旧的已关联报告时只投影上述字段，明确标记为重放，不能据此声称独立查证源日志。
 
 ## 可选计价规则
