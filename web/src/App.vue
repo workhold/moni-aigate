@@ -30,6 +30,7 @@ const platformLinks = computed(() => [
   { path: '/platform/tenants', title: '客户与成员', icon: OfficeBuilding, show: isAdmin.value || isObserver.value },
   { path: '/platform/users', title: '平台账号', icon: User, show: isAdmin.value || isObserver.value },
   { path: '/platform/channels', title: '上游渠道', icon: Switch, show: isAdmin.value || isObserver.value },
+  { path: '/platform/offer-routing', title: '商品与路由', icon: Grid, show: isAdmin.value || isObserver.value },
   { path: '/platform/catalog', title: '模型与路由', icon: Cpu, show: isAdmin.value || isObserver.value },
   { path: '/platform/prices', title: '售价版本', icon: PriceTag, show: isAdmin.value || isObserver.value },
   { path: '/platform/price-groups', title: '价格组与租户定价', icon: PriceTag, show: ['admin', 'finance_operator', 'finance_approver'].includes(session.me?.user.platform_role || '') },

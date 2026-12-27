@@ -62,7 +62,8 @@
 - [x] 查单和收费核对可双向定位原业务记录，按既有角色与预占事实展示操作。[子规格](p2-request-reconciliation-links.md)
 - [x] ExecutionAdapter 作为 provider.Client 外的薄接缝落地，`frozen==nil` 时纯透传；ExecutionEvidence 以 `:execution` 与 `:finalization` 两条追加原 attempt，不是终态权威。[子规格](p2-execution-evidence.md)
 - [x] [请求与利润工作台](p2-request-profit-workbench.md)接入查单、报表和执行观察。
-- [ ] 完成供应与执行、商品与路由工作台。
+- [x] [商品与路由工作台](p2-offer-routing-workbench.md)核查当前合同、候选、策略与实际路由回放。
+- [ ] 完成供应与执行工作台。
 - [x] AdminConnector 只读层落地 `Capabilities/ReadSnapshot/BuildChangePlan`，按 `channel_kind` 注册适配器，New API 为首个实现；写能力恒为 false，未注册类型拒绝。[子规格](p2-admin-connector-readonly.md)
 - [x] LiteLLM 作为第二种管理连接器接入统一管理面，按 deployment 读取 `/model/info`、比较配置并标出 `config.yaml` 与数据库来源；验证契约对不同资源模型的通用性。[子规格](p2-lite-llm-readonly.md)
 - [x] 每资源一个写者，operation 持久化、基线摘要、read-back 和 unknown 原操作核查；本片只落状态机与持久化，不调用下游写接口。[子规格](p2-admin-operation-journal.md)

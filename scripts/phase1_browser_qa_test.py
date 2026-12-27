@@ -72,6 +72,23 @@ class BrowserProtocolTest(unittest.TestCase):
             browser.click_row_action("model", "公开设置")
         self.assertEqual(2, browser.evaluate.call_count)
 
+    def test_offer_workbench_requires_managed_contract_evidence_and_readonly_replay(self):
+        validate = MODULE.validate_offer_routing
+        good = {"managed": True, "revision": 2, "edit": False, "publication": True,
+                "disclosed": True, "evidence": 2, "policy": True, "priced": True,
+                "candidates": ["deepseek-chat", "glm-4.7-air"], "fits": True}
+        validate(good, 2, observer=False)
+        validate(dict(good, publication=False, verdict="matched"), 2, observer=True)
+        for key, broken in [("managed", False), ("revision", 1), ("edit", True),
+                            ("disclosed", False), ("evidence", 1), ("candidates", ["deepseek-chat"]),
+                            ("policy", False), ("priced", False), ("fits", False)]:
+            with self.assertRaises(RuntimeError):
+                validate({**good, key: broken}, 2, observer=False)
+        for broken in (good, dict(good, publication=False, verdict="recorded"),
+                       dict(good, publication=True, verdict="matched")):
+            with self.assertRaises(RuntimeError):
+                validate(broken, 2, observer=True)
+
     def test_managed_history_requires_notice_and_disabled_historical_and_active_buttons(self):
         validate = MODULE.validate_k3_route_history
         older = {"revision": 1, "active": False, "disabled": True}

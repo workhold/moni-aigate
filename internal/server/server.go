@@ -256,6 +256,9 @@ func (s *Server) Engine() *gin.Engine {
 	p.GET("/release-evidence/:id", s.releaseEvidence)
 	p.POST("/release-evidence/:id/withdraw", s.withdrawReleaseEvidence)
 	p.GET("/models", s.platformModels)
+	p.GET("/offer-routing", s.offerRoutingSearch)
+	p.GET("/models/:id/offer-routing", s.offerRoutingView)
+	p.GET("/models/:id/offer-routing/:requestID", s.offerRoutingReplay)
 	p.POST("/models", s.createModel)
 	p.PATCH("/models/:id", s.updateModel)
 	p.GET("/models/:id/aliases", s.modelAliases)
@@ -694,6 +697,9 @@ func observerReadablePath(method, path string) bool {
 		"/api/platform/channels/:id/model-discoveries",
 		"/api/platform/channels/:id/model-discoveries/:discoveryID",
 		"/api/platform/models",
+		"/api/platform/offer-routing",
+		"/api/platform/models/:id/offer-routing",
+		"/api/platform/models/:id/offer-routing/:requestID",
 		"/api/platform/models/:id/aliases",
 		"/api/platform/models/:id/publication",
 		"/api/platform/models/:id/route-revisions",
