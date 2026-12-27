@@ -22,6 +22,18 @@ func (s *Store) Reserve(ctx context.Context, in ReserveInput) (Reservation, erro
 	return s.reserve(ctx, in, nil)
 }
 
+// requestDeadlineLimit includes a small cross-clock tolerance. The request
+// deadline is created from the HTTP process clock while the admission checks
+// use PostgreSQL's clock. A bounded tolerance avoids rejecting an otherwise
+// valid five-minute request when those clocks differ by a few seconds, while
+// still rejecting caller-provided deadlines that extend materially beyond the
+// platform's execution window.
+const requestDeadlineLimit = 305 * time.Second
+
+func validRequestDeadline(deadline, now time.Time) bool {
+	return deadline.After(now) && !deadline.After(now.Add(requestDeadlineLimit))
+}
+
 func (s *Store) reserve(ctx context.Context, in ReserveInput, cacheDigest []byte) (Reservation, error) {
 	var result Reservation
 	var attempted Money
@@ -157,7 +169,7 @@ func (s *Store) reserve(ctx context.Context, in ReserveInput, cacheDigest []byte
 				}
 			}
 		}
-		if !in.RequestDeadline.After(now) || in.RequestDeadline.After(now.Add(301*time.Second)) {
+		if !validRequestDeadline(in.RequestDeadline, now) {
 			return fail("request_deadline", "request deadline is invalid or expired")
 		}
 		bounds, err := metering.ManagementTokenBounds(selected.Schema, metering.Retail, in.InputUpperBound, in.OutputLimit)

@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"net"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 const (
@@ -44,7 +46,12 @@ func AdapterMode(value any) (ProviderMode, bool) {
 	return adapter.ProviderMode(), true
 }
 
+// ChatUsageZQFlashV1 is limited to one explicitly selected direct channel.
+const ChatUsageZQFlashV1 = "zq_deepseek_flash_v1"
+
 type Profile struct {
+	ChatUsageContract         string   `json:"chat_usage_contract,omitempty"`
+	ChatUsageChannelID        string   `json:"chat_usage_channel_id,omitempty"`
 	Protocol                  string   `json:"protocol,omitempty"`
 	Version                   string   `json:"version"`
 	Model                     string   `json:"model"`
@@ -79,6 +86,14 @@ func (p Profile) InputOnly() bool {
 }
 
 func (p Profile) Validate() error {
+	if p.ChatUsageContract != "" || p.ChatUsageChannelID != "" {
+		id, err := uuid.Parse(p.ChatUsageChannelID)
+		if p.ChatUsageContract != ChatUsageZQFlashV1 || p.ProtocolName() != ProtocolChat ||
+			(p.UsageSemantics != "" && p.UsageSemantics != "final") ||
+			err != nil || id == uuid.Nil || id.String() != p.ChatUsageChannelID {
+			return failure("invalid_profile", 503, ClassConfiguration, ConsumptionUnknown)
+		}
+	}
 	if p.Version == "" || p.Model == "" || p.InputTokenUpperBound <= 0 || p.ContextLimit <= 0 || p.InputTokenUpperBound > p.ContextLimit {
 		return failure("invalid_profile", 503, ClassConfiguration, ConsumptionUnknown)
 	}
@@ -242,10 +257,12 @@ type NetworkPolicy struct {
 	AllowedPorts []uint16 `json:"allowed_ports,omitempty"`
 }
 type Endpoint struct {
-	URL     string
-	APIKey  string
-	Model   string
-	Network NetworkPolicy
+	ChannelKind string
+	ChannelID   string
+	URL         string
+	APIKey      string
+	Model       string
+	Network     NetworkPolicy
 }
 type IPResolver interface {
 	LookupIPAddr(context.Context, string) ([]net.IPAddr, error)

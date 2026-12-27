@@ -53,6 +53,10 @@ func newGatewayFixtureConfigured(t *testing.T, handlers []http.HandlerFunc, noCo
 }
 
 func newGatewayFixtureProfileConfigured(t *testing.T, handlers []http.HandlerFunc, noConsumption []int, maxConnections int32, protocol string, configureProfile func(*provider.Profile)) *gatewayFixture {
+	return newGatewayFixtureWithBindings(t, handlers, noConsumption, maxConnections, protocol, configureProfile, nil)
+}
+
+func newGatewayFixtureWithBindings(t *testing.T, handlers []http.HandlerFunc, noConsumption []int, maxConnections int32, protocol string, configureProfile func(*provider.Profile), configureBindings func(*provider.Profile, []catalog.BindingInput)) *gatewayFixture {
 	t.Helper()
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
 	if databaseURL == "" {
@@ -119,13 +123,6 @@ func newGatewayFixtureProfileConfigured(t *testing.T, handlers []http.HandlerFun
 		profile.OutputLimit, profile.DefaultOutputLimit = 0, 0
 		outputRateValue = 0
 	}
-	f.model, err = s.Catalog.CreateModel(ctx, operator, catalog.ModelInput{PublicName: "retail-model", Profile: profile})
-	if err != nil {
-		t.Fatal(err)
-	}
-	exec("INSERT INTO tenant_model_grants(tenant_id,model_id) VALUES($1,$2)", f.tenant, f.model)
-	exec("INSERT INTO api_keys(id,tenant_id,owner_id,name,prefix,digest,scopes,lifetime_limit) VALUES($1,$2,$3,'gateway fixture','mg_test',$4,$5,1000)", f.key, f.tenant, user, secrets.Digest(f.token), []string{f.model})
-	meterquote.PublishDefaultPrice(t, ctx, pool, meterquote.DefaultPrice{ModelID: f.model, Actor: operator, InputRate: 1000000, OutputRate: outputRateValue, EffectiveAt: time.Now().Add(-time.Hour)})
 	bindings := make([]catalog.BindingInput, 0, len(handlers))
 	for i, handler := range handlers {
 		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -183,6 +180,16 @@ func newGatewayFixtureProfileConfigured(t *testing.T, handlers []http.HandlerFun
 		}
 		bindings = append(bindings, catalog.BindingInput{ChannelID: channel, UpstreamModel: "provider-model", Priority: len(handlers) - i, Weight: 1, MaxInflight: 4})
 	}
+	if configureBindings != nil {
+		configureBindings(profile, bindings)
+	}
+	f.model, err = s.Catalog.CreateModel(ctx, operator, catalog.ModelInput{PublicName: "retail-model", Profile: profile})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec("INSERT INTO tenant_model_grants(tenant_id,model_id) VALUES($1,$2)", f.tenant, f.model)
+	exec("INSERT INTO api_keys(id,tenant_id,owner_id,name,prefix,digest,scopes,lifetime_limit) VALUES($1,$2,$3,'gateway fixture','mg_test',$4,$5,1000)", f.key, f.tenant, user, secrets.Digest(f.token), []string{f.model})
+	meterquote.PublishDefaultPrice(t, ctx, pool, meterquote.DefaultPrice{ModelID: f.model, Actor: operator, InputRate: 1000000, OutputRate: outputRateValue, EffectiveAt: time.Now().Add(-time.Hour)})
 	if _, err = s.Catalog.Publish(ctx, operator, f.model, 0, bindings); err != nil {
 		t.Fatal(err)
 	}

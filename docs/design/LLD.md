@@ -423,6 +423,8 @@ stateDiagram-v2
 
 待核对默认期限从accepted_at起24小时，不因重试Worker重置。资金截止判定时尚未结算则一律释放，即使可信usage早已保存、只是Worker延后；按原因标记 `released_unverifiable` 或 `released_deadline`。后到供应商费用仅修正平台成本，不能自动再扣客户。重复取消/未知用量滥用触发人工风控或停用Key；不能靠不透明收费防滥用。
 
+[ZQ 直连](../../specs/041-profit-hybrid-platform/p3-zq-direct-usage.md)以不可变 profile 中的 `chat_usage_contract` 与 `chat_usage_channel_id` 指定渠道。模型创建时校验渠道类型，运行时按实际绑定再次核对。客户查询去除这两个字段。仅本合同接受文本请求的 `multimodal_tokens: null` 和有明确缓存读取量、未超过剩余输入的 `created_cache_tokens`。后者既不另计用量也不作为采购写入量。流式 choices 上累计进度须输入固定、输出与推理单调、显式缓存分区一致。进度不能结算，finish 后还需要独立的最终用量和 `[DONE]`。
+
 人工核对如会新增客户收费，必须申请/复核分离：保存绑定原请求schema的完整retail QuantitiesWire及其canonical/digest，由不同财务账号批准后进入T2，仍遵守截止时间和收费上界。HTTP/UI拒绝input_tokens/output_tokens等旧平铺字段；批准只确认客户侧并保持supplier missing，不能借resolve确认供应商成本。释放未消费冻结不增加客户净入账，可由审批员带理由执行；已经结算的退款仍走T3双人审批，不能用resolve绕过退款流程。
 
 ## 8. 路由、健康与重试

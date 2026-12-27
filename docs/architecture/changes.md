@@ -11509,3 +11509,104 @@ K3 商品专项验收覆盖会话回放、首派前备选、流式计量和资�
 - modified `web/src/views/RequestsView.vue`
 
 </details>
+
+## 2026-12-26T21:54:06Z · 587acc1fee96
+
+增加限定渠道的 ZQ Chat 用量合同及管理台选择，确认普通渠道、客户字段、计量总量和结算边界不变。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 17 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/catalog/store.go`
+- modified `internal/provider/client.go`
+- modified `internal/provider/types.go`
+- modified `internal/provider/usage.go`
+- added `internal/provider/zq_usage_test.go`
+- modified `internal/server/gateway.go`
+- modified `internal/server/gateway_integration_test.go`
+- modified `internal/server/probe.go`
+- modified `internal/server/queries.go`
+- added `internal/server/zq_usage_integration_test.go`
+- added `specs/041-profit-hybrid-platform/p3-zq-direct-usage.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/model-contract.ts`
+- modified `web/src/views/PlatformView.vue`
+- added `web/tests/zq-chat-usage.test.mjs`
+
+</details>
+
+## 2026-12-26T22:00:16Z · 72473f25d1d9
+
+ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧，分页加载渠道并移除推断的供应商标签。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 11 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/provider/response.go`
+- modified `internal/provider/usage.go`
+- modified `internal/provider/zq_usage_test.go`
+- modified `internal/server/zq_usage_integration_test.go`
+- modified `specs/041-profit-hybrid-platform/p3-zq-direct-usage.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/model-contract.ts`
+- modified `web/src/views/PlatformView.vue`
+- modified `web/tests/zq-chat-usage.test.mjs`
+
+</details>
+
+## 2026-12-26T22:00:44Z · 87f1676f2e26
+
+模型创建切出 Chat 协议时清除直连计量选择，避免切回后意外启用。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `web/src/views/PlatformView.vue`
+
+</details>
+
+## 2026-12-27T04:29:44Z · fce764617d3e
+
+补充 ZQ 直连工具参数与断流终态的集成回归，未改变运行时架构边界
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/server/zq_usage_integration_test.go`
+
+</details>
+
+## 2026-12-27T09:56:23Z · e625ee23049d
+
+为 ZQ 直连计量 PR 增加跨进程时钟差容差的请求期限校验与测试，复核账务期限边界和架构说明
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 3 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/reserve.go`
+- modified `internal/billing/store_test.go`
+- modified `specs/041-profit-hybrid-platform/p3-zq-direct-usage.md`
+
+</details>
+
+## 2026-12-27T09:57:35Z · c32de3aabab3
+
+补齐跨时钟期限容差边界测试并澄清仅 HTTP 入口使用该容差
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/store_test.go`
+- modified `specs/041-profit-hybrid-platform/p3-zq-direct-usage.md`
+
+</details>

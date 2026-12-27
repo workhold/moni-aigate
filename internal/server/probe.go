@@ -154,7 +154,7 @@ func (s *Server) probe(c *gin.Context) {
 	}
 	candidates := []routing.Candidate{}
 	for rows.Next() {
-		candidate := routing.Candidate{ChannelID: channel, VersionID: version, Model: upstream, Region: region, Priority: priority, Weight: weight, MaxInflight: maxInflight, Enabled: true, CostQuote: quote, Endpoint: provider.Endpoint{URL: baseURL + suffix, Model: upstream, Network: networkPolicy(baseURL, cidrs)}}
+		candidate := routing.Candidate{ChannelID: channel, VersionID: version, Model: upstream, Region: region, Priority: priority, Weight: weight, MaxInflight: maxInflight, Enabled: true, CostQuote: quote, Endpoint: provider.Endpoint{ChannelID: channel, ChannelKind: channelKind, URL: baseURL + suffix, Model: upstream, Network: networkPolicy(baseURL, cidrs)}}
 		var ciphertext string
 		var revoked bool
 		if err = rows.Scan(&candidate.CredentialID, &candidate.CredentialWeight, &candidate.CredentialMaxInflight, &ciphertext, &revoked); err != nil {

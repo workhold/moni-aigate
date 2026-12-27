@@ -161,11 +161,12 @@ func (r *Response) ReadEvent() (*Event, error) {
 		}
 		r.FinishReason = event.FinishReason
 	}
-	r.Usage = r.tracker.observe(m["usage"])
-	event.Usage = r.Usage
-	event.Type = typ
 	var choices []json.RawMessage
 	_ = json.Unmarshal(m["choices"], &choices)
+	usageOnly := len(choices) == 0 && !bytes.Equal(bytes.TrimSpace(m["choices"]), []byte("null"))
+	r.Usage = r.tracker.observeStream(m["usage"], usageOnly, r.FinishReason != "")
+	event.Usage = r.Usage
+	event.Type = typ
 	if len(choices) == 0 {
 		if _, ok := m["usage"]; !ok {
 			err = r.readFailure(protocolError("upstream_empty_event"))

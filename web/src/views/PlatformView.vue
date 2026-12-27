@@ -32,9 +32,9 @@ import type { LifecyclePending, WalletOrderAction, WalletOrderPending, WalletOrd
 import { cnyToMicro, integer, label, coin, money, shortId, tagType, time } from '../format'
 import { canReadPlatformHistory, isAdmin, isApprover, isFinance, session } from '../session'
 import { protocolInfo, protocols } from '../inference'
-import { modelGenerationSettings } from '../model-contract'
+import { chatUsageOptions, modelGenerationSettings, withChatUsage } from '../model-contract'
 import { parsePriceVersion } from '../pricing'
-import { parseCostVersion } from '../cost-aware-routing'
+import { parseCostVersion, readConfigurationRows } from '../cost-aware-routing'
 import { parseTextRetailQuantitiesWire } from '../metering-wire'
 import type { DiscoveryChannel } from '../discovery'
 import { gatewayKind, gatewayKinds, parseGatewayChannel } from '../gateway-onboarding'
@@ -68,7 +68,9 @@ const canCreateFinance = computed(() => session.me?.user.platform_role === 'fina
 const walletSingleOperator = ref(false)
 const canCreateWalletFinance = computed(() => canCreateFinance.value || isAdmin.value && walletSingleOperator.value)
 const canCreateCurrentFinance = computed(() => ['credits', 'refunds'].includes(resource.value) ? canCreateWalletFinance.value : canCreateFinance.value)
-const modelFields: Field[] = [{ key: 'public_name', title: '对外模型名称', required: true, placeholder: '例如：gpt-team' }, { key: 'protocol', title: '调用协议', kind: 'select', required: true, initial: 'openai_chat', options: protocols.map(p => ({ label: p.title, value: p.id })), hint: '每个模型使用固定协议；路由池中的所有渠道须支持该协议，不进行跨协议转换。' }, { key: 'context_limit', title: '总上下文窗口（Tokens）', kind: 'integer', required: true, initial: 8192, min: 1 }, { key: 'input_token_upper_bound', title: '计费输入硬上界（可选）', kind: 'integer', min: 1, placeholder: '留空使用完整上下文窗口', hint: '没有单独的供应商输入硬界时，使用完整上下文窗口，不要减去输出上限。两个独立上界可能保守过预占；更小输入界须有供应商强制保证，不能填写近似分词估算。' }, { key: 'output_limit', title: '最大计费输出（Tokens）', kind: 'integer', required: true, initial: 2048, min: 1 }, { key: 'default_output_limit', title: '默认输出上限（Tokens）', kind: 'integer', required: true, initial: 512, min: 1 }, { key: 'supports_tools', title: '支持客户端函数工具转发', kind: 'check', initial: false }]
+const modelFields: Field[] = [{ key: 'public_name', title: '对外模型名称', required: true, placeholder: '例如：gpt-team' }, { key: 'protocol', title: '调用协议', kind: 'select', required: true, initial: 'openai_chat', options: protocols.map(p => ({ label: p.title, value: p.id })), hint: '每个模型使用固定协议；路由池中的所有渠道须支持该协议，不进行跨协议转换。' }, { key: 'context_limit', title: '总上下文窗口（Tokens）', kind: 'integer', required: true, initial: 8192, min: 1 }, { key: 'input_token_upper_bound', title: '计费输入硬上界（可选）', kind: 'integer', min: 1, placeholder: '留空使用完整上下文窗口', hint: '没有单独的供应商输入硬界时，使用完整上下文窗口，不要减去输出上限。两个独立上界可能保守过预占；更小输入界须有供应商强制保证，不能填写近似分词估算。' }, { key: 'output_limit', title: '最大计费输出（Tokens）', kind: 'integer', required: true, initial: 2048, min: 1 }, { key: 'default_output_limit', title: '默认输出上限（Tokens）', kind: 'integer', required: true, initial: 512, min: 1 }, { key: 'supports_tools', title: '支持客户端函数工具转发', kind: 'check', initial: false },
+  { key: 'zq_usage_channel', title: 'ZQ 计量渠道', kind: 'select', placeholder: '标准严格校验', hint: '列表包含全部直连渠道。仅为 ZQ 的 deepseek-flash 选择对应渠道。创建后不能修改此项，更换供应商请新建渠道。' },
+]
 const configs: Record<string, Config> = {
   tenants: { title: '客户与成员', eyebrow: 'TENANT MANAGEMENT', description: '邀请客户、分配模型授权与成员角色，数据访问始终限定在租户内。', endpoint: '/platform/tenants', createTitle: '创建客户', columns: [{ key: 'name', title: '客户名称', minWidth: 180 }, { key: 'owner_email', title: '所有者邮箱', minWidth: 210 }, { key: 'status', title: '状态', type: 'status', width: 100 }, { key: 'created_at', title: '创建时间', type: 'date', minWidth: 180 }], fields: [{ key: 'name', title: '客户 / 工作空间名称', required: true }, { key: 'owner_email', title: '所有者邮箱', required: true }, { key: 'owner_password', title: '初始密码', kind: 'password', required: true, hint: '至少 12 位。请通过安全渠道单独交付，不要放在公开聊天或工单。' }, { key: 'model_ids', title: '授权模型', kind: 'multi', source: 'models', initial: [], hint: '空集合表示无模型权限，不会默认为全部。' }] },
   users: { title: '平台账号', eyebrow: 'PLATFORM IDENTITIES', description: '分别授予管理员、财务制单与财务审批职责。', endpoint: '/platform/users', createTitle: '创建平台账号', columns: [{ key: 'email', title: '邮箱', minWidth: 240 }, { key: 'platform_role', title: '平台角色', type: 'status', minWidth: 150 }, { key: 'mfa_enabled', title: 'MFA', type: 'bool', width: 100 }, { key: 'status', title: '状态', type: 'status', width: 100 }, { key: 'created_at', title: '创建时间', type: 'date', minWidth: 180 }], fields: [{ key: 'email', title: '邮箱', required: true }, { key: 'password', title: '初始密码', kind: 'password', required: true }, { key: 'platform_role', title: '平台角色', kind: 'select', required: true, initial: 'finance_operator', options: [{ label: '平台管理员', value: 'admin' }, { label: '财务制单', value: 'finance_operator' }, { label: '财务审批', value: 'finance_approver' }, { label: '平台只读值班', value: 'platform_observer' }] }], note: '默认由不同财务账号制单与审批。admin 只有在钱包单人运营开关开启时才获得钱包财务例外；自批固定记录 single_operator_exception。' },
@@ -116,6 +118,9 @@ const reconciliationApproving = ref(false)
 const memberAccountMode = ref<MemberAccountMode | null>(null)
 const originalTenantGrant = ref<TenantGrantDraft | null>(null)
 const modelForm = computed(() => savePath.value === '/platform/models')
+watch(() => values.value.protocol, protocol => {
+  if (protocol !== 'openai_chat' && values.value.zq_usage_channel) values.value.zq_usage_channel = ''
+}, { flush: 'sync' })
 const inputOnlyModel = computed(() => modelForm.value && !!protocolInfo(values.value.protocol)?.inputOnly)
 const geminiModel = computed(() => modelForm.value && values.value.protocol === 'gemini_generate_content')
 function creditFieldVisible(field: Field, basis: unknown): boolean {
@@ -124,6 +129,7 @@ function creditFieldVisible(field: Field, basis: unknown): boolean {
   return true
 }
 const visibleFields = computed(() => fields.value
+  .filter(field => field.key !== 'zq_usage_channel' || values.value.protocol === 'openai_chat')
   .filter(field => (!inputOnlyModel.value || !['output_limit', 'default_output_limit', 'supports_tools'].includes(field.key)) && (!geminiModel.value || field.key !== 'supports_tools'))
   .filter(field => resource.value !== 'credits' || creditFieldVisible(field, values.value.basis_kind))
   .map(field => inputOnlyModel.value && field.key === 'context_limit' ? { ...field, title: '整个请求的输入容量（Tokens）', hint: '须覆盖整个文本批次或 query 与全部 documents 的聚合计费 Tokens，不是单条文本或文档的窗口。' } : inputOnlyModel.value && field.key === 'input_token_upper_bound' ? { ...field, hint: '留空使用整个请求的输入容量。更小上界必须由供应商保证；不能将单条文本的限制当作整个批次的上界，也不能使用近似分词估算。' } : geminiModel.value && field.key === 'public_name' ? { ...field, hint: 'Gemini 模型名称限 1 至 100 位 ASCII 字母、数字、点、短横线或下划线，以字母或数字开头，不能包含连续点。' } : geminiModel.value && field.key === 'output_limit' ? { ...field, hint: '供应商须保证 maxOutputTokens 约束全部计费输出，包括候选与思考 Tokens。' } : field)
@@ -302,12 +308,14 @@ async function lookup() {
   const tasks = [] as Promise<void>[]
   if (['tenants', 'catalog', 'prices'].includes(resource.value)) tasks.push(request<Row[]>('/platform/models').then(r => { if (listScope.accepts(ticket)) lookups.value.models = r.data || [] }))
   if (['credits', 'refunds'].includes(resource.value)) tasks.push(request<Row[]>('/platform/tenants').then(r => { if (listScope.accepts(ticket)) lookups.value.tenants = r.data || [] }))
-  if (['catalog', 'cost-versions'].includes(resource.value)) tasks.push(request<Row[]>('/platform/channels').then(r => { if (listScope.accepts(ticket)) lookups.value.channels = r.data || [] }))
+  if (['catalog', 'cost-versions'].includes(resource.value)) tasks.push(readConfigurationRows('/platform/channels', () => listScope.accepts(ticket)).then(rows => { if (listScope.accepts(ticket)) lookups.value.channels = rows as Row[] }))
   const result = await Promise.allSettled(tasks)
   const failed = result.find(r => r.status === 'rejected')
   if (listScope.accepts(ticket) && failed?.status === 'rejected') error.value ||= `选项加载失败：${errorText(failed.reason)}`
 }
-function options(field: Field) { return field.options || (field.source ? lookups.value[field.source].map(row => ({ label: String(row.public_name || row.name || row.id), value: String(row.id) })) : []) }
+function options(field: Field) {
+  if (field.key === 'zq_usage_channel') return chatUsageOptions(lookups.value.channels)
+  return field.options || (field.source ? lookups.value[field.source].map(row => ({ label: String(row.public_name || row.name || row.id), value: String(row.id) })) : []) }
 function openForm(title: string, inputFields: Field[], path: string, method = 'POST', initial?: InputValues) {
   memberAccountMode.value = null
   originalTenantGrant.value = null
@@ -346,6 +354,7 @@ async function save() {
     }
     for (const field of original ? [] : visibleFields.value) {
       if (memberAccount && (field.key === 'email' || field.key === 'password')) continue
+      if (field.key === 'zq_usage_channel') continue
       const raw = values.value[field.key]
       if (field.required && (raw === '' || raw === undefined || raw === null || (Array.isArray(raw) && !raw.length))) throw new Error(`请填写${field.title}。`)
       if (field.kind === 'money' && (raw === '' || raw === undefined || raw === null)) continue
@@ -360,7 +369,8 @@ async function save() {
     }
     if (modelForm.value) Object.assign(body, modelGenerationSettings(values.value.protocol, values.value.output_limit, values.value.default_output_limit, values.value.supports_tools))
     const financial = ['/platform/credits', '/platform/refunds', '/platform/reconciliations'].some(path => savePath.value === path || savePath.value.startsWith(`${path}/`))
-    await request(savePath.value, saveMethod.value, body, financial ? stableOperationKey(savePath.value, body) : undefined, active)
+    const payload = modelForm.value ? withChatUsage(body, values.value.zq_usage_channel, lookups.value.channels) : body
+    await request(savePath.value, saveMethod.value, payload, financial ? stableOperationKey(savePath.value, body) : undefined, active)
     if (!active()) return
     dialog.value = false; values.value = {}; ElMessage.success('操作已完成。'); await load()
     if (membersOpen.value && memberTenant.value) await loadMembers(memberTenant.value)
