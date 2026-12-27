@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-27T09:57:35Z",
-  "review_reason": "补齐跨时钟期限容差边界测试并澄清仅 HTTP 入口使用该容差",
-  "snapshot_sha256": "c32de3aabab3744fd5aaee49873f6e111393c0aed1687def026ba1a7eba8c026",
-  "architecture_sha256": "b662460e82d5fd2d7e5e9b4d6c099ea5c664819b90e4cb3b2ecc37fb2a462d45",
-  "history_sha256": "b78c0c523183d3a15e7798ea8255a3027dc53cc1fdc66e17beb8e4800802eefd",
+  "reviewed_at": "2026-12-27T10:51:50Z",
+  "review_reason": "将供应商核对 PR 重放到已验收的 ZQ deadline 提交，保留两项功能变更并重新生成架构快照",
+  "snapshot_sha256": "240be2d62aae074b79abf29d9f121ff9c74b7dedce7d2e396e066faae249c09d",
+  "architecture_sha256": "a484604133c4692385da7b35598a45f0c419ec2e15b6b0bad6467713634ac737",
+  "history_sha256": "c8451515acf75eadc68643221f86664263443f68fe41b4ec0306346ddf62bff7",
   "files": [
     {
       "path": ".dockerignore",
@@ -165,11 +165,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "9869baf2e58513b1e127f3251cbc4c9d1930a0955618a621ab2b57844bce83af"
+      "sha256": "2302bdf95e71f9b7d1d2fed4ebcd8a3f21c69152abda8a35b8f58ec51eea8028"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "04c1394ba61a178e23fb76e0229d3c00949189c42ebfec2f1f434045f36e1175"
+      "sha256": "1ce824992efd7b31079aedc3c65b1062e7a7aeedaa2594ca0e91e4919db28323"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -2454,6 +2454,10 @@
     {
       "path": "internal/billing/cache_paths_integration_test.go",
       "sha256": "5843d09712cadc965dffcf690db6e26c5462d9651eaa71934aa6826682783cd4"
+    },
+    {
+      "path": "internal/billing/cancellation_audit_integration_test.go",
+      "sha256": "4381688b5d9fe80c134f491db704fb13d475e2608c8a25c731d56966a5bdceaf"
     },
     {
       "path": "internal/billing/cash_refund.go",
@@ -4849,7 +4853,7 @@
     },
     {
       "path": "internal/server/gateway.go",
-      "sha256": "8394a7aa0d32862d410e43977b99c4ef2c8a6be7b3eb343e45c6d1762817084e"
+      "sha256": "02cdc5c3eebd82464fb1382155a9f84fdc7795c0da10f22808bfa6d828bea4d9"
     },
     {
       "path": "internal/server/gateway_cache_integration_test.go",
@@ -5322,6 +5326,10 @@
     {
       "path": "internal/server/static.go",
       "sha256": "f496cb03849fec46ecb3082a2485ca3f8a88565352cffad061dfeda079341a4b"
+    },
+    {
+      "path": "internal/server/stream_write_failure_integration_test.go",
+      "sha256": "70c7a3b273ed0ee01153770cb97f9a42fff512177859a8c675e8fdfb0e79a715"
     },
     {
       "path": "internal/server/strict_json.go",
@@ -6240,6 +6248,22 @@
       "sha256": "b6a266daf156fec4ff4605969993e73b8e3b5b3166a6633bed5c5c2657621f64"
     },
     {
+      "path": "scripts/supplier-credit-audit/README.md",
+      "sha256": "e8bf7928d009908aa72a68d8f548fe3ee464cba1ec8158afe38092cc6d3e0edc"
+    },
+    {
+      "path": "scripts/supplier-credit-audit/credits.go",
+      "sha256": "2dfd08df1d981d69770182f4d08ff8a7ec1e800c9d159291da25422172bd5741"
+    },
+    {
+      "path": "scripts/supplier-credit-audit/main.go",
+      "sha256": "bfc53fe727ff30cdaa0e15132694eb4f1439e2466ae0472166300da2df229abc"
+    },
+    {
+      "path": "scripts/supplier-credit-audit/main_test.go",
+      "sha256": "0674f9c002d3411d2906e6de2248c4843acc2c052ea64c3e9fef48104f077cac"
+    },
+    {
       "path": "scripts/verification/payment-refund-v2-golden.py",
       "sha256": "249c406a910d761b4a1afc2a0a1fa82143f4b7fedb698972c0395c81cf24545a"
     },
@@ -7052,6 +7076,10 @@
       "sha256": "dc6956a8d69147546fafa7c3c87ee8eb4b9f6de626cfefb7fe39679b669b5465"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md",
+      "sha256": "e1ca0dc9fc54e1f3ff0ffb7f2c49da27e4a18cdf1d234dcf4e36e2badb0b4843"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p3-zq-direct-usage.md",
       "sha256": "6f417d014a09f8484abf698c0dc66405fe9fbd64dc1f36f4669f6d3d659eeb4b"
     },
@@ -7061,7 +7089,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "58e37aac142e39e322cc8e58202aa0ecf679619ff7c8d56de18eaf097e2faed5"
+      "sha256": "83e952fcff8476f81df8080825117f0c535c751cc800703633dc9538434b0374"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
