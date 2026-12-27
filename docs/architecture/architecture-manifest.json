@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-26T22:00:44Z",
-  "review_reason": "模型创建切出 Chat 协议时清除直连计量选择，避免切回后意外启用。",
-  "snapshot_sha256": "87f1676f2e26b16e98ae3616248480c623a912718f6a08b71143849cac37f02f",
+  "reviewed_at": "2026-12-27T04:29:44Z",
+  "review_reason": "补充 ZQ 直连工具参数与断流终态的集成回归，未改变运行时架构边界",
+  "snapshot_sha256": "fce764617d3e5ef33045f60f2b4e84d52dbb3bd0dbb1d8d8141ef7522cf8b8b5",
   "architecture_sha256": "4a25b7000334a6dca03d080e27e8ece71957240b9864a33b608f9793f6084b69",
-  "history_sha256": "38c8647f1c34519e27ca0659154061b9e6269f951d4b750c0e325ca0b6640719",
+  "history_sha256": "4213c18ecfddcb2e74a7eb203df707de7c6d1e8311a1c9ad0b7180fb610c5818",
   "files": [
     {
       "path": ".dockerignore",
@@ -5397,7 +5397,7 @@
     },
     {
       "path": "internal/server/zq_usage_integration_test.go",
-      "sha256": "cf28b3994b395c57319c5843121e0606d31842e7cc1cd970f722c30f8a500d96"
+      "sha256": "b1c4ccd0637e8f88bc7475377ca23b2367539e41e796476ce4dcecb9db374f38"
     },
     {
       "path": "internal/strictjson/parse.go",

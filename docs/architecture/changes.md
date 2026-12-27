@@ -11571,3 +11571,15 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `web/src/views/PlatformView.vue`
 
 </details>
+
+## 2026-12-27T04:29:44Z · fce764617d3e
+
+补充 ZQ 直连工具参数与断流终态的集成回归，未改变运行时架构边界
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/server/zq_usage_integration_test.go`
+
+</details>
