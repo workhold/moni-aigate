@@ -11583,3 +11583,30 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `internal/server/zq_usage_integration_test.go`
 
 </details>
+
+## 2026-12-27T09:56:23Z · e625ee23049d
+
+为 ZQ 直连计量 PR 增加跨进程时钟差容差的请求期限校验与测试，复核账务期限边界和架构说明
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 3 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/reserve.go`
+- modified `internal/billing/store_test.go`
+- modified `specs/041-profit-hybrid-platform/p3-zq-direct-usage.md`
+
+</details>
+
+## 2026-12-27T09:57:35Z · c32de3aabab3
+
+补齐跨时钟期限容差边界测试并澄清仅 HTTP 入口使用该容差
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `internal/billing/store_test.go`
+- modified `specs/041-profit-hybrid-platform/p3-zq-direct-usage.md`
+
+</details>

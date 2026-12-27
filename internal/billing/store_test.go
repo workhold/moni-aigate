@@ -56,6 +56,27 @@ func TestMoney(t *testing.T) {
 	}
 }
 
+func TestValidRequestDeadlineAllowsBoundedClockSkew(t *testing.T) {
+	now := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
+	if !validRequestDeadline(now.Add(300*time.Second), now) {
+		t.Fatal("the normal five-minute deadline was rejected")
+	}
+	if !validRequestDeadline(now.Add(304*time.Second), now) {
+		t.Fatal("a deadline within the clock-skew tolerance was rejected")
+	}
+	if !validRequestDeadline(now.Add(305*time.Second), now) {
+		t.Fatal("the inclusive clock-skew boundary was rejected")
+	}
+	for _, deadline := range []time.Time{now, now.Add(-time.Second), now.Add(306 * time.Second), now.Add(10 * time.Minute)} {
+		if validRequestDeadline(deadline, now) {
+			t.Fatalf("deadline %s was accepted outside the bounded window", deadline)
+		}
+	}
+	if validRequestDeadline(now.Add(305*time.Second+time.Nanosecond), now) {
+		t.Fatal("a deadline beyond the clock-skew boundary was accepted")
+	}
+}
+
 type fixture struct {
 	pool                                                                              *pgxpool.Pool
 	store                                                                             *Store

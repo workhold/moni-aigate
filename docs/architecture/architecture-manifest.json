@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-27T04:29:44Z",
-  "review_reason": "补充 ZQ 直连工具参数与断流终态的集成回归，未改变运行时架构边界",
-  "snapshot_sha256": "fce764617d3e5ef33045f60f2b4e84d52dbb3bd0dbb1d8d8141ef7522cf8b8b5",
-  "architecture_sha256": "4a25b7000334a6dca03d080e27e8ece71957240b9864a33b608f9793f6084b69",
-  "history_sha256": "4213c18ecfddcb2e74a7eb203df707de7c6d1e8311a1c9ad0b7180fb610c5818",
+  "reviewed_at": "2026-12-27T09:57:35Z",
+  "review_reason": "补齐跨时钟期限容差边界测试并澄清仅 HTTP 入口使用该容差",
+  "snapshot_sha256": "c32de3aabab3744fd5aaee49873f6e111393c0aed1687def026ba1a7eba8c026",
+  "architecture_sha256": "b662460e82d5fd2d7e5e9b4d6c099ea5c664819b90e4cb3b2ecc37fb2a462d45",
+  "history_sha256": "b78c0c523183d3a15e7798ea8255a3027dc53cc1fdc66e17beb8e4800802eefd",
   "files": [
     {
       "path": ".dockerignore",
@@ -2725,7 +2725,7 @@
     },
     {
       "path": "internal/billing/reserve.go",
-      "sha256": "7a79cd622ed34fe954771bc41a3552a0ff4359df22c99f842ac19cfabec1adde"
+      "sha256": "49bb396e75f9f815c915e78a721257679f4cdeaef7fccf27220a9f11a258d8f2"
     },
     {
       "path": "internal/billing/retail_price_integration_test.go",
@@ -2757,7 +2757,7 @@
     },
     {
       "path": "internal/billing/store_test.go",
-      "sha256": "a7dad50875601aa4f8618b5895fc73544ef9fe3bb4b20bd425d01cf69d1d11fa"
+      "sha256": "cf67a2c63e2270060d3fea6159576f6ec01c24e653c6fb27fb6c8a859bdf4a3b"
     },
     {
       "path": "internal/billing/tenant_pricing_concurrency_integration_test.go",
@@ -7053,7 +7053,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p3-zq-direct-usage.md",
-      "sha256": "9f5c2400e6151a1b61fb3127c7ab169a7f08a36341232697dd0c279eaf6633a2"
+      "sha256": "6f417d014a09f8484abf698c0dc66405fe9fbd64dc1f36f4669f6d3d659eeb4b"
     },
     {
       "path": "specs/041-profit-hybrid-platform/spec.md",
