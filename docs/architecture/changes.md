@@ -11774,3 +11774,37 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `web/tests/public-catalog.test.mjs`
 
 </details>
+
+## 2026-12-27T10:52:51Z · 2d7b55e97824
+
+将商品与路由工作台重放到已验收的请求利润与供应商核对提交，刷新统一架构快照
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2026 个源文件；本次 23 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `internal/catalog/offer_routing.go`
+- modified `internal/catalog/public_catalog.go`
+- modified `internal/catalog/service_offer_candidates.go`
+- added `internal/server/offer_routing.go`
+- added `internal/server/offer_routing_integration_test.go`
+- modified `internal/server/server.go`
+- added `migrations/current_035_offer_routing_samples.sql`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/phase1_browser_qa_test.py`
+- added `specs/041-profit-hybrid-platform/p2-offer-routing-workbench.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/App.vue`
+- modified `web/src/components/RouteAttempts.vue`
+- modified `web/src/navigation.ts`
+- added `web/src/offer-routing.ts`
+- modified `web/src/public-catalog.ts`
+- modified `web/src/router.ts`
+- added `web/src/views/OfferRoutingView.vue`
+- modified `web/tests/navigation.test.mjs`
+- added `web/tests/offer-routing.test.mjs`
+- modified `web/tests/public-catalog.test.mjs`
+
+</details>
