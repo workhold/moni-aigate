@@ -11584,29 +11584,78 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 
 </details>
 
-## 2026-12-27T09:56:23Z · e625ee23049d
+## 2026-12-26T22:05:29Z · 49075dde8032
 
-为 ZQ 直连计量 PR 增加跨进程时钟差容差的请求期限校验与测试，复核账务期限边界和架构说明
+复现缓冲帧写入已关闭连接时终态丢失，补齐 incomplete 观察并验证已交付内容的预占和待核对。
 
-已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 3 个源文件变化，架构正文变化：true。
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2012 个源文件；本次 6 个源文件变化，架构正文变化：true。
 
 <details><summary>源文件变化</summary>
 
-- modified `internal/billing/reserve.go`
-- modified `internal/billing/store_test.go`
-- modified `specs/041-profit-hybrid-platform/p3-zq-direct-usage.md`
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/server/gateway.go`
+- added `internal/server/stream_write_failure_integration_test.go`
+- modified `specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
 
 </details>
 
-## 2026-12-27T09:57:35Z · c32de3aabab3
+## 2026-12-27T04:29:44Z · a7acdb195235
 
-补齐跨时钟期限容差边界测试并澄清仅 HTTP 入口使用该容差
+收紧供应商 credits 核对输入合同，使未确认用量不进入估算
 
-已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2005 个源文件；本次 2 个源文件变化，架构正文变化：false。
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2012 个源文件；本次 4 个源文件变化，架构正文变化：false。
 
 <details><summary>源文件变化</summary>
 
-- modified `internal/billing/store_test.go`
-- modified `specs/041-profit-hybrid-platform/p3-zq-direct-usage.md`
+- modified `scripts/supplier-credit-audit/README.md`
+- modified `scripts/supplier-credit-audit/main.go`
+- modified `scripts/supplier-credit-audit/main_test.go`
+- modified `specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md`
+
+</details>
+
+## 2026-12-27T04:32:37Z · e9c5590f505f
+
+重放堆叠分支后，复核 ZQ 直连与供应商核对脚本的统一架构清单
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2012 个源文件；本次 11 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `internal/billing/cancellation_audit_integration_test.go`
+- modified `internal/server/gateway.go`
+- added `internal/server/stream_write_failure_integration_test.go`
+- added `scripts/supplier-credit-audit/README.md`
+- added `scripts/supplier-credit-audit/credits.go`
+- added `scripts/supplier-credit-audit/main.go`
+- added `scripts/supplier-credit-audit/main_test.go`
+- added `specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+
+</details>
+
+## 2026-12-27T10:51:50Z · 240be2d62aae
+
+将供应商核对 PR 重放到已验收的 ZQ deadline 提交，保留两项功能变更并重新生成架构快照
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2012 个源文件；本次 11 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `internal/billing/cancellation_audit_integration_test.go`
+- modified `internal/server/gateway.go`
+- added `internal/server/stream_write_failure_integration_test.go`
+- added `scripts/supplier-credit-audit/README.md`
+- added `scripts/supplier-credit-audit/credits.go`
+- added `scripts/supplier-credit-audit/main.go`
+- added `scripts/supplier-credit-audit/main_test.go`
+- added `specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
 
 </details>

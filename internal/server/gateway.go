@@ -672,6 +672,12 @@ func (s *Server) stream(c *gin.Context, p identity.Principal, requestID, attempt
 			}
 			if e != nil {
 				downstreamFailure = true
+				// A buffered chunk can reach a closed downstream before the
+				// next upstream read observes cancellation. Close alone leaves
+				// the protocol pending, which is not a valid finalization.
+				if r.ProtocolOutcome == "pending" {
+					r.ProtocolOutcome = "incomplete"
+				}
 				if !content {
 					stage = "unknown"
 				}

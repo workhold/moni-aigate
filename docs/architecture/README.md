@@ -233,6 +233,8 @@ flowchart LR
 
 [ZQ 直连计量合同](../../specs/041-profit-hybrid-platform/p3-zq-direct-usage.md)在[模型表单](../../web/src/views/PlatformView.vue)显式选择，经[目录](../../internal/catalog/store.go)保存不可变 profile。[适配器](../../internal/provider/client.go)核对实际直连渠道与上游模型后才启用[扩展用量解析](../../internal/provider/usage.go)。[流式解析](../../internal/provider/response.go)将中途累计量与终态隔离。预占仍以 PostgreSQL 时钟复核 300 秒 HTTP 期限，并只为跨进程时钟差保留 5 秒上界容差，不延长结算或恢复期限。未改变价格、结算、路由或数据库结构，未增加商业资格。
 
+[供应商账单工具](../../scripts/supplier-credit-audit/README.md)在隔离环境下[按摘要一一关联](../../scripts/supplier-credit-audit/main.go)并[按原单位核对](../../scripts/supplier-credit-audit/credits.go)。无数据库、网络或客户账务写入路径。[取消专项](../../internal/billing/cancellation_audit_integration_test.go)守住唯一结算、待核对与逾期释放边界。[流式出口](../../internal/server/gateway.go)在写失败时将仍处于 pending 的协议标为 incomplete，避免丢失终态。[断开回归](../../internal/server/stream_write_failure_integration_test.go)覆盖缓冲帧先于读取消到达的竞态。
+
 技术栈为 Go/Gin、pgx/PostgreSQL、Vue 3/TypeScript/Element Plus；前端构建嵌入单个 Go 可执行文件。无需 Redis/Kafka。PostgreSQL 同时承担事务事实源、恢复任务与 outbox；累计钱包统计通过独立角色投影，026经营报表经APP读取同一业务快照，两者不直接参与模型响应的网络过程。
 
 <!-- architecture:modules -->
