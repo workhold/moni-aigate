@@ -11615,3 +11615,25 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md`
 
 </details>
+
+## 2026-12-27T04:32:37Z · e9c5590f505f
+
+重放堆叠分支后，复核 ZQ 直连与供应商核对脚本的统一架构清单
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2012 个源文件；本次 11 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `internal/billing/cancellation_audit_integration_test.go`
+- modified `internal/server/gateway.go`
+- added `internal/server/stream_write_failure_integration_test.go`
+- added `scripts/supplier-credit-audit/README.md`
+- added `scripts/supplier-credit-audit/credits.go`
+- added `scripts/supplier-credit-audit/main.go`
+- added `scripts/supplier-credit-audit/main_test.go`
+- added `specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+
+</details>
