@@ -39,7 +39,7 @@ const requestExecutionObservationsSQL = `SELECT a.id,
 
 func (p *requestProfit) readProfit(ctx context.Context, tx pgx.Tx) error {
 	p.Observations = []executionObservation{}
-	// The window report applies one media settlement cost to every attempt.
+	// A single media settlement can only prove one attempt's supplier cost.
 	// Without per-attempt costs, preserve the lookup and withhold the row.
 	if p.Source == "media" && len(p.Attempts) > 1 {
 		return nil

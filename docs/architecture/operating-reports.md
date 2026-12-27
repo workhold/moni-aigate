@@ -31,8 +31,8 @@ flowchart LR
 | upstream_attempts | 按request读取全部尝试；仅contract/invoice且非NULL金额为已知成本，其余计未知 |
 | tenants、models、channels | 当前可见名称；稳定ID保留准确关联身份 |
 | media_requests、media_settlements | 媒体请求创建窗口及唯一媒体结算；`charged_amount`只在媒体request侧计一次，released或未结算请求不伪造收入 |
-| media_attempts | 按媒体request读取全部attempt；supplier cost 从唯一结算的不可变 known/unknown 快照读取，不能把`raw_amount`当供应商成本 |
-| funding_settlement_lots、media_settlement_lots | 文本/媒体唯一结算到原lot的charged分配边；按request关联，不因退休或现金退款改写历史消费 |
+| media_attempts | 按租户与尝试 ID 去重。仅租户、请求、尝试三者均匹配的媒体结算提供该次成本，其他尝试保留未知，不能把 `raw_amount` 当供应商成本 |
+| funding_settlement_lots、media_settlement_lots | 文本/媒体唯一结算到原lot的charged分配边；按入选请求关联，媒体需同时匹配租户和请求 ID，窗口外同号分配边不参与汇总 |
 | funding_lots、funding_receipts | 提供分配边的issued_amount、basis_kind、fiat_currency/fiat_amount及冻结buy_rate_version_id；不进入请求写路径 |
 | cash_refund_orders | 仅completed状态的实际paid_fiat_amount，按approved_at窗口和可选tenant汇总；独立展示，不按请求重复分摊 |
 
@@ -44,11 +44,11 @@ flowchart LR
 
 ## 权限、输出与控制台状态
 
-`GET /api/platform/reports/operations`与`.csv`沿现有会话、MFA策略、单活Guard和平台中间件，仅admin/finance_operator/finance_approver可读；客户owner/billing_viewer/member均403。034.5复用APP对现有请求、结算、分配、来源、回执和现金退款表的SELECT，不新增表、迁移、角色或运行时写权限。响应不包含凭据、prompt、模型正文或供应商凭据。
+`GET /api/platform/reports/operations`与`.csv`沿现有会话、MFA策略、单活Guard和平台中间件，仅admin/finance_operator/finance_approver/platform_observer可读；客户owner/billing_viewer/member均403。034.5复用APP对现有请求、结算、分配、来源、回执和现金退款表的SELECT，不新增表、迁移、角色或运行时写权限。响应不包含凭据、prompt、模型正文或供应商凭据。
 
 [HTTP](../../internal/server/operating_reports.go)拒绝重复/未知参数，非法筛选400、请求上限422、数据库/超时503；所有响应no-store，错误不输出SQL/cause。CSV先在内存完整生成再发送，固定文件名、UTF-8与nosniff；[CSV编码](../../internal/reporting/csv.go)保留COIN与法币整数微单位、分币种付款基准列，未知毛利留空，对文本前导空白/control后的公式前缀转义。每次导出独立新快照，可能与旧屏幕的`as_of`不同。
 
-[OperatingReport](../../web/src/components/OperatingReport.vue)嵌入[ReportsView](../../web/src/views/ReportsView.vue)，默认最近7天，请求明细按同一返回快照本地分页并复用RouteAttempts下钻。[状态模块](../../web/src/operating-report.ts)只接受`currency=COIN`、`amount_unit=micro_coin`及严格的CNY/USD字符串映射，消费用COIN格式化，付款基准/采购成本/现金退款/毛利用法币格式化；筛选、路由、身份变化和卸载时废弃旧结果，只接受当前generation/sequence的响应。下载验证CSV类型与认证事件，失败不保存错误文件，object URL使用后回收。启用034.6约合时仅在COIN格式化结果上附加展示版本与“仅供参考”，付款基准、采购成本、现金退款和毛利不套用该展示比例。请求行计量元数据按042封闭三态联合解析——完整文本快照、媒体空`schema_id/schema_digest/variant_key`三元组（`profile_version`为`media_requests`的非零UUID）、防御性无快照文本（四元组同时为空）；`protocol/execution_kind`各自独立允许`''`缺失标记或既有闭集值，任何部分三元组、伪造媒体快照、半快照或未知非空枚举仍整表拒绝，不跳行、不补造`default`或从当前模型推断schema（[042规格](../../specs/042-operations-report-metadata-states/spec.md)）。
+[OperatingReport](../../web/src/components/OperatingReport.vue)嵌入[ReportsView](../../web/src/views/ReportsView.vue)，默认最近7天，请求明细按同一返回快照本地分页，携带客户、来源与请求 ID 进入[请求与利润](../../specs/041-profit-hybrid-platform/p2-request-profit-workbench.md)。多次媒体尝试在窗口内保留已知部分和未知项，单笔工作台只显示逐次事实。[状态模块](../../web/src/operating-report.ts)只接受`currency=COIN`、`amount_unit=micro_coin`及严格的CNY/USD字符串映射，消费用COIN格式化，付款基准/采购成本/现金退款/毛利用法币格式化；筛选、路由、身份变化和卸载时废弃旧结果，只接受当前generation/sequence的响应。下载验证CSV类型与认证事件，失败不保存错误文件，object URL使用后回收。启用034.6约合时仅在COIN格式化结果上附加展示版本与“仅供参考”，付款基准、采购成本、现金退款和毛利不套用该展示比例。请求行计量元数据按042封闭三态联合解析——完整文本快照、媒体空`schema_id/schema_digest/variant_key`三元组（`profile_version`为`media_requests`的非零UUID）、防御性无快照文本（四元组同时为空）；`protocol/execution_kind`各自独立允许`''`缺失标记或既有闭集值，任何部分三元组、伪造媒体快照、半快照或未知非空枚举仍整表拒绝，不跳行、不补造`default`或从当前模型推断schema（[042规格](../../specs/042-operations-report-metadata-states/spec.md)）。
 
 模块已接入默认平台HTTP/控制台；原始026结果见[历史验证记录](../verification/operating-reports.md)，034.5当前结果见[本片验证记录](../verification/034-5-reporting-wallet-composition.md)。正式供应商账单同步、法定会计收入、现金流、异步报表、生产容量及性能不属于本片。
 

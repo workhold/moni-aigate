@@ -11651,3 +11651,21 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `web/tests/request-profit.test.mjs`
 
 </details>
+
+## 2026-12-27T04:29:44Z · b5fad8f8c8e2
+
+修复媒体报表按租户、请求与尝试归属采购成本，补充隔离回归
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2018 个源文件；本次 7 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/architecture/operating-reports.md`
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/reporting/read.go`
+- modified `internal/reporting/read_postgres_test.go`
+- modified `internal/server/request_profit.go`
+- modified `specs/041-profit-hybrid-platform/p2-request-profit-workbench.md`
+
+</details>

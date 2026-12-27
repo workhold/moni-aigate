@@ -61,7 +61,7 @@ const mediaAttemptProjection = `SELECT a.tenant_id,a.id,a.request_id,q.operation
  CASE WHEN s.supplier_cost_status='known' THEN 'contract' ELSE 'unknown' END,s.supplier_cost_amount::pg_catalog.text,
  'CNY',s.created_at,coalesce(s.id,'')
  FROM media_attempts a JOIN media_requests q ON q.tenant_id=a.tenant_id AND q.id=a.request_id
- LEFT JOIN media_settlements s ON s.tenant_id=a.tenant_id AND s.request_id=a.request_id`
+ LEFT JOIN media_settlements s ON s.tenant_id=a.tenant_id AND s.request_id=a.request_id AND s.attempt_id=a.id`
 
 const mediaAttemptsSQL = mediaAttemptProjection + `
  WHERE a.request_id=ANY($1::pg_catalog.text[]) AND q.created_at >= $2 AND q.created_at < $3
@@ -76,12 +76,15 @@ const settlementLotsSQL = `SELECT s.tenant_id,s.settlement_id,s.allocation_index
  JOIN funding_receipts f ON f.tenant_id=l.tenant_id AND f.id=l.funding_receipt_id
  WHERE st.request_id=ANY($1::pg_catalog.text[]) AND ($2='' OR st.tenant_id=$2) ORDER BY s.settlement_id,s.allocation_index`
 
+// A media ID may occur in a different tenant outside this report. Zip the
+// selected pairs rather than matching either column independently.
 const mediaSettlementLotsSQL = `SELECT s.tenant_id,s.settlement_id,s.allocation_index,st.request_id,s.charged_amount,coalesce(f.fiat_currency,''),coalesce(f.fiat_amount,0),l.issued_amount,f.basis_kind,coalesce(f.buy_rate_version_id,''),s.lot_id,
  (SELECT coalesce(sum(r.amount),0)::pg_catalog.int8 FROM funding_consumption_refund_lots r WHERE r.tenant_id=s.tenant_id AND r.settlement_id=s.settlement_id AND r.allocation_index=s.allocation_index AND r.lot_id=s.lot_id)
  FROM media_settlement_lots s JOIN media_settlements st ON st.tenant_id=s.tenant_id AND st.id=s.settlement_id
  JOIN funding_lots l ON l.tenant_id=s.tenant_id AND l.id=s.lot_id
  JOIN funding_receipts f ON f.tenant_id=l.tenant_id AND f.id=l.funding_receipt_id
- WHERE st.request_id=ANY($1::pg_catalog.text[]) AND ($2='' OR st.tenant_id=$2) ORDER BY s.settlement_id,s.allocation_index`
+ WHERE (st.request_id,st.tenant_id) IN (SELECT * FROM unnest($1::pg_catalog.text[],$2::pg_catalog.text[]))
+ ORDER BY s.tenant_id,s.settlement_id,s.allocation_index`
 
 const cashRefundsSQL = `SELECT fiat_currency,coalesce(sum(paid_fiat_amount::numeric),0)::text FROM cash_refund_orders
  WHERE state='completed' AND approved_at >= $1 AND approved_at < $2 AND ($3='' OR tenant_id=$3) GROUP BY fiat_currency ORDER BY fiat_currency`
@@ -96,8 +99,8 @@ func ceilMicro(at time.Time) time.Time {
 	return at
 }
 
-func readSettlementLots(ctx context.Context, tx pgx.Tx, sql string, source factSource, ids []string, tenant string) ([]settlementLotFact, error) {
-	rows, err := tx.Query(ctx, sql, ids, tenant)
+func readSettlementLots(ctx context.Context, tx pgx.Tx, source factSource, sql string, args ...any) ([]settlementLotFact, error) {
+	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -254,7 +257,7 @@ func readSnapshot(work context.Context, tx pgx.Tx, filter Filter, asOf time.Time
 	if err != nil {
 		return Report{}, err
 	}
-	mediaIDs := make([]string, 0)
+	var mediaIDs, mediaTenants []string
 	for rows.Next() {
 		var fact requestFact
 		r := &fact.row
@@ -266,6 +269,7 @@ func readSnapshot(work context.Context, tx pgx.Tx, filter Filter, asOf time.Time
 		fact.source = mediaFactSource
 		facts = append(facts, fact)
 		mediaIDs = append(mediaIDs, r.RequestID)
+		mediaTenants = append(mediaTenants, r.TenantID)
 	}
 	rows.Close()
 	if err = rows.Err(); err != nil {
@@ -317,7 +321,7 @@ func readSnapshot(work context.Context, tx pgx.Tx, filter Filter, asOf time.Time
 				return Report{}, err
 			}
 			attempts = append(attempts, attemptFact{
-				id:          id,
+				id:          tenant + "|" + id,
 				request:     sourceKey(mediaFactSource, tenant+"|"+request),
 				channel:     "media:" + operation,
 				channelName: "media/" + operation,
@@ -359,14 +363,14 @@ func readSnapshot(work context.Context, tx pgx.Tx, filter Filter, asOf time.Time
 	}
 	allocations := make([]settlementLotFact, 0)
 	if len(textIDs) > 0 {
-		allocations, err = readSettlementLots(work, tx, settlementLotsSQL, textFactSource, textIDs, filter.TenantID)
+		allocations, err = readSettlementLots(work, tx, textFactSource, settlementLotsSQL, textIDs, filter.TenantID)
 		if err != nil {
 			return Report{}, err
 		}
 	}
 	if len(mediaIDs) > 0 {
 		var mediaAllocations []settlementLotFact
-		mediaAllocations, err = readSettlementLots(work, tx, mediaSettlementLotsSQL, mediaFactSource, mediaIDs, filter.TenantID)
+		mediaAllocations, err = readSettlementLots(work, tx, mediaFactSource, mediaSettlementLotsSQL, mediaIDs, mediaTenants)
 		if err != nil {
 			return Report{}, err
 		}

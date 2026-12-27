@@ -623,7 +623,7 @@ sequenceDiagram
 
 客户币数与供应商原币成本分别显示。尝试使用实际持久化的计量证据、渠道版本、上游模型和当前成本，采购成本可见已记录的 outer 与 inner 组件。缺值保持待核对，控制台只渲染业务字段。参见[查询](../../internal/server/request_lookup.go)、[控制台](../../web/src/components/PlatformRequestLookup.vue)和[子规格](../../specs/041-profit-hybrid-platform/p2-request-lookup.md)。
 
-[请求与利润工作台](../../web/src/components/RequestProfitSummary.vue)从报表行或原查单进入。报表请求 ID 使用同一条带客户和来源的链接，媒体不再误查同 ID 文本尝试。[服务端](../../internal/server/request_profit.go)复用[经营报表取数](../../internal/reporting/read.go)，在原查单的只读快照下按客户和来源限定单笔事实。保留未知金额与执行证据冲突，隐藏下游标识。管理员、财务和平台值班均可读，值班不获写权限。未新增账务写入、迁移或模型调用。
+[请求与利润工作台](../../web/src/components/RequestProfitSummary.vue)从报表行或原查单进入。报表请求 ID 使用同一条带客户和来源的链接，媒体不再误查同 ID 文本尝试。[服务端](../../internal/server/request_profit.go)复用[经营报表取数](../../internal/reporting/read.go)，在原查单的只读快照下按客户和来源限定单笔事实。窗口以租户区分同号媒体请求和尝试，分配边仅限入选请求。多次媒体尝试只对结算所指的一次计已知成本，其余保留未知，单笔工作台保留逐次明细并暂缓汇总。保留未知金额与执行证据冲突，隐藏下游标识。管理员、财务和平台值班均可读，值班不获写权限。未新增账务写入、迁移或模型调用。
 
 查单快照同时读取同租户、同文本请求的唯一收费核对单及原预占截止。收费核对列表支持请求和租户联合精确查询，并复用既有权限与制复核入口。回查附文本来源，便于跨来源 ID 冲突时精确定位；历史核对状态随原单读取。[联动合同](../../specs/041-profit-hybrid-platform/p2-request-reconciliation-links.md)、[收费核对 HTTP](../../internal/server/billing_handlers.go)、[控制台](../../web/src/views/PlatformView.vue)。
 

@@ -91,8 +91,8 @@ CREATE TABLE funding_consumption_refund_lots(tenant_id text NOT NULL,settlement_
 CREATE TABLE media_settlement_lots(tenant_id text NOT NULL,settlement_id text NOT NULL,allocation_index integer NOT NULL,lot_id text NOT NULL,charged_amount bigint NOT NULL,PRIMARY KEY(tenant_id,settlement_id,allocation_index));
 CREATE TABLE cash_refund_orders(tenant_id text NOT NULL,state text NOT NULL,approved_at timestamptz,fiat_currency text NOT NULL,paid_fiat_amount numeric(100,0));
 CREATE TABLE media_requests(tenant_id text NOT NULL,id text NOT NULL,model_key text NOT NULL,operation text NOT NULL,profile_version text NOT NULL,state text NOT NULL,created_at timestamptz NOT NULL,PRIMARY KEY(tenant_id,id));
-CREATE TABLE media_attempts(tenant_id text NOT NULL,id text NOT NULL,request_id text NOT NULL,delivery_state text NOT NULL,created_at timestamptz NOT NULL,PRIMARY KEY(tenant_id,id));
-CREATE TABLE media_settlements(tenant_id text NOT NULL,id text NOT NULL,request_id text NOT NULL,charged_amount bigint NOT NULL,raw_amount numeric(100,0) NOT NULL,supplier_cost_status text NOT NULL,supplier_cost_amount bigint,status text NOT NULL,created_at timestamptz NOT NULL DEFAULT clock_timestamp(),PRIMARY KEY(tenant_id,id),UNIQUE(tenant_id,request_id));`)
+CREATE TABLE media_attempts(tenant_id text NOT NULL,id text NOT NULL,request_id text NOT NULL,delivery_state text NOT NULL,created_at timestamptz NOT NULL,PRIMARY KEY(tenant_id,id),UNIQUE(tenant_id,id,request_id));
+CREATE TABLE media_settlements(tenant_id text NOT NULL,id text NOT NULL,request_id text NOT NULL,attempt_id text NOT NULL,charged_amount bigint NOT NULL,raw_amount numeric(100,0) NOT NULL,supplier_cost_status text NOT NULL,supplier_cost_amount bigint,status text NOT NULL,created_at timestamptz NOT NULL DEFAULT clock_timestamp(),PRIMARY KEY(tenant_id,id),UNIQUE(tenant_id,request_id),FOREIGN KEY(tenant_id,attempt_id,request_id) REFERENCES media_attempts(tenant_id,id,request_id));`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,19 +296,20 @@ func TestPostgresReadOperatingReportIncludesMediaSupplierCostOnce(t *testing.T) 
 	f.exec(t, `INSERT INTO media_requests(tenant_id,id,model_key,operation,profile_version,state,created_at)
 VALUES($1,$2,'mock-tts','tts',$5,'settled',$4),($1,$3,'mock-image-generation','image_generation',$5,'released',$4 + interval '1 second'),($1,$6,'mock-video-generation','video_generation',$5,'pending',$4 + interval '2 seconds')`, f.tenant, first, second, at, profile, third)
 	mediaSettlement, receipt, lot := uuid.NewString(), uuid.NewString(), uuid.NewString()
-	f.exec(t, `INSERT INTO media_settlements(tenant_id,id,request_id,charged_amount,raw_amount,supplier_cost_status,supplier_cost_amount,status)
-VALUES($1,$2,$3,125,999,'known',60,'settled'),($1,$4,$5,0,0,'unknown',NULL,'released')`, f.tenant, mediaSettlement, first, uuid.NewString(), second)
+	known, released := uuid.NewString(), uuid.NewString()
+	f.exec(t, `INSERT INTO media_attempts(tenant_id,id,request_id,delivery_state,created_at)
+VALUES($1,$2,$3,'completed',$4),($1,$5,$3,'failed',$4 + interval '1 microsecond'),($1,$6,$7,'unknown',$4),($1,$8,$9,'sending',$4)`, f.tenant, known, first, at, uuid.NewString(), released, second, uuid.NewString(), third)
+	f.exec(t, `INSERT INTO media_settlements(tenant_id,id,request_id,attempt_id,charged_amount,raw_amount,supplier_cost_status,supplier_cost_amount,status)
+VALUES($1,$2,$3,$6,125,999,'known',60,'settled'),($1,$4,$5,$7,0,0,'unknown',NULL,'released')`, f.tenant, mediaSettlement, first, uuid.NewString(), second, known, released)
 	f.exec(t, `INSERT INTO funding_receipts VALUES($1,$2,'paid','CNY',125,'cny-genesis')`, receipt, f.tenant)
 	f.exec(t, `INSERT INTO funding_lots VALUES($1,$2,$3,125)`, lot, f.tenant, receipt)
 	f.exec(t, `INSERT INTO media_settlement_lots VALUES($1,$2,0,$3,125)`, f.tenant, mediaSettlement, lot)
-	f.exec(t, `INSERT INTO media_attempts(tenant_id,id,request_id,delivery_state,created_at)
-VALUES($1,$2,$3,'completed',$4),($1,$5,$3,'failed',$4 + interval '1 microsecond'),($1,$6,$7,'unknown',$4),($1,$8,$9,'sending',$4)`, f.tenant, uuid.NewString(), first, at, uuid.NewString(), uuid.NewString(), second, uuid.NewString(), third)
 
 	report, err := Read(f.ctx, f.pool, f.filter)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Summary.RequestCount != 3 || report.Summary.AttemptCount != 4 || report.Summary.Charged != "125" || report.Summary.Refunded != "0" || report.Summary.KnownProviderCost != "120" || report.Summary.UnknownProviderCosts != 2 || report.Summary.GrossMargin != nil {
+	if report.Summary.RequestCount != 3 || report.Summary.AttemptCount != 4 || report.Summary.Charged != "125" || report.Summary.Refunded != "0" || report.Summary.KnownProviderCost != "60" || report.Summary.UnknownProviderCosts != 3 || report.Summary.GrossMargin != nil {
 		t.Fatalf("media income/count/cost union changed 026 semantics: %+v", report.Summary)
 	}
 	if len(report.Requests) != 3 || report.Requests[0].RequestID != third || report.Requests[0].Protocol != "video_generation" || report.Requests[0].ExecutionKind != "asynchronous" {
@@ -323,7 +324,7 @@ VALUES($1,$2,$3,'completed',$4),($1,$5,$3,'failed',$4 + interval '1 microsecond'
 		t.Fatalf("media attempts did not stay in operation buckets: %+v", report.Channels)
 	}
 	for _, channel := range report.Channels {
-		if channel.ChannelID == "media:tts" && (channel.KnownProviderCost != "120" || channel.UnknownProviderCosts != 0) {
+		if channel.ChannelID == "media:tts" && (channel.KnownProviderCost != "60" || channel.UnknownProviderCosts != 1) {
 			t.Fatalf("known media supplier cost was not retained: %+v", channel)
 		}
 		if channel.ChannelID != "media:tts" && channel.UnknownProviderCosts == 0 {
@@ -334,7 +335,9 @@ VALUES($1,$2,$3,'completed',$4),($1,$5,$3,'failed',$4 + interval '1 microsecond'
 	filter := f.filter
 	filter.Protocol = "tts"
 	tts, err := Read(f.ctx, f.pool, filter)
-	if err != nil || tts.Summary.RequestCount != 1 || tts.Summary.Charged != "125" || tts.Summary.AttemptCount != 2 {
+	if err != nil || tts.Summary.RequestCount != 1 || tts.Summary.Charged != "125" || tts.Summary.AttemptCount != 2 ||
+		tts.Summary.ProviderCost["CNY"] != "60" || tts.Summary.UnknownProviderCosts != 1 || tts.Summary.GrossMargin != nil ||
+		tts.Requests[0].ProviderCost["CNY"] != "60" || tts.Requests[0].UnknownProviderCosts != 1 || tts.Requests[0].GrossMargin != nil {
 		t.Fatalf("media operation filter changed request/attempt scope: %+v, %v", tts.Summary, err)
 	}
 	filter.ModelID = "mock-tts"
@@ -342,4 +345,50 @@ VALUES($1,$2,$3,'completed',$4),($1,$5,$3,'failed',$4 + interval '1 microsecond'
 	if err != nil || model.Summary.RequestCount != 1 || model.Requests[0].ModelID != "mock-tts" {
 		t.Fatalf("media model selector did not stay on the media cohort: %+v, %v", model.Summary, err)
 	}
+}
+
+func TestPostgresReadOperatingReportSeparatesMediaTenants(t *testing.T) {
+	f := newReadFixture(t)
+	// All three IDs are tenant-local, including the settlement behind the lot.
+	request, attempt, settlement := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	at := f.filter.From.Add(time.Hour)
+	insert := func(tenant string, created time.Time, charged, cost int) {
+		t.Helper()
+		receipt, lot := uuid.NewString(), uuid.NewString()
+		f.exec(t, `INSERT INTO media_requests(tenant_id,id,model_key,operation,profile_version,state,created_at)
+VALUES($1,$2,'mock-tts','tts',$3,'settled',$4)`, tenant, request, uuid.NewString(), created)
+		f.exec(t, `INSERT INTO media_attempts(tenant_id,id,request_id,delivery_state,created_at)
+VALUES($1,$2,$3,'completed',$4)`, tenant, attempt, request, created)
+		f.exec(t, `INSERT INTO media_settlements(tenant_id,id,request_id,attempt_id,charged_amount,raw_amount,supplier_cost_status,supplier_cost_amount,status)
+VALUES($1,$2,$3,$4,$5,0,'known',$6,'settled')`, tenant, settlement, request, attempt, charged, cost)
+		f.exec(t, `INSERT INTO funding_receipts VALUES($1,$2,'paid','CNY',$3,'cny-genesis')`, receipt, tenant, charged)
+		f.exec(t, `INSERT INTO funding_lots VALUES($1,$2,$3,$4)`, lot, tenant, receipt, charged)
+		f.exec(t, `INSERT INTO media_settlement_lots VALUES($1,$2,0,$3,$4)`, tenant, settlement, lot, charged)
+	}
+	insert(f.tenant, f.filter.From, 100, 10)
+	insert(f.otherTenant, at, 200, 30)
+
+	t.Run("both in window", func(t *testing.T) {
+		report, err := Read(f.ctx, f.pool, f.filter)
+		if err != nil || len(report.Requests) != 2 || report.Summary.RequestCount != 2 || report.Summary.AttemptCount != 2 ||
+			report.Summary.PaymentBasis["CNY"] != "300" || report.Summary.ProviderCost["CNY"] != "40" ||
+			report.Summary.GrossMargin == nil || *report.Summary.GrossMargin != "260" ||
+			len(report.Channels) != 1 || report.Channels[0].RequestCount != 2 || report.Channels[0].AttemptCount != 2 {
+			t.Fatalf("same media IDs across tenants were not kept distinct: %+v, %v", report, err)
+		}
+		if a, b := report.Requests[1], report.Requests[0]; a.TenantID != f.tenant || b.TenantID != f.otherTenant ||
+			a.PaymentBasis["CNY"] != "100" || b.PaymentBasis["CNY"] != "200" || a.ProviderCost["CNY"] != "10" || b.ProviderCost["CNY"] != "30" {
+			t.Fatalf("amounts attributed to the wrong tenant: %+v", report.Requests)
+		}
+	})
+	t.Run("same ID outside window", func(t *testing.T) {
+		filter := f.filter
+		filter.To = at
+		report, err := Read(f.ctx, f.pool, filter)
+		if err != nil || len(report.Requests) != 1 || report.Requests[0].TenantID != f.tenant ||
+			report.Summary.Charged != "100" || report.Summary.PaymentBasis["CNY"] != "100" || report.Summary.ProviderCost["CNY"] != "10" ||
+			report.Summary.GrossMargin == nil || *report.Summary.GrossMargin != "90" {
+			t.Fatalf("out-of-window media settlement lot affected report: %+v, %v", report, err)
+		}
+	})
 }
