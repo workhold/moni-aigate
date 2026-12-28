@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-28T06:01:24Z",
-  "review_reason": "供应与执行工作台只读首片，新增渠道供应状态、试调摘要、连接器快照差异与执行证据下钻，补齐管理员和值班角色边界",
-  "snapshot_sha256": "c2fa41080395acbec0addeacc2c86d3795d8ade279eaaca548026734d0bc594e",
+  "reviewed_at": "2026-12-28T06:13:37Z",
+  "review_reason": "修复浏览器验收对 Element Plus 隐藏下拉项的选择，确保供应工作台验收点击真实可见选项",
+  "snapshot_sha256": "70d4d19b92e648072b9b6c2ce33a2c2d921cc71b3e2fa99714e6a47f79b375c6",
   "architecture_sha256": "dd058a92d6bfcfa6abbbe5724a3af3406b6a078c522fb27183c7811b174cf35a",
-  "history_sha256": "322a9f4b561067f6f26f190bd2a19704f646b273a2ddf226bf6d3eec0f50cb14",
+  "history_sha256": "2c563fd62db5bdff9122151dfba4ca96c8498578c4504a60bfef500f027ec6a9",
   "files": [
     {
       "path": ".dockerignore",
@@ -6197,7 +6197,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "e8f223d94524178fa437a99a445fa1f7eb4b1b2b24c7583c30d4cc61ceb00243"
+      "sha256": "89594e20d2808f547f7075d0e74d9ab891ae78b766dd4b7c885b6965fc498ff3"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",

@@ -11835,3 +11835,15 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - added `web/tests/supply-execution.test.mjs`
 
 </details>
+
+## 2026-12-28T06:13:37Z · 70d4d19b92e6
+
+修复浏览器验收对 Element Plus 隐藏下拉项的选择，确保供应工作台验收点击真实可见选项
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2032 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+
+</details>
