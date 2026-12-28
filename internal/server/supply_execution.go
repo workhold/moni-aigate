@@ -201,16 +201,19 @@ func (s *Server) supplyExecutionChannel(c *gin.Context) {
 	if err := tx.QueryRow(ctx, `SELECT CASE WHEN r.probe_id IS NULL THEN 'pending' WHEN r.error_code='' THEN 'completed' ELSE 'failed' END,p.created_at,0,COALESCE(r.usage_status,'missing'),COALESCE(NULLIF(r.error_code,''),'') FROM gateway_onboarding_probes p JOIN channel_model_discoveries d ON d.id=p.discovery_id LEFT JOIN gateway_onboarding_probe_results r ON r.probe_id=p.id WHERE d.channel_id=$1 ORDER BY p.created_at DESC,p.id DESC LIMIT 1`, id).Scan(&trial.Status, &trial.CreatedAt, &trial.ModelCount, &trial.UsageStatus, &trial.ErrorCode); err == nil {
 		d.Trial = &trial
 	}
-	d.Connector = supplyConnector{Kind: kind, ReadSnapshot: true, BuildChangePlan: true, Write: false}
-	if kind == "direct" {
-		d.Connector.BlockedReason = "unsupported_kind"
+	d.Connector = supplyConnector{Kind: kind, Write: false, BlockedReason: "unsupported_kind"}
+	if s.AdminConnectors != nil {
+		if _, lookupErr := s.AdminConnectors.Lookup(kind); lookupErr == nil {
+			d.Connector.ReadSnapshot = true
+			d.Connector.BuildChangePlan = true
+			d.Connector.BlockedReason = ""
+		}
 	}
 	_ = tx.QueryRow(ctx, `SELECT o.observed_at,COALESCE(jsonb_array_length(o.channels),0),0 FROM new_api_observations o WHERE o.channel_id=$1 AND o.error_code='' ORDER BY o.observed_at DESC,o.id DESC LIMIT 1`, id).Scan(&d.Connector.ObservedAt, &d.Connector.ResourceCount)
 	if d.Connector.ObservedAt == nil {
 		_ = tx.QueryRow(ctx, `SELECT o.observed_at,COALESCE(jsonb_array_length(o.deployments),0),0 FROM litellm_model_observations o WHERE o.channel_id=$1 AND o.error_code='' ORDER BY o.observed_at DESC,o.id DESC LIMIT 1`, id).Scan(&d.Connector.ObservedAt, &d.Connector.ResourceCount)
 	}
-	since := time.Now().UTC().Add(-24 * time.Hour)
-	_ = tx.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE a.delivery_state='completed'),count(*) FILTER(WHERE a.delivery_state='failed'),count(*) FILTER(WHERE a.delivery_state IN ('prepared','sending')),count(*) FILTER(WHERE a.delivery_state='unknown'),count(*) FILTER(WHERE EXISTS(SELECT 1 FROM execution_evidence e JOIN execution_evidence_conflicts x ON x.evidence_id=e.id WHERE e.outer_attempt_id=a.id)) FROM upstream_attempts a WHERE a.channel_id=$1 AND a.created_at >= $2`, id, since).Scan(&d.Execution24h.Attempts, &d.Execution24h.Completed, &d.Execution24h.Failed, &d.Execution24h.Pending, &d.Execution24h.Unknown, &d.Execution24h.Conflicts)
+	_ = tx.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE a.delivery_state='completed'),count(*) FILTER(WHERE a.delivery_state='failed'),count(*) FILTER(WHERE a.delivery_state IN ('prepared','sending')),count(*) FILTER(WHERE a.delivery_state='unknown'),count(*) FILTER(WHERE EXISTS(SELECT 1 FROM execution_evidence e JOIN execution_evidence_conflicts x ON x.evidence_id=e.id WHERE e.outer_attempt_id=a.id)) FROM upstream_attempts a WHERE a.channel_id=$1 AND a.created_at >= CURRENT_TIMESTAMP - interval '24 hours'`, id).Scan(&d.Execution24h.Attempts, &d.Execution24h.Completed, &d.Execution24h.Failed, &d.Execution24h.Pending, &d.Execution24h.Unknown, &d.Execution24h.Conflicts)
 	d.RecentAttempts = []supplyAttempt{}
 	rows, err = tx.Query(ctx, `SELECT a.request_id,a.tenant_id,a.channel_version_id,a.sequence,a.upstream_model,a.created_at,a.delivery_state,COALESCE(f.protocol_outcome,'unknown'),COALESCE(f.supplier_usage_state,'unknown'),a.cost_status,(SELECT count(*) FROM execution_evidence e WHERE e.outer_attempt_id=a.id),(EXISTS(SELECT 1 FROM execution_evidence e JOIN execution_evidence_conflicts x ON x.evidence_id=e.id WHERE e.outer_attempt_id=a.id)),COALESCE((SELECT bool_or(jsonb_typeof(e.evidence->'downstream_request_id')='string' AND e.evidence->>'downstream_request_id' NOT IN ('','missing','unknown')) FROM execution_evidence e WHERE e.outer_attempt_id=a.id),false) FROM upstream_attempts a LEFT JOIN LATERAL (SELECT f.protocol_outcome,f.supplier_usage_state FROM finalization_records f WHERE f.tenant_id=a.tenant_id AND f.request_id=a.request_id AND f.attempt_id=a.id ORDER BY f.created_at DESC,f.id COLLATE "C" DESC LIMIT 1) f ON true WHERE a.channel_id=$1 ORDER BY a.created_at DESC,a.id COLLATE "C" DESC LIMIT 50`, id)
 	if err != nil {
@@ -223,7 +226,7 @@ func (s *Server) supplyExecutionChannel(c *gin.Context) {
 			s.error(c, err)
 			return
 		}
-		a.DrilldownURL = "/platform/requests/" + a.RequestID
+		a.DrilldownURL = "/platform/request-profit?request_id=" + url.QueryEscape(a.RequestID) + "&tenant_id=" + url.QueryEscape(a.TenantID)
 		d.RecentAttempts = append(d.RecentAttempts, a)
 	}
 	rows.Close()
