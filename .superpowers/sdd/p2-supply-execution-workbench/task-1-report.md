@@ -12,6 +12,7 @@ Implemented read-only platform supply/execution projections.
 ## Verification
 
 - `go test -race -p 1 ./internal/server` passed.
+- Follow-up commit `b640aec` corrected attempt usage projection to the current `supplier_usage_state` and scoped latest finalization by tenant/request/attempt.
 - Compile-only `go test ./internal/server -run '^$'` passed.
 
 ## Concerns
