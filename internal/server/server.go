@@ -230,6 +230,8 @@ func (s *Server) Engine() *gin.Engine {
 	p.GET("/admin-operations/:operationID", s.adminOperationDetail)
 	p.POST("/admin-operations/:operationID/reconcile", s.reconcileAdminOperation)
 	p.GET("/channels", s.channels)
+	p.GET("/supply-execution/channels", s.supplyExecutionChannels)
+	p.GET("/supply-execution/channels/:id", s.supplyExecutionChannel)
 	p.POST("/channels", s.createChannel)
 	p.PATCH("/channels/:id", s.updateChannel)
 	p.GET("/channels/:id/credential-pool", s.credentialPool)
@@ -683,6 +685,8 @@ func observerReadablePath(method, path string) bool {
 	case "/api/platform/tenants",
 		"/api/platform/users",
 		"/api/platform/channels",
+		"/api/platform/supply-execution/channels",
+		"/api/platform/supply-execution/channels/:id",
 		"/api/platform/channels/:id/onboarding-probe",
 		"/api/platform/channels/:id/onboarding-probe-versions",
 		"/api/platform/channels/:id/onboarding-probes",
