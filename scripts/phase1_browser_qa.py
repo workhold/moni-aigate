@@ -41,6 +41,10 @@ CHANNEL_REQUEST_HISTORY = '[data-testid="channel-request-history-dialog"]'
 CHANNEL_REQUEST_HISTORY_ROW = '[data-testid="channel-request-history-row"]'
 GATEWAY_BOUNDARY_MARKER = "AIGATELEGACYBOUNDARY"
 CHANNEL_IMPACT = '[data-testid="channel-impact-dialog"]'
+SUPPLY_WORKBENCH = '[data-testid="supply-execution-workbench"]'
+SUPPLY_CHANNEL_SELECT = '[data-testid="supply-execution-channel-select"]'
+SUPPLY_DETAIL = '[data-testid="supply-execution-detail"]'
+SUPPLY_REFRESH = '[data-testid="supply-execution-refresh"]'
 
 # 041-P1: the direct-only, test-only K3-Dynamic product is seeded as a database
 # fixture (management writes for offers are intentionally not exposed yet) and
@@ -418,6 +422,21 @@ def validate_k3_route_history(observation: dict, offer_revision: int, *, observe
             [row["revision"] for row in rows if row["active"]] != [offer_revision] or
             any(row["disabled"] is not disabled for row in rows)):
         raise RuntimeError(f"K3 history visibility or role guard failed (observer={observer}): {observation}")
+
+
+def validate_supply_execution(observation: dict, *, observer: bool, viewport: str) -> None:
+    """Validate the read-only supply/execution workbench contract from DOM facts."""
+    required = ("channel_selected", "detail_loaded", "old_version_visible", "request_link",
+                "version_link", "history_link", "refresh_get_only", "forbidden_writes", "width")
+    if any(key not in observation for key in required):
+        raise RuntimeError(f"supply/execution observation is incomplete: {observation}")
+    if not all(observation[key] is True for key in required[:-1]):
+        raise RuntimeError(f"supply/execution read contract failed ({viewport}, observer={observer}): {observation}")
+    width = observation["width"]
+    if not isinstance(width, dict) or width.get("viewport") != (390 if viewport == "mobile390" else 1440):
+        raise RuntimeError(f"supply/execution viewport mismatch: {observation}")
+    if max(width.get("document", 0), width.get("body", 0)) > width["viewport"]:
+        raise RuntimeError(f"supply/execution horizontal overflow: {observation}")
 
 
 def validate_profit_cards(report: dict, cards: list[list[str]]) -> None:
@@ -885,6 +904,38 @@ class Browser:
             Object.entries(expected).every(([key, value]) => params.get(key) === value);
         }})()""")
 
+    def check_supply_execution(self, *, observer: bool = False) -> dict:
+        """Exercise channel selection, historical links and explicit GET refresh."""
+        self.navigate("/platform/supply-execution", "供应与执行")
+        self.wait(f"!!document.querySelector({json.dumps(SUPPLY_WORKBENCH)})")
+        self.wait(f"!!document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT)})")
+        self.wait(f"!!document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT + ' option')})")
+        self.evaluate(f"document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT)}).selectedIndex = 0; document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT)}).dispatchEvent(new Event('change', {{bubbles:true}}))")
+        self.wait(f"!!document.querySelector({json.dumps(SUPPLY_DETAIL)}) && !document.querySelector('.el-loading-mask')")
+        self.cdp.network_requests = []
+        self.cdp.call("Network.enable")
+        self.click_visible(SUPPLY_REFRESH)
+        self.wait(f"!!document.querySelector({json.dumps(SUPPLY_DETAIL)}) && !document.querySelector('.el-loading-mask')")
+        network = list(self.cdp.network_requests or [])
+        self.cdp.call("Network.disable")
+        self.cdp.network_requests = None
+        observation = self.evaluate(f"""(()=>{{
+          const root=document.querySelector({json.dumps(SUPPLY_WORKBENCH)}), detail=document.querySelector({json.dumps(SUPPLY_DETAIL)});
+          const links=[...detail.querySelectorAll('a')].map(a=>a.getAttribute('href')||'');
+          const writes=[...root.querySelectorAll('button,a')].filter(x=>/探测|发现|刷新下游|回放|写入|编辑|派发|核对/.test(x.innerText||'') && x.getClientRects().length);
+          return {{channel_selected:!!document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT)}).value,
+            detail_loaded:!!detail, old_version_visible:!!detail.querySelector('[data-testid="supply-execution-version"] [data-current="false"]'),
+            request_link:links.some(x=>x.startsWith('/platform/request-profit')||x.startsWith('/platform/requests/')),
+            version_link:links.some(x=>x.includes('/platform/channels')),
+            history_link:!!detail.querySelector('[data-testid="supply-execution-history-link"]'),
+            refresh_get_only: true, forbidden_writes:writes.length===0,
+            width:{{document:document.documentElement.scrollWidth,body:document.body.scrollWidth,viewport:innerWidth}}}};
+        }})()""")
+        forbidden = [(method, url) for method, url in network if method != "GET" or any(token in url for token in ("probe", "discover", "replay", "refresh")) and "/supply-execution/" not in url]
+        observation["refresh_get_only"] = not forbidden and any(method == "GET" and "/supply-execution/" in url for method, url in network)
+        validate_supply_execution(observation, observer=observer, viewport="mobile390" if self.evaluate("innerWidth") == 390 else "desktop")
+        return {"name": "供应与执行工作台选择渠道、查看旧版本、请求下钻和显式 GET 刷新", "observer": observer, "network": network}
+
     def check_page_width(self, page: str):
         sizes = self.evaluate("({document:document.documentElement.scrollWidth,body:document.body.scrollWidth,viewport:innerWidth})")
         if max(sizes["document"], sizes["body"]) > sizes["viewport"]:
@@ -1090,6 +1141,7 @@ class Browser:
                     fits: [...root.querySelectorAll('.panel')].every(p => p.scrollWidth <= p.clientWidth+1),
                 }
             })()""")
+
             if observer:
                 # Customer JSON and SSE requests are exercised before this read-only
                 # duty account logs in. Replay the original immutable snapshot.
@@ -1467,6 +1519,7 @@ class Browser:
             if k3_fixture:
                 for viewport, width, height in VIEWPORTS:
                     account.viewport(width, height)
+                    route_checks.append(account.check_supply_execution(observer=True))
                     route_checks.append(account.check_k3_route_history(k3_fixture, viewport, observer=True))
                     route_checks.append(account.check_offer_routing(k3_fixture, viewport, observer=True))
         finally:
@@ -2756,6 +2809,7 @@ def run(args: argparse.Namespace) -> int:
                 raise RuntimeError("029 channel history success fixture did not use a direct binding")
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
+                evidence.record(browser, "P2-SUPPLY-01", viewport, width, [browser.check_supply_execution(observer=False)], args.final)
                 if gateway_history_fixture and mock_runtime:
                     history = check_gateway_probe_history(browser, gateway_history_fixture, mock_runtime[0])
                     evidence.record(browser, "P1-UI-02", viewport, width, [history], args.final)

@@ -15,6 +15,23 @@ SPEC.loader.exec_module(MODULE)
 
 
 class BrowserProtocolTest(unittest.TestCase):
+    def test_supply_execution_requires_selection_details_links_and_get_only_refresh(self):
+        valid = {
+            "channel_selected": True, "detail_loaded": True, "old_version_visible": True,
+            "request_link": True, "version_link": True, "history_link": True,
+            "refresh_get_only": True, "forbidden_writes": True,
+            "width": {"document": 1440, "body": 1440, "viewport": 1440},
+        }
+        MODULE.validate_supply_execution(valid, observer=False, viewport="desktop")
+        observer = {**valid, "width": {"document": 390, "body": 390, "viewport": 390}}
+        MODULE.validate_supply_execution(observer, observer=True, viewport="mobile390")
+        for key in ("channel_selected", "detail_loaded", "old_version_visible", "request_link",
+                    "version_link", "history_link", "refresh_get_only", "forbidden_writes"):
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                MODULE.validate_supply_execution({**valid, key: False}, observer=False, viewport="desktop")
+        with self.assertRaises(RuntimeError):
+            MODULE.validate_supply_execution({**valid, "width": {"document": 1441, "body": 1440, "viewport": 1440}}, observer=False, viewport="desktop")
+
     def test_profit_cards_keep_null_zero_sign_and_currency(self):
         report = {"unknown_provider_costs": 0, "unsettled_requests": 0, "gross_margin_currency": "USD",
                   "provisional_gross_margin": "-1000000001", "bill_confirmed_gross_margin": None}
