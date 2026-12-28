@@ -70,31 +70,8 @@ func (store *Store) LiteLLMView(ctx context.Context, channel string, keys ...str
 		if view.ObservationID == "" {
 			return nil
 		}
-		rows, err := tx.Query(ctx, `SELECT connection_name,admin_url,observed_at,deployments FROM litellm_model_observations
-            WHERE channel_version_id=$1 AND error_code='' AND (connection_name,admin_url)=(
-                SELECT connection_name,admin_url FROM litellm_model_observations WHERE channel_version_id=$1 AND error_code=''
-                ORDER BY observed_at DESC,id DESC LIMIT 1)
-            ORDER BY observed_at DESC,id DESC LIMIT 2`, view.VersionID)
-		if err != nil {
-			return err
-		}
-		snapshots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[LiteLLMSnapshot])
-		if err != nil || len(snapshots) == 0 {
-			return err
-		}
-		// Historical observations may predate origin-only projection. Never
-		// mutate the append-only record or expose a malformed old address.
-		for i := range snapshots {
-			if !snapshots[i].project(keys) {
-				break // an unsafe snapshot cannot serve as a diff baseline
-			}
-			if i == 0 {
-				view.Current = &snapshots[i]
-			} else {
-				view.Previous = &snapshots[i]
-			}
-		}
-		return nil
+		view.Current, view.Previous, err = LiteLLMSnapshots(ctx, tx, view.VersionID, keys...)
+		return err
 	})
 	return view, err
 }
@@ -151,4 +128,35 @@ func (store *Store) RecordLiteLLMObservation(ctx context.Context, target LiteLLM
 		}
 		return audit(ctx, tx, actor, action, id)
 	})
+}
+
+// LiteLLMSnapshots compares only successful observations from the same version,
+// connection and site. The caller owns the read snapshot.
+func LiteLLMSnapshots(ctx context.Context, tx pgx.Tx, version string, keys ...string) (current, previous *LiteLLMSnapshot, err error) {
+	rows, err := tx.Query(ctx, `SELECT connection_name,admin_url,observed_at,deployments FROM litellm_model_observations
+            WHERE channel_version_id=$1 AND error_code='' AND (connection_name,admin_url)=(
+                SELECT connection_name,admin_url FROM litellm_model_observations WHERE channel_version_id=$1 AND error_code=''
+                ORDER BY observed_at DESC,id DESC LIMIT 1)
+            ORDER BY observed_at DESC,id DESC LIMIT 2`, version)
+	if err != nil {
+		return nil, nil, err
+	}
+	snapshots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[LiteLLMSnapshot])
+	if err != nil || len(snapshots) == 0 {
+		return nil, nil, err
+	}
+	// Historical observations may predate origin-only projection. Never
+	// mutate the append-only record or expose a malformed old address.
+	for i := range snapshots {
+		if !snapshots[i].project(keys) {
+			break // an unsafe snapshot cannot serve as a diff baseline
+		}
+		if i == 0 {
+			current = &snapshots[i]
+		} else {
+			previous = &snapshots[i]
+		}
+	}
+
+	return current, previous, nil
 }

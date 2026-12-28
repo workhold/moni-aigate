@@ -98,7 +98,8 @@ func TestNewAPIAdminReadOnly(t *testing.T) {
 	}
 	check("POST", path+"/refresh", input(""), fixture.session, fixture.csrf, 200)
 	first := read()
-	if first.Current == nil || first.Previous != nil || len(first.Bindings) != 1 || first.Bindings[0].Revision != "3" || first.Bindings[0].UpstreamModel != "chat" || first.Current.Channels[0].Mapping["chat"] != "mapped" {
+	assertSupplySnapshot(t, fixture, channel, 1, -1)
+	if first.Current == nil || first.Previous != nil || len(first.Current.Channels) != 1 || len(first.Bindings) != 1 || first.Bindings[0].Revision != "3" || first.Bindings[0].UpstreamModel != "chat" || first.Current.Channels[0].Mapping["chat"] != "mapped" {
 		t.Fatal("incorrect initial snapshot or route")
 	}
 	check("POST", path+"/refresh", input(""), fixture.session, fixture.csrf, 409)
@@ -109,6 +110,7 @@ func TestNewAPIAdminReadOnly(t *testing.T) {
 	}
 	check("POST", path+"/refresh", input(second.ObservationID), fixture.session, fixture.csrf, 200)
 	failed := read()
+	assertSupplySnapshot(t, fixture, channel, len(second.Current.Channels), 1)
 	if failed.ErrorCode != "access_denied" || failed.Previous == nil || failed.Current == nil || failed.Current.Channels[0].Weight != "2" || failed.Previous.Channels[0].Weight != "1" || calls.Load() != 3 {
 		t.Fatal("failed refresh lost snapshot comparison or dispatched extra requests")
 	}

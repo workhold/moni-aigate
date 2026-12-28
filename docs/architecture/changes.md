@@ -11808,3 +11808,89 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `web/tests/public-catalog.test.mjs`
 
 </details>
+
+## 2026-12-28T06:01:24Z · c2fa41080395
+
+供应与执行工作台只读首片，新增渠道供应状态、试调摘要、连接器快照差异与执行证据下钻，补齐管理员和值班角色边界
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2032 个源文件；本次 16 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/server/server.go`
+- added `internal/server/supply_execution.go`
+- added `internal/server/supply_execution_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `scripts/phase1_browser_qa_test.py`
+- added `specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/App.vue`
+- modified `web/src/navigation.ts`
+- modified `web/src/router.ts`
+- added `web/src/supply-execution.ts`
+- added `web/src/views/SupplyExecutionView.vue`
+- modified `web/tests/navigation.test.mjs`
+- added `web/tests/supply-execution.test.mjs`
+
+</details>
+
+## 2026-12-28T06:13:37Z · 70d4d19b92e6
+
+修复浏览器验收对 Element Plus 隐藏下拉项的选择，确保供应工作台验收点击真实可见选项
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2032 个源文件；本次 1 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/phase1_browser_qa.py`
+
+</details>
+
+## 2026-12-28T06:43:56Z · b6801b92b385
+
+复用同版本同管理站点的快照资源差异，按渠道时间索引投影执行事实，限定当前版本凭据和试调范围，验证原单与旧版本只读下钻
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2036 个源文件；本次 19 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/catalog/litellm_observations.go`
+- modified `internal/catalog/new_api_observations.go`
+- modified `internal/server/litellm_admin_integration_test.go`
+- modified `internal/server/new_api_admin_integration_test.go`
+- added `internal/server/supply_attempts_integration_test.go`
+- added `internal/server/supply_connector_test.go`
+- modified `internal/server/supply_execution.go`
+- modified `internal/server/supply_execution_integration_test.go`
+- added `internal/server/supply_page_integration_test.go`
+- added `migrations/current_036_supply_attempts.sql`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/router.ts`
+- modified `web/src/supply-execution.ts`
+- modified `web/src/views/SupplyExecutionView.vue`
+- modified `web/tests/supply-execution.test.mjs`
+
+</details>
+
+## 2026-12-28T06:57:40Z · 90997793578d
+
+以不可变渠道 ID 续页并安全显示历史标签，实测双端渠道选择、试调、旧版记录和请求下钻，不改变路由或计费路径
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2036 个源文件；本次 6 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/LLD.md`
+- modified `internal/server/supply_execution.go`
+- modified `internal/server/supply_page_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md`
+- modified `web/src/views/SupplyExecutionView.vue`
+
+</details>

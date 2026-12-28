@@ -42,6 +42,7 @@ const platformLinks = computed(() => [
   { path: '/platform/wallet-sources', title: '资金来源与核对', icon: Wallet, show: ['admin', 'finance_operator', 'finance_approver'].includes(session.me?.user.platform_role || '') },
   { path: '/platform/wallet-requests', title: '客户钱包申请', icon: Document, show: ['admin', 'finance_operator', 'finance_approver'].includes(session.me?.user.platform_role || '') },
   { path: '/platform/cash-refunds', title: '现金退款', icon: Money, show: ['admin', 'finance_operator', 'finance_approver'].includes(session.me?.user.platform_role || '') },
+  { path: '/platform/supply-execution', title: '供应与执行', icon: Connection, show: isAdmin.value || isObserver.value },
   { path: '/platform/gateway-monitor', title: '网关监控', icon: Connection, show: isAdmin.value || isObserver.value },
   { path: '/platform/alerts', title: '经营告警', icon: CircleCheck, show: isAdmin.value || isObserver.value || isFinance.value },
   { path: '/platform/request-profit', title: '请求与利润', icon: DataAnalysis, show: hasPlatform.value },
