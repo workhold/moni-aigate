@@ -15,6 +15,7 @@ Implemented read-only platform supply/execution projections.
 - Follow-up commit `b640aec` corrected attempt usage projection to the current `supplier_usage_state` and scoped latest finalization by tenant/request/attempt.
 - Follow-up commit `aa8920c` omits discovery and trial objects when no history exists, preserving strict optional DTO parsing.
 - Follow-up commit `5fd12cf` restricts connector capabilities to registered adapters, uses the database clock for the 24-hour window, and emits tenant-scoped request-profit drill-down URLs.
+- Added `supply_execution_integration_test.go` covering observer/admin read access, finance denial, strict redaction, and empty-fixture handling.
 - Compile-only `go test ./internal/server -run '^$'` passed.
 
 ## Concerns
