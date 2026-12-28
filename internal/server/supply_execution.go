@@ -193,10 +193,14 @@ func (s *Server) supplyExecutionChannel(c *gin.Context) {
 		return
 	}
 	d.CredentialPool.Total, d.CredentialPool.Active, d.CredentialPool.Revoked = total, active, revoked
-	d.Discovery = &supplyDiscovery{}
-	_ = tx.QueryRow(ctx, `SELECT CASE WHEN r.discovery_id IS NULL THEN 'pending' ELSE r.status END,d.created_at,jsonb_array_length(COALESCE(r.model_ids,'[]')),CASE WHEN r.status='completed' THEN 'confirmed_final' ELSE 'missing' END,COALESCE(r.error_code,'') FROM channel_model_discoveries d LEFT JOIN channel_model_discovery_results r ON r.discovery_id=d.id WHERE d.channel_id=$1 ORDER BY d.created_at DESC,d.id DESC LIMIT 1`, id).Scan(&d.Discovery.Status, &d.Discovery.CreatedAt, &d.Discovery.ModelCount, &d.Discovery.UsageStatus, &d.Discovery.ErrorCode)
-	d.Trial = &supplyDiscovery{}
-	_ = tx.QueryRow(ctx, `SELECT CASE WHEN r.probe_id IS NULL THEN 'pending' WHEN r.error_code='' THEN 'completed' ELSE 'failed' END,p.created_at,0,COALESCE(r.usage_status,'missing'),COALESCE(NULLIF(r.error_code,''),'') FROM gateway_onboarding_probes p JOIN channel_model_discoveries d ON d.id=p.discovery_id LEFT JOIN gateway_onboarding_probe_results r ON r.probe_id=p.id WHERE d.channel_id=$1 ORDER BY p.created_at DESC,p.id DESC LIMIT 1`, id).Scan(&d.Trial.Status, &d.Trial.CreatedAt, &d.Trial.ModelCount, &d.Trial.UsageStatus, &d.Trial.ErrorCode)
+	var discovery supplyDiscovery
+	if err := tx.QueryRow(ctx, `SELECT CASE WHEN r.discovery_id IS NULL THEN 'pending' ELSE r.status END,d.created_at,jsonb_array_length(COALESCE(r.model_ids,'[]')),CASE WHEN r.status='completed' THEN 'confirmed_final' ELSE 'missing' END,COALESCE(r.error_code,'') FROM channel_model_discoveries d LEFT JOIN channel_model_discovery_results r ON r.discovery_id=d.id WHERE d.channel_id=$1 ORDER BY d.created_at DESC,d.id DESC LIMIT 1`, id).Scan(&discovery.Status, &discovery.CreatedAt, &discovery.ModelCount, &discovery.UsageStatus, &discovery.ErrorCode); err == nil {
+		d.Discovery = &discovery
+	}
+	var trial supplyDiscovery
+	if err := tx.QueryRow(ctx, `SELECT CASE WHEN r.probe_id IS NULL THEN 'pending' WHEN r.error_code='' THEN 'completed' ELSE 'failed' END,p.created_at,0,COALESCE(r.usage_status,'missing'),COALESCE(NULLIF(r.error_code,''),'') FROM gateway_onboarding_probes p JOIN channel_model_discoveries d ON d.id=p.discovery_id LEFT JOIN gateway_onboarding_probe_results r ON r.probe_id=p.id WHERE d.channel_id=$1 ORDER BY p.created_at DESC,p.id DESC LIMIT 1`, id).Scan(&trial.Status, &trial.CreatedAt, &trial.ModelCount, &trial.UsageStatus, &trial.ErrorCode); err == nil {
+		d.Trial = &trial
+	}
 	d.Connector = supplyConnector{Kind: kind, ReadSnapshot: true, BuildChangePlan: true, Write: false}
 	if kind == "direct" {
 		d.Connector.BlockedReason = "unsupported_kind"
