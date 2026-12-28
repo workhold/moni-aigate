@@ -5,7 +5,9 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
@@ -101,6 +103,17 @@ type supplyDetail struct {
 
 const supplyPageSize = 200
 
+// Existing channel labels may contain controls. Keep the display safe for the
+// strict browser contract without changing any stored identity or route.
+func supplyLabel(raw string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, raw)
+}
+
 const supplyStatusSQL = `CASE WHEN c.quarantined THEN 'quarantined'
  WHEN c.enabled THEN 'active' ELSE 'disabled' END`
 
@@ -129,9 +142,8 @@ const supplyPoolSQL = `SELECT count(*) AS total,count(*) FILTER(WHERE k.revoked_
 const supplyWindowSQL = `a.created_at >= CURRENT_TIMESTAMP - interval '24 hours' AND a.created_at < CURRENT_TIMESTAMP`
 
 const supplyListSQL = `WITH page AS MATERIALIZED (
- SELECT c.id,c.name,c.quarantined,c.enabled,c.current_version FROM channels c WHERE $1='' OR (c.name COLLATE "C", c.id COLLATE "C") >
-  (SELECT name COLLATE "C",id COLLATE "C" FROM channels WHERE id=$1)
- ORDER BY c.name COLLATE "C",c.id COLLATE "C" LIMIT $2
+ SELECT c.id,c.name,c.quarantined,c.enabled,c.current_version FROM channels c
+ WHERE c.id COLLATE "C" > $1 ORDER BY c.id COLLATE "C" LIMIT $2
 )
 SELECT c.id,c.name,` + supplyStatusSQL + `,v.channel_kind,v.id,v.created_at,
  CASE WHEN pool.active>0 THEN 'available' ELSE 'empty' END,
@@ -144,7 +156,7 @@ SELECT c.id,c.name,` + supplyStatusSQL + `,v.channel_kind,v.id,v.created_at,
  CROSS JOIN LATERAL (` + supplyPoolSQL + `) pool
  LEFT JOIN LATERAL (` + supplyDiscoverySQL + `) discovery ON true
  LEFT JOIN LATERAL (` + supplyTrialSQL + `) trial ON true
- ORDER BY c.name COLLATE "C", c.id COLLATE "C"`
+ ORDER BY c.id COLLATE "C"`
 
 func (s *Server) supplyExecutionChannels(c *gin.Context) {
 	if !s.observer(c) {
@@ -183,6 +195,9 @@ func (s *Server) supplyExecutionChannels(c *gin.Context) {
 	if err != nil {
 		s.error(c, err)
 		return
+	}
+	for i := range out {
+		out[i].Name = supplyLabel(out[i].Name)
 	}
 	next := ""
 	if len(out) > supplyPageSize {
@@ -261,6 +276,7 @@ func (s *Server) supplyExecutionChannel(c *gin.Context) {
 		s.error(c, err)
 		return
 	}
+	d.Name = supplyLabel(d.Name)
 	target.Enabled = d.Status == "active"
 	if err = s.supplyConnectorSummary(ctx, tx, &d.Connector, target, d.ChannelType, mode); err != nil {
 		s.error(c, err)
@@ -282,6 +298,9 @@ func (d *supplyDetail) readSupplyExecution(ctx context.Context, tx pgx.Tx, versi
 	if err != nil {
 		return err
 	}
+	for i := range d.Versions {
+		d.Versions[i].Region = supplyLabel(d.Versions[i].Region)
+	}
 	counts := &d.Execution24h
 	if err = tx.QueryRow(ctx, supplyCountsSQL, d.ID).Scan(&counts.Attempts, &counts.Completed, &counts.Failed, &counts.Pending, &counts.Unknown, &counts.Conflicts); err != nil {
 		return err
@@ -293,6 +312,7 @@ func (d *supplyDetail) readSupplyExecution(ctx context.Context, tx pgx.Tx, versi
 	d.RecentAttempts, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (supplyAttempt, error) {
 		var a supplyAttempt
 		err := row.Scan(&a.RequestID, &a.TenantID, &a.ChannelVersion, &a.Sequence, &a.UpstreamModel, &a.CreatedAt, &a.DeliveryState, &a.ProtocolOutcome, &a.UsageStatus, &a.CostStatus, &a.EvidencePhases, &a.Conflict, &a.DownstreamIDRecorded)
+		a.UpstreamModel = supplyLabel(a.UpstreamModel)
 		a.DrilldownURL = "/platform/request-profit?request_id=" + url.QueryEscape(a.RequestID) + "&tenant_id=" + url.QueryEscape(a.TenantID) + "&source=text"
 		return a, err
 	})

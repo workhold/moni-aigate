@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-28T06:43:56Z",
-  "review_reason": "复用同版本同管理站点的快照资源差异，按渠道时间索引投影执行事实，限定当前版本凭据和试调范围，验证原单与旧版本只读下钻",
-  "snapshot_sha256": "b6801b92b385cdde65f89de89c8cd6c64ea081085b7194e704afef2e2df34d23",
-  "architecture_sha256": "2eb9db79489600c99db69e8acc70c5f235009d4fb79d751d10c73af170911967",
-  "history_sha256": "e1d182b0824c7900b7a9025fdbdda03cbca147a5c21cbcb85404fa0870589197",
+  "reviewed_at": "2026-12-28T06:57:40Z",
+  "review_reason": "以不可变渠道 ID 续页并安全显示历史标签，实测双端渠道选择、试调、旧版记录和请求下钻，不改变路由或计费路径",
+  "snapshot_sha256": "90997793578df904ca5af37eb49142a9d47a57af49b6bac0c2a580f38705577d",
+  "architecture_sha256": "a8734fcaad74245383d29207d57bebbe841ec0676956d7c9a931ea4597c6f6b5",
+  "history_sha256": "9e85bf7453aefec7602ffa3855b1b9dd3e57c06fe0dd113a1741ae7df5cc6046",
   "files": [
     {
       "path": ".dockerignore",
@@ -169,7 +169,7 @@
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "0f1d553ec2318eb90e09790b67189bd8e2a346cc35a0eb9abec121ab0718dbe5"
+      "sha256": "f0706d4b62424d0dc1540bc649d9aced213aaa0681a748b896f3a07e6a7087c2"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -5365,7 +5365,7 @@
     },
     {
       "path": "internal/server/supply_execution.go",
-      "sha256": "60eca02d2bc203459d4a118865041df20ba8930dce25329bd438c3fa313c4f50"
+      "sha256": "a20858309c95f93bc328e70e246d922f92b298f6ada53f8ed376e1a15ff9e8fa"
     },
     {
       "path": "internal/server/supply_execution_integration_test.go",
@@ -5373,7 +5373,7 @@
     },
     {
       "path": "internal/server/supply_page_integration_test.go",
-      "sha256": "d14634f0e730ed6a7b5ee208845d99042b64086e7dd224a0949a5bd9ccb9a763"
+      "sha256": "57e662714a72bad27e14d6279c5132c68345fb6f028ce6e0ff00a692807c9fcc"
     },
     {
       "path": "internal/server/task_error_test.go",
@@ -6213,7 +6213,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "cffdfa27f536ccef1d4018cdda372c9eddb2026299ab2e67379d3f288e7325f5"
+      "sha256": "2936300c058d364a3f2933818ab5809f9eba72b5379668f54cd9c2a6ceecdaa1"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -7125,7 +7125,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md",
-      "sha256": "d5cd739f7a9b56ea64dea8b5dc5ff280349c71bbc11eebcc4b1d31ff02f7eb1f"
+      "sha256": "af1381cb09d7ce2f2bf81dd3f950ea3ec665df5503cdb968e875dfc861037bb6"
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md",
@@ -7817,7 +7817,7 @@
     },
     {
       "path": "web/src/views/SupplyExecutionView.vue",
-      "sha256": "b8e84f2084def27db5ecf149834c15d568d3a08153b1dc37e4ea916afb626ada"
+      "sha256": "4406bf4a85ba145f306beb10a337e8cc420f46c0aed118fcb4c1ba5cd4023614"
     },
     {
       "path": "web/src/views/VouchersView.vue",

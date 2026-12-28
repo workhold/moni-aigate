@@ -11877,3 +11877,20 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `web/tests/supply-execution.test.mjs`
 
 </details>
+
+## 2026-12-28T06:57:40Z · 90997793578d
+
+以不可变渠道 ID 续页并安全显示历史标签，实测双端渠道选择、试调、旧版记录和请求下钻，不改变路由或计费路径
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2036 个源文件；本次 6 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/LLD.md`
+- modified `internal/server/supply_execution.go`
+- modified `internal/server/supply_page_integration_test.go`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md`
+- modified `web/src/views/SupplyExecutionView.vue`
+
+</details>

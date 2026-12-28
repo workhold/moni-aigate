@@ -659,7 +659,7 @@ Reserve 从原 funding reservation lot/receipt 计算付费基准下界，grant/
 
 [商品与路由工作台](../../web/src/views/OfferRoutingView.vue)由[只读入口](../../internal/server/offer_routing.go)限定管理员和值班权限。[目录快照](../../internal/catalog/offer_routing.go)按准确活动路由与所属价格范围连接当前商品、候选和证据。[追加索引](../../migrations/current_035_offer_routing_samples.sql)支持按模型与路由版本读取近 24 小时最多 50 条文本请求。管理员和值班人员都能按样本的租户和文本来源定位查单。按历史决策回放不重发请求，迁移记录缺少绑定时不推断候选身份。普通编辑仍由原写接口控制，受管商品不能借此更改。
 
-[供应与执行工作台](../../web/src/views/SupplyExecutionView.vue)由[只读投影](../../internal/server/supply_execution.go)提供渠道、版本、凭据池、发现/试调、连接器快照和执行证据摘要。接口使用单一可重复读快照，最近尝试按 `tenant_id + request_id + attempt_id` 关联 finalization，未知用量、成本和冲突保持原状态。[渠道时间索引](../../migrations/current_036_supply_attempts.sql)服务跨版本的近 24 小时聚合与最近 50 次文本尝试。连接器复用同版本、同连接、同站点的两次成功快照计算资源差异，缺基线返回空值。请求链接附带租户和文本来源，渠道版本直接打开相应版本的调用记录，页面刷新为显式 GET，`platform_observer` 没有写入口。
+[供应与执行工作台](../../web/src/views/SupplyExecutionView.vue)由[只读投影](../../internal/server/supply_execution.go)提供渠道、版本、凭据池、发现/试调、连接器快照和执行证据摘要。单次读取使用可重复读快照，列表按不可变渠道 ID 翻页，界面按名称排序。最近尝试按 `tenant_id + request_id + attempt_id` 关联 finalization，未知用量、成本和冲突保持原状态。[渠道时间索引](../../migrations/current_036_supply_attempts.sql)服务跨版本的近 24 小时聚合与最近 50 次文本尝试。连接器复用同版本、同连接、同站点的两次成功快照计算资源差异，缺基线返回空值。请求链接附带租户和文本来源，渠道版本直接打开相应版本的调用记录，页面刷新为显式 GET，`platform_observer` 没有写入口。
 
 [K3 请求与资金专项](../../specs/041-profit-hybrid-platform/p1-k3-verification.md)涵盖会话继承、首派前切换候选和流式计量。[成本依据](../../internal/economics/admission.go)在首次派发前保留已知为空的成本向量。[决策回放](../../internal/routing/replay.go)只读原快照，缺少必要成本证据的历史决策仍拒绝回放。[HTTP 与恢复测试](../../internal/server/k3_business_integration_test.go)核对实际派发次数、逐块商品名和断流后的预占。[计费测试](../../internal/billing/k3_dynamic_integration_test.go)另查结算前两份终态用量不一致时的证据与资金状态。请求详情在有物理模型 ID 时成对渲染标签与值，避免生成结果和账务信息错位。
 

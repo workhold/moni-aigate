@@ -916,24 +916,46 @@ class Browser:
         self.navigate("/platform/supply-execution", "供应与执行")
         self.wait(f"!!document.querySelector('{SUPPLY_DETAIL}') && {ready}")
 
-        def select_channel(key: str):
-            self.click_visible(SUPPLY_CHANNEL_SELECT)
+        def click_control(selector: str, *, scroll: bool = True):
+            # A teleported popper must stay fixed while clicking its filtered option.
+            # Hit-test a rendered fragment, since wrapped request IDs have line gaps.
+            point = self.evaluate(f"""(async () => {{
+              const el = document.querySelector({json.dumps(selector)});
+              if (!el) return null;
+              if ({json.dumps(scroll)}) el.scrollIntoView({{block:'center',inline:'center'}});
+              await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+              const r = el.getClientRects()[0];
+              if (!r || !r.width || !r.height) return null;
+              const x = r.x+r.width/2, y = r.y+r.height/2;
+              return el.contains(document.elementFromPoint(x,y)) ? {{x,y}} : null;
+            }})()""")
+            if not point:
+                raise RuntimeError(f"supply control outside viewport or covered: {selector}")
+            for event in ("mousePressed", "mouseReleased"):
+                self.cdp.call("Input.dispatchMouseEvent", {"type": event, **point, "button": "left", "clickCount": 1})
+
+        def select_channel(key: str, name: str):
+            click_control(SUPPLY_CHANNEL_SELECT)
+            self.fill(f"{SUPPLY_CHANNEL_SELECT} input", name)
             option = f'.el-select-dropdown__item[data-value="{key}"]'
             self.wait(f"""(() => {{
               const el = document.querySelector('{option}');
               if (!el || !el.getBoundingClientRect().height) return false;
-              el.scrollIntoView({{block:'nearest'}});
+              const visible = [...el.closest('ul').querySelectorAll('.el-select-dropdown__item')]
+                .filter(o => o.getClientRects().length);
+              if (visible.length !== 1 || visible[0] !== el) return false;
               const r = el.getBoundingClientRect();
               return el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2)) &&
                 !el.closest('.el-popper')?.getAnimations({{subtree:true}}).some(a=>a.playState==='running');
             }})()""")
-            self.click_visible(option)
+            click_control(option, scroll=False)
             self.wait(f"""!!document.querySelector('{SUPPLY_DETAIL}[data-channel-id="{key}"]') &&
-                             !document.querySelector('{SUPPLY_CHANNEL_SELECT} [aria-expanded=true]') && {ready}""")
+                             !document.querySelector('{SUPPLY_CHANNEL_SELECT} [aria-expanded=true]') &&
+                             !document.querySelector('{option}').getClientRects().length && {ready}""")
 
         if gateway:
-            select_channel(gateway["channel"])
-            self.click_visible('[data-testid="supply-execution-history-link"]')
+            select_channel(gateway["channel"], gateway["name"])
+            click_control('[data-testid="supply-execution-history-link"]')
             wait_gateway_probe_history(self, gateway["current"], [
                 ("待核对", [gateway["pending"], "chat", "用量待确认"]),
                 ("未通过", [gateway["failed"], "deepseek-chat", "用量缺失"]),
@@ -941,7 +963,7 @@ class Browser:
             close_gateway_probe_history(self)
             self.wait("![...document.querySelectorAll('.el-overlay')].some(e => e.getClientRects().length)")
             check_gateway_dom(self)
-        select_channel(channel)
+        select_channel(channel, fixture["channel_name"])
         self.wait(f"!!document.querySelector('{old}') && !!document.querySelector('{request}')")
         self.check_page_width("supply and execution workbench")
         check_gateway_dom(self)
@@ -949,7 +971,7 @@ class Browser:
         self.cdp.network_requests = network
         self.cdp.call("Network.enable")
         try:
-            self.click_visible(SUPPLY_REFRESH)
+            click_control(SUPPLY_REFRESH)
             self.wait(f"!!document.querySelector('{selected}') && !!document.querySelector('{old}') && {ready}")
         finally:
             self.cdp.call("Network.disable")
@@ -982,14 +1004,14 @@ class Browser:
         self.evaluate("window.scrollTo(0,0)")
         self.screenshot(screenshot)
         # The version button itself must open the precise old version. No manual correction.
-        self.click_visible(old)
+        click_control(old)
         wait_channel_request_history_version(self, version)
         wait_channel_request_history_row(self, fixture, {"协议结果": "已完成", "供应商用量": "最终量已确认", "收费状态": "已结算"})
         facts["history_link"] = self.evaluate(f"!!document.querySelector('{channel_request_history_link(fixture)}')")
         self.click_text("关闭", f"{CHANNEL_REQUEST_HISTORY} .el-dialog__footer button")
         self.wait(f"!document.querySelector('{CHANNEL_REQUEST_HISTORY}') && ![...document.querySelectorAll('.el-overlay')].some(e => e.getClientRects().length)")
         validate_supply_execution(facts, observer=observer, viewport=viewport)
-        self.click_visible(request)
+        click_control(request)
         self.check_browser_path("/platform/request-profit", target)
         self.wait(f"""!!document.querySelector('[data-testid="request-profit-summary"]') &&
                        document.querySelector('{REQUEST_LOOKUP_RESULT}')?.innerText.includes({json.dumps(target["request_id"])})""")

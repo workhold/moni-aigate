@@ -13,7 +13,6 @@ import {
   blockedReasonLabel,
   channelTypeLabel,
   deliveryStateLabel,
-  nullableDisplay,
   observationStatusLabel,
   parseSupplyExecutionDetail,
   parseSupplyExecutionPage,
@@ -127,6 +126,7 @@ async function loadAll() {
     }
     if (new Set(rows.map(row => row.id)).size !== rows.length) throw new Error('供应与执行渠道列表包含重复渠道。')
     if (!current()) return
+    rows.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN') || a.id.localeCompare(b.id))
     channels.value = rows
     const nextSelection = rows.some(row => row.id === selected.value) ? selected.value : rows[0]?.id || ''
     selected.value = nextSelection
@@ -189,7 +189,7 @@ onBeforeUnmount(() => scope.reset())
       <div class="panel-header">
         <div>
           <h2 id="supply-picker-title" class="panel-title">选择渠道</h2>
-          <p class="panel-subtitle">刷新只更新平台记录，不会重新试调或调用下游网关。</p>
+          <p class="panel-subtitle">刷新只读取已有记录。</p>
         </div>
         <span v-if="channels.length" class="muted">已加载 {{ channels.length }} 个渠道</span>
       </div>
@@ -199,6 +199,7 @@ onBeforeUnmount(() => scope.reset())
           data-testid="supply-execution-channel-select"
           placeholder="选择渠道"
           filterable
+          fit-input-width
           :disabled="listLoading"
           @change="onSelectionChange"
         >
@@ -211,9 +212,8 @@ onBeforeUnmount(() => scope.reset())
           />
         </el-select>
         <div v-if="selectedChannel" class="picker-summary">
-          <el-tag :type="tagType(selectedChannel.status)">{{ supplyStatusLabel(selectedChannel.status) }}</el-tag>
           <span>最近尝试 {{ time(selectedChannel.last_execution_at) }}</span>
-          <span>近 24 小时待核对 {{ integer(selectedChannel.pending_reconciliation) }} 次</span>
+          <span v-if="selectedChannel.channel_type !== 'direct'">近 24 小时待核对 {{ integer(selectedChannel.pending_reconciliation) }} 次</span>
         </div>
       </div>
     </section>
@@ -233,12 +233,10 @@ onBeforeUnmount(() => scope.reset())
       >
         <section class="panel channel-heading">
           <div>
-            <p class="eyebrow">CHANNEL READ MODEL</p>
             <h2>{{ detail.channel.name }}</h2>
             <p class="muted">{{ channelTypeLabel(detail.channel.kind) }} · 当前版本 {{ shortId(currentVersion?.id) }}</p>
           </div>
           <div class="heading-badges">
-            <el-tag :type="tagType(detail.channel.status)">{{ supplyStatusLabel(detail.channel.status) }}</el-tag>
             <span class="mono">{{ detail.channel.id }}</span>
           </div>
         </section>
@@ -255,65 +253,20 @@ onBeforeUnmount(() => scope.reset())
             <small>未撤销 / 全部 · 已撤销 {{ detail.credential_pool.revoked }}</small>
           </article>
           <article class="metric-card">
-            <span>最近发现</span>
-            <strong>{{ observationStatusLabel(detail.discovery?.status) }}</strong>
-            <small>{{ detail.discovery ? `${detail.discovery.model_count} 个模型` : '暂无发现记录' }}</small>
+            <span>发现模型</span>
+            <strong>{{ detail.discovery?.status === 'completed' ? integer(detail.discovery.model_count) : '—' }}</strong>
+            <small>{{ detail.discovery ? observationStatusLabel(detail.discovery.status) : '暂无发现记录' }}</small>
           </article>
-          <article class="metric-card">
+          <article v-if="canOpenProbeHistory" class="metric-card">
             <span>最近试调</span>
-            <strong>{{ observationStatusLabel(detail.trial?.status) }}</strong>
-            <small>{{ detail.trial ? usageStatusLabel(detail.trial.usage_status) : '缺少对应数据' }}</small>
+            <strong>{{ detail.trial ? observationStatusLabel(detail.trial.status) : '—' }}</strong>
+            <small>{{ detail.trial ? usageStatusLabel(detail.trial.usage_status) : '暂无试调记录' }}</small>
           </article>
-        </section>
-
-        <section class="panel observations-panel">
-          <div class="panel-header">
-            <div>
-              <h2 class="panel-title">发现、试调与管理快照</h2>
-              <p class="panel-subtitle">只看当前版本。管理快照按同一连接和管理站点比较最近两次成功观测。</p>
-            </div>
-            <el-button
-              v-if="canOpenProbeHistory"
-              data-testid="supply-execution-history-link"
-              type="primary"
-              link
-              @click="openProbe(currentVersion || detail.versions[0])"
-            >查看试调历史</el-button>
-          </div>
-          <div class="observation-grid">
-            <article class="fact-card">
-              <h3>发现</h3>
-              <dl class="fact-list">
-                <div><dt>状态</dt><dd>{{ observationStatusLabel(detail.discovery?.status) }}</dd></div>
-                <div><dt>观察时间</dt><dd>{{ time(detail.discovery?.created_at) }}</dd></div>
-                <div><dt>模型数量</dt><dd>{{ detail.discovery ? integer(detail.discovery.model_count) : '缺少对应数据' }}</dd></div>
-                <div><dt>用量状态</dt><dd>{{ usageStatusLabel(detail.discovery?.usage_status) }}</dd></div>
-                <div><dt>错误代码</dt><dd class="mono">{{ nullableDisplay(detail.discovery?.error_code) }}</dd></div>
-              </dl>
-            </article>
-            <article class="fact-card">
-              <h3>试调</h3>
-              <dl class="fact-list">
-                <div><dt>状态</dt><dd>{{ observationStatusLabel(detail.trial?.status) }}</dd></div>
-                <div><dt>观察时间</dt><dd>{{ time(detail.trial?.created_at) }}</dd></div>
-                <div><dt>试调用量</dt><dd>{{ usageStatusLabel(detail.trial?.usage_status) }}</dd></div>
-                <div><dt>错误代码</dt><dd class="mono">{{ nullableDisplay(detail.trial?.error_code) }}</dd></div>
-              </dl>
-            </article>
-            <article class="fact-card">
-              <h3>管理快照</h3>
-              <dl class="fact-list">
-                <div><dt>连接器</dt><dd>{{ channelTypeLabel(detail.connector.kind) }}</dd></div>
-                <div><dt>支持读取</dt><dd>{{ detail.connector.read_snapshot ? '是' : '否' }}</dd></div>
-                <div><dt>支持生成计划</dt><dd>{{ detail.connector.build_change_plan ? '是' : '否' }}</dd></div>
-                <div><dt>写操作</dt><dd>否</dd></div>
-                <div><dt>观察时间</dt><dd>{{ time(detail.connector.observed_at) }}</dd></div>
-                <div><dt>资源数</dt><dd>{{ detail.connector.resource_count ?? '暂无快照' }}</dd></div>
-                <div><dt>差异资源数</dt><dd>{{ detail.connector.diff_count ?? (detail.connector.observed_at ? '无可比基线' : '暂无快照') }}</dd></div>
-                <div><dt>读取条件</dt><dd>{{ detail.connector.blocked_reason ? blockedReasonLabel(detail.connector.blocked_reason) : '已配置' }}</dd></div>
-              </dl>
-            </article>
-          </div>
+          <article v-else class="metric-card">
+            <span>近 24 小时待核对</span>
+            <strong>{{ integer(selectedChannel?.pending_reconciliation) }}</strong>
+            <small>按上游尝试计数</small>
+          </article>
         </section>
 
         <section class="panel">
@@ -331,10 +284,62 @@ onBeforeUnmount(() => scope.reset())
           </div>
         </section>
 
+        <section v-if="canOpenProbeHistory || detail.discovery" class="panel observations-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">{{ canOpenProbeHistory ? '发现、试调与管理快照' : '模型发现' }}</h2>
+              <p v-if="canOpenProbeHistory" class="panel-subtitle">只看当前版本。管理快照按同一连接和管理站点比较最近两次成功观测。</p>
+            </div>
+            <el-button
+              v-if="canOpenProbeHistory"
+              data-testid="supply-execution-history-link"
+              type="primary"
+              link
+              @click="openProbe(currentVersion || detail.versions[0])"
+            >查看试调历史</el-button>
+          </div>
+          <div class="observation-grid" :class="{ direct: !canOpenProbeHistory }">
+            <article class="fact-card">
+              <h3>发现</h3>
+              <p v-if="!detail.discovery" class="empty-note">当前版本暂无发现记录</p>
+              <dl v-else class="fact-list">
+                <div><dt>状态</dt><dd>{{ observationStatusLabel(detail.discovery?.status) }}</dd></div>
+                <div><dt>观察时间</dt><dd>{{ time(detail.discovery?.created_at) }}</dd></div>
+                <div><dt>模型数量</dt><dd>{{ detail.discovery ? integer(detail.discovery.model_count) : '缺少对应数据' }}</dd></div>
+                <div v-if="detail.discovery.error_code"><dt>错误代码</dt><dd class="mono">{{ detail.discovery.error_code }}</dd></div>
+              </dl>
+            </article>
+            <article v-if="canOpenProbeHistory" class="fact-card">
+              <h3>试调</h3>
+              <p v-if="!detail.trial" class="empty-note">当前版本暂无试调记录</p>
+              <dl v-else class="fact-list">
+                <div><dt>状态</dt><dd>{{ observationStatusLabel(detail.trial?.status) }}</dd></div>
+                <div><dt>观察时间</dt><dd>{{ time(detail.trial?.created_at) }}</dd></div>
+                <div><dt>试调用量</dt><dd>{{ usageStatusLabel(detail.trial?.usage_status) }}</dd></div>
+                <div v-if="detail.trial.error_code"><dt>错误代码</dt><dd class="mono">{{ detail.trial.error_code }}</dd></div>
+              </dl>
+            </article>
+            <article v-if="canOpenProbeHistory" class="fact-card">
+              <h3>管理快照</h3>
+              <p v-if="!detail.connector.read_snapshot" class="empty-note">该渠道未接入管理连接器</p>
+              <dl v-else class="fact-list">
+                <div><dt>连接器</dt><dd>{{ channelTypeLabel(detail.connector.kind) }}</dd></div>
+                <div><dt>支持读取</dt><dd>{{ detail.connector.read_snapshot ? '是' : '否' }}</dd></div>
+                <div><dt>支持生成计划</dt><dd>{{ detail.connector.build_change_plan ? '是' : '否' }}</dd></div>
+                <div><dt>写操作</dt><dd>否</dd></div>
+                <div><dt>观察时间</dt><dd>{{ time(detail.connector.observed_at) }}</dd></div>
+                <div><dt>资源数</dt><dd>{{ detail.connector.resource_count ?? '暂无快照' }}</dd></div>
+                <div><dt>差异资源数</dt><dd>{{ detail.connector.diff_count ?? (detail.connector.observed_at ? '无可比基线' : '暂无快照') }}</dd></div>
+                <div><dt>读取条件</dt><dd>{{ detail.connector.blocked_reason ? blockedReasonLabel(detail.connector.blocked_reason) : '已配置' }}</dd></div>
+              </dl>
+            </article>
+          </div>
+        </section>
+
         <section class="panel">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">版本与凭据池</h2>
+              <h2 class="panel-title">渠道版本</h2>
               <p class="panel-subtitle">当前版本和最近 19 个历史版本。选择版本查看该版调用记录。</p>
             </div>
           </div>
@@ -368,7 +373,7 @@ onBeforeUnmount(() => scope.reset())
               <h2 class="panel-title">最近上游尝试</h2>
               <p class="panel-subtitle">跨版本显示最近 50 次文本尝试。点击请求 ID 查看执行明细和利润。</p>
             </div>
-            <span class="muted">已显示 {{ detail.attempts.length }} 条</span>
+            <span class="muted attempt-total">已显示 {{ detail.attempts.length }} 条</span>
           </div>
           <div v-if="detail.attempts.length" class="attempt-list">
             <article v-for="attempt in detail.attempts" :key="`${attempt.tenant_id}:${attempt.request_id}:${attempt.sequence}`" class="attempt-card">
@@ -414,9 +419,13 @@ onBeforeUnmount(() => scope.reset())
 .picker-summary, .heading-badges, .version-title, .version-actions, .attempt-heading { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .picker-summary { color: #64798e; font-size: 12px; }
 .detail-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
-.channel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.channel-heading { padding: 20px 24px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .channel-heading h2 { margin: 2px 0 3px; font-size: 24px; letter-spacing: -.3px; overflow-wrap: anywhere; }
-.eyebrow { margin: 0; color: #16827f; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+.detail-stack > .panel, .detail-stack > .metric-grid { margin-bottom: 0; }
+.observation-grid.direct { grid-template-columns: 1fr; }
+.stat-grid, .observation-grid { padding: 16px 20px 20px; }
+.stat-card { background: #f7fafc; }
+.supply-picker .panel-header .muted, .attempt-total { flex-shrink: 0; }
 .heading-badges .mono { color: #64798e; font-size: 11px; overflow-wrap: anywhere; }
 .metric-grid, .observation-grid, .stat-grid { display: grid; gap: 14px; }
 .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -447,7 +456,7 @@ onBeforeUnmount(() => scope.reset())
 .attempt-heading > div { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .attempt-heading strong { font-size: 16px; }
 .attempt-heading .muted { font-size: 12px; }
-.attempt-facts a { color: #0b7a7a; text-decoration: underline; text-underline-offset: 3px; }
+.attempt-facts a { display: block; width: fit-content; max-width: 100%; min-height: 24px; color: #0b7a7a; text-decoration: underline; text-underline-offset: 3px; }
 .attempt-facts .mono, .fact-list .mono { overflow-wrap: anywhere; word-break: break-word; }
 .empty-note { margin: 0; padding: 8px 0; color: #6a7f91; }
 .supply-execution :deep(.el-empty) { padding: 28px 0; }
@@ -457,8 +466,9 @@ onBeforeUnmount(() => scope.reset())
   .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .supply-picker, .channel-heading, .fact-card, .metric-card, .stat-card { padding: 15px; }
+  .channel-heading, .fact-card, .metric-card, .stat-card { padding: 15px; }
   .summary-grid, .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .observation-grid, .stat-grid { padding: 12px; }
   .version-list, .attempt-list { padding: 0 15px 15px; }
   .version-row, .attempt-card { padding: 13px; }
   .fact-list > div, .attempt-facts > div { grid-template-columns: minmax(82px, 34%) minmax(0, 1fr); }
