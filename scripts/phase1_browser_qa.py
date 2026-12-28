@@ -909,8 +909,9 @@ class Browser:
         self.navigate("/platform/supply-execution", "供应与执行")
         self.wait(f"!!document.querySelector({json.dumps(SUPPLY_WORKBENCH)})")
         self.wait(f"!!document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT)})")
-        self.wait(f"!!document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT + ' option')})")
-        self.evaluate(f"document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT)}).selectedIndex = 0; document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT)}).dispatchEvent(new Event('change', {{bubbles:true}}))")
+        self.click_visible(SUPPLY_CHANNEL_SELECT)
+        self.wait("!!document.querySelector('.el-select-dropdown__item:not(.is-disabled)')")
+        self.click_visible('.el-select-dropdown__item:not(.is-disabled)')
         self.wait(f"!!document.querySelector({json.dumps(SUPPLY_DETAIL)}) && !document.querySelector('.el-loading-mask')")
         self.cdp.network_requests = []
         self.cdp.call("Network.enable")
