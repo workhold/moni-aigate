@@ -94,3 +94,37 @@ test('local delivery and settlement reason labels retain their request meaning',
   assert.equal(lookupFactLabel('charged_fixed_full_reservation'), '按预占全额收费')
   assert.equal(lookupFactLabel(null), '—')
 })
+
+const zq = { attempt_id: request_id, can_fetch: false, status: 'hold', cancelled: true, usage_status: 'unconfirmed',
+  customer_status: 'pending', minimum_status: 'unverified', rounding_status: 'unverified', statement: {
+    observed_at: at, billed_at: at, recorded_credits: '1', linear_credits: '1.5', delta_credits: '-0.5',
+    peak: true, rate_status: 'consistent', window_status: 'consistent',
+    rates: { input: '2000', output: '8000', read: '40', write: '2000' },
+    prompt_tokens: '30', completion_tokens: '180', cache_read_tokens: '0', cache_write_tokens: '30', reasoning_tokens: '65',
+  } }
+const readZQ = zq_credit => parseRequestProfit({ ...payload, zq_credit,
+  lookup: { ...lookup, attempts: [{ ...attempt, upstream_model: 'deepseek-flash' }] } }, request_id).zq_credit
+
+test('original supplier units keep the signed gap, zero and unknown distinct, without changing profit', () => {
+  assert.throws(() => parseRequestProfit({ ...payload, zq_credit: zq }, request_id))
+  assert.deepEqual(readZQ(zq), zq)
+  const missing = { ...zq.statement, recorded_credits: '0', linear_credits: null, delta_credits: null, rates: null, rate_status: 'unverified' }
+  assert.deepEqual(readZQ({ ...zq, statement: missing }).statement, missing)
+  for (const can_fetch of [true, false]) {
+    const unread = { ...zq, can_fetch, status: 'unread', statement: null }
+    assert.deepEqual(readZQ(unread), unread)
+  }
+  assert.equal(parseRequestProfit(payload, request_id).zq_credit, undefined)
+})
+
+test('credit observations reject foreign attempts, injected fields, unsupported rules and invented amounts', () => {
+  for (const changes of [{ attempt_id: model_id }, { credential: 'forbidden' }, { can_fetch: true }, { statement: null },
+    { minimum_status: 'confirmed' }, { rounding_status: 'ceil' }, { usage_status: 'provisional' }]) {
+    assert.throws(() => readZQ({ ...zq, ...changes }))
+  }
+  for (const changes of [{ quota: 'forbidden' }, { recorded_credits: 1 }, { delta_credits: '0.5' },
+    { cache_read_tokens: '1' }, { reasoning_tokens: '181' }, { rates: null }, { linear_credits: '1e0' },
+    { peak: 'true' }, { rates: { ...zq.statement.rates, debug: '' } }]) {
+    assert.throws(() => readZQ({ ...zq, statement: { ...zq.statement, ...changes } }))
+  }
+})

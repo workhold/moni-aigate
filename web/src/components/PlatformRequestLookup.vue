@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import RouteAttempts from './RouteAttempts.vue'
 import PageHeader from './PageHeader.vue'
+import ZQCreditPanel from './ZQCreditPanel.vue'
 import RequestProfitSummary from './RequestProfitSummary.vue'
 import { ApiError, errorText, request } from '../api'
 import { commerceContext, createCommerceScope } from '../commerce-state'
@@ -157,6 +158,7 @@ const costSourceLabels: Record<string, string> = { correction: '成本更正', f
       <section v-if="result" class="lookup-result" data-testid="platform-request-lookup-result" aria-label="请求明细">
         <RequestProfitSummary v-if="profit" :data="profit" @inspect="inspect" />
         <el-alert v-else-if="workbench" title="这笔媒体请求有多次尝试，结算只关联其中一次。请逐次核查，总成本和贡献毛利暂不可确认。" type="warning" :closable="false" />
+        <ZQCreditPanel v-if="profit?.zq_credit" :data="profit.zq_credit" :lookup="profit.lookup" />
         <div class="lookup-title"><h3>请求明细</h3>
           <router-link v-if="!workbench && profitTarget" class="reconciliation-link" data-testid="lookup-open-profit" :to="profitTarget">查看请求与利润</router-link>
         </div>

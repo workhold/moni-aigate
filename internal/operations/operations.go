@@ -58,6 +58,16 @@ func ProvisionFor(ctx context.Context, p *pgxpool.Pool, schema, appRole, project
 			}
 		}
 	}
+	var zqStatements bool
+	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='zq_credit_statements')`, schema).Scan(&zqStatements); e != nil {
+		return e
+	}
+	if zqStatements {
+		name := table("zq_credit_statements")
+		if _, e = tx.Exec(ctx, fmt.Sprintf(`REVOKE UPDATE,DELETE ON %s FROM %s; REVOKE ALL ON %s FROM %s,PUBLIC;`, name, qa, name, qp)); e != nil {
+			return e
+		}
+	}
 	var releaseEvidence bool
 	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname='channel_profile_release_evidence')`, schema).Scan(&releaseEvidence); e != nil {
 		return e

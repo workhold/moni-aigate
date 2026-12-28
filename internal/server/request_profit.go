@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -10,6 +11,7 @@ import (
 
 type requestProfit struct {
 	requestLookup `json:"lookup"`
+	ZQCredit      *zqCredit              `json:"zq_credit,omitempty"`
 	AsOf          time.Time              `json:"as_of"`
 	Report        *reporting.RequestRow  `json:"report"`
 	Observations  []executionObservation `json:"observations"`
@@ -65,5 +67,20 @@ func (p *requestProfit) readProfit(ctx context.Context, tx pgx.Tx) error {
 		observation.ObservedAt = observation.ObservedAt.UTC()
 		p.Observations = append(p.Observations, observation)
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(p.Attempts) == 1 {
+		a := p.Attempts[0]
+		if a.ChannelKind != nil && *a.ChannelKind == "direct" && a.UpstreamModel != nil && *a.UpstreamModel == "deepseek-flash" {
+			v, err := (zqTarget{p.TenantID, p.RequestID, a.ID}).read(ctx, tx, false)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			if err == nil {
+				p.ZQCredit = &v.view
+			}
+		}
+	}
+	return nil
 }

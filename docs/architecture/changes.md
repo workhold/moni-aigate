@@ -11894,3 +11894,38 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `web/src/views/SupplyExecutionView.vue`
 
 </details>
+
+## 2026-12-28T08:30:03Z · 98e539834d8a
+
+ZQ 单次直连的账单实扣、原单位计价与取消核对。新增只读供应商客户端、不可变观察表、工作台权限及独立双端联动验收，客户结算与法币采购保持隔离。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2049 个源文件；本次 24 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/operations/operations.go`
+- added `internal/provider/zq_statement.go`
+- added `internal/provider/zq_statement_test.go`
+- modified `internal/server/gateway_integration_test.go`
+- modified `internal/server/request_lookup.go`
+- modified `internal/server/request_profit.go`
+- modified `internal/server/server.go`
+- added `internal/server/zq_credit.go`
+- added `internal/server/zq_credit_browser_test.go`
+- added `internal/server/zq_credit_handlers.go`
+- added `internal/server/zq_credit_integration_test.go`
+- added `internal/server/zq_credit_store.go`
+- added `internal/server/zq_credit_test.go`
+- added `migrations/current_037_zq_credit_statements.sql`
+- added `scripts/zq_credit_browser.py`
+- added `specs/041-profit-hybrid-platform/p3-zq-credit-statements.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/components/PlatformRequestLookup.vue`
+- added `web/src/components/ZQCreditPanel.vue`
+- modified `web/src/request-profit.ts`
+- added `web/src/zq-credit.ts`
+- modified `web/tests/request-profit.test.mjs`
+
+</details>
