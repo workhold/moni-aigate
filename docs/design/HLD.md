@@ -207,6 +207,8 @@ v2 要求实际测试 SKIP 与审查过的 22 项基线完全相符。LiteLLM �
 
 [商品与路由](../../specs/041-profit-hybrid-platform/p2-offer-routing-workbench.md)围绕逻辑模型和生效版本展示售价、受管归属、公开披露、候选资格、路由策略及实际请求。历史复算仅使用原始决策。普通模型复用原编辑器，受管商品仍受发布保护。
 
+[供应与执行工作台](../../specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md)把渠道版本、凭据池计数、模型发现与试调状态、New API/LiteLLM 只读快照、近 24 小时执行聚合和最近上游尝试放在同一只读视图。它只读取 aigate 持久事实，保留未知用量与证据冲突，不触发探测、发现、回放或下游刷新。连接器写入仍由 AdminConnector 操作日志和后续审批切片约束。
+
 请求与利润工作台通过[查单与收费核对联动](../../specs/041-profit-hybrid-platform/p2-request-reconciliation-links.md)复用现有异常收费流程。请求明细可定位原核对单，核对单可回看原始路由、用量与采购事实。
 
 ## 5. 技术选型与理由

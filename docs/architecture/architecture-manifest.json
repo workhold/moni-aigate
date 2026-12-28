@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-27T10:52:51Z",
-  "review_reason": "将商品与路由工作台重放到已验收的请求利润与供应商核对提交，刷新统一架构快照",
-  "snapshot_sha256": "2d7b55e9782460debdd65e1770c62a14da0f095e6e67c2cea85a260829543ad5",
-  "architecture_sha256": "8a4e2a650c94bda6cb9e9a648a617596fa86d013c9e7ed94073434dcc0eaada2",
-  "history_sha256": "ffa9e2a0bd0f52738e40df7bc234898f6cb65c17deb4205656f280606f6a2f76",
+  "reviewed_at": "2026-12-28T06:01:24Z",
+  "review_reason": "供应与执行工作台只读首片，新增渠道供应状态、试调摘要、连接器快照差异与执行证据下钻，补齐管理员和值班角色边界",
+  "snapshot_sha256": "c2fa41080395acbec0addeacc2c86d3795d8ade279eaaca548026734d0bc594e",
+  "architecture_sha256": "dd058a92d6bfcfa6abbbe5724a3af3406b6a078c522fb27183c7811b174cf35a",
+  "history_sha256": "322a9f4b561067f6f26f190bd2a19704f646b273a2ddf226bf6d3eec0f50cb14",
   "files": [
     {
       "path": ".dockerignore",
@@ -165,11 +165,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "5afdf5224606ac92e96c545748c8f8e858481271be003c73c5695af3cc42beab"
+      "sha256": "6b83390cc5ba747eae404ccb1463b6cdd1e8b89df2766809febc853c00d091c3"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "818196a21fdc49063b10a6560c44c12727d886fceee82d91b92457e6dd2de8ea"
+      "sha256": "55e02302f150f9cf22508608ffb77444d247da133b39532d222ba4bb0c3bf12f"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -5341,7 +5341,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "1f14e5eca959694983cae9b404249a81e4ee7b8f69f9ea1a4912c362a1933e86"
+      "sha256": "dd629b39fc45e80f79c8f475c6f78e520a167d5d4cc137841c496f277c1fd4dc"
     },
     {
       "path": "internal/server/static.go",
@@ -5354,6 +5354,14 @@
     {
       "path": "internal/server/strict_json.go",
       "sha256": "4d9edf07b787d522ce66c3587b6f515c059a019f9cb5fd16af126a15a5960faf"
+    },
+    {
+      "path": "internal/server/supply_execution.go",
+      "sha256": "74df743e4f656a888c9ab462dd77e883f219213312cd10fab69a49ead26139d1"
+    },
+    {
+      "path": "internal/server/supply_execution_integration_test.go",
+      "sha256": "32a7d754726d0ea0de4c21181a4e7cce9654afa40283f65baef3e3964260451f"
     },
     {
       "path": "internal/server/task_error_test.go",
@@ -6189,11 +6197,11 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "85e5ba3fff93733f7e298b955822505a6937dc037fc9acfaf105325ba945a3fd"
+      "sha256": "e8f223d94524178fa437a99a445fa1f7eb4b1b2b24c7583c30d4cc61ceb00243"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
-      "sha256": "7d300b13ac5082bdb0be4b50d65e6e2d9876c7b1c129ee1dfa16e49acd49221e"
+      "sha256": "2bc2b0f66334c5c7bd93bbf0873e1c47350ca2543465c566805aac69adf13d77"
     },
     {
       "path": "scripts/phase1_mock_acceptance_test.py",
@@ -7100,6 +7108,10 @@
       "sha256": "7fb5f623c1cab734405da3ae33ca58a0e5bd5ea1513fab008850197322e1faf7"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md",
+      "sha256": "d71bdc59f0a0181749ed84b645db32377a1edc8298a52295928462816f31259f"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md",
       "sha256": "b7fe9ee9a1ee557f17e41d60be52b2fd44193bb534bafc678cd6776878356b40"
     },
@@ -7121,7 +7133,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "9ec950966aa30bdac3afcdf6beac0c2708904612b6ee69fe37acae73b06a7541"
+      "sha256": "669a6a7b965523371b37899170d31ade6fdbc6b50d2b474553c79daa6495d9e0"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -7209,7 +7221,7 @@
     },
     {
       "path": "web/src/App.vue",
-      "sha256": "dd380289dfcedfd5d3b61719497d0b6566d1a191e37d3aaaded0f980d45299e0"
+      "sha256": "cfbf4cd5239c9ae2e1d028e20205fba370c81722e4aea7cc7c89675685ce063e"
     },
     {
       "path": "web/src/alert-quality-units.ts",
@@ -7549,7 +7561,7 @@
     },
     {
       "path": "web/src/navigation.ts",
-      "sha256": "48aced10a0fd886fb774c4d904d92f8c19d6eb278cc5ce587c1e8c4bd28fd572"
+      "sha256": "5e939f6915d5c433556870bce02ff16037f60589fdd29b6a0ea5bd0f3df690ac"
     },
     {
       "path": "web/src/new-api-admin.ts",
@@ -7681,7 +7693,7 @@
     },
     {
       "path": "web/src/router.ts",
-      "sha256": "1b17342483b1b56c5f38b7389ae00dad8e302823e0b7b0ec915201a2bd9c3f30"
+      "sha256": "67e5514439c12b475b1caad186f8b49d96dabdcd37ddc1069a1459d6ff4e6266"
     },
     {
       "path": "web/src/session.ts",
@@ -7690,6 +7702,10 @@
     {
       "path": "web/src/style.css",
       "sha256": "f59dd8d8cad30c630a00e80890cd5b2101f557df1493e8670a5fa51031d87334"
+    },
+    {
+      "path": "web/src/supply-execution.ts",
+      "sha256": "7a20c94f805642a326f3a6dd25f329c7f15e612dfb42d3ee6153a31c44947d73"
     },
     {
       "path": "web/src/tenant-access.ts",
@@ -7782,6 +7798,10 @@
     {
       "path": "web/src/views/SecurityView.vue",
       "sha256": "34ef9bafa613bcf369b64a4b603a9e23bf297de8462036a72a453f8ca6057ecd"
+    },
+    {
+      "path": "web/src/views/SupplyExecutionView.vue",
+      "sha256": "1054cec0eaf1cd39869095984a09659e5e8f3f98a4e5760ad554710d5c330d34"
     },
     {
       "path": "web/src/views/VouchersView.vue",
@@ -7941,7 +7961,7 @@
     },
     {
       "path": "web/tests/navigation.test.mjs",
-      "sha256": "9b0005a869b4a0f859161e11ea6bf9039d5ef6ce5d7234efee7b591314a20cb0"
+      "sha256": "5ba938a1be777d8801fcd69a0f1582eb6caed541486ea5e9250a9c80cce8e978"
     },
     {
       "path": "web/tests/new-api-admin.test.mjs",
@@ -8074,6 +8094,10 @@
     {
       "path": "web/tests/session.test.mjs",
       "sha256": "4ad28d77e3424918407f9d409503c4a8391f982041892fad4d51f665bd7ee59b"
+    },
+    {
+      "path": "web/tests/supply-execution.test.mjs",
+      "sha256": "553f5288480b324a2d19dac483a203d73217bfd33631233ea6a32cc5fe739756"
     },
     {
       "path": "web/tests/tenant-access.test.mjs",
