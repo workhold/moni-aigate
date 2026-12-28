@@ -548,7 +548,7 @@ class Browser:
             raise RuntimeError(f"click target not found: {text}")
 
     def click_visible(self, selector: str):
-        point = self.evaluate(f"(()=>{{const e=document.querySelector({json.dumps(selector)});if(!e)return null;e.scrollIntoView({{block:'center',inline:'center'}});const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{{x:r.left+r.width/2,y:r.top+r.height/2,left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewport:innerWidth,height:innerHeight,hit:hit===e||e.contains(hit)}}}})()")
+        point = self.evaluate(f"(()=>{{const e=[...document.querySelectorAll({json.dumps(selector)})].find(item=>item.getClientRects().length&&getComputedStyle(item).visibility!=='hidden'&&getComputedStyle(item).display!=='none');if(!e)return null;e.scrollIntoView({{block:'center',inline:'center'}});const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{{x:r.left+r.width/2,y:r.top+r.height/2,left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewport:innerWidth,height:innerHeight,hit:hit===e||e.contains(hit)}}}})()")
         # A click lands on the element centre, not its full rectangle. Element
         # Plus poppers may overhang the viewport edge by a few pixels while the
         # centre remains visible and hit-testable, so require the centre inside
