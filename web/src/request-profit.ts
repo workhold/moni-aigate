@@ -1,3 +1,4 @@
+import { parseZQCredit } from './zq-credit.ts'
 import { commerceObject, commerceTime, commerceUUID } from './commerce.ts'
 import { operatingRequestSource, parseOperatingRequest } from './operating-report.ts'
 import type { OperatingRequest } from './operating-report.ts'
@@ -26,8 +27,12 @@ export function profitCostCoverage(lookup: PlatformRequestLookup) {
 }
 
 export function parseRequestProfit(value: unknown, id: string, tenant = '', source?: RequestSource) {
-  const data = commerceObject(value, ['lookup', 'report', 'as_of', 'observations'])
+  const fields = ['lookup', 'report', 'as_of', 'observations']
+  const hasCredit = !!value && Object.hasOwn(value, 'zq_credit')
+  const data = commerceObject(value, hasCredit ? [...fields, 'zq_credit'] : fields)
   const lookup = parsePlatformRequestLookup(data.lookup, id, tenant, source)
+  if (hasCredit && (lookup.source !== 'text' || lookup.protocol !== 'openai_chat' || lookup.attempts.length !== 1 ||
+      lookup.attempts[0].channel_kind !== 'direct' || lookup.attempts[0].upstream_model !== 'deepseek-flash')) return invalid()
   const as_of = commerceTime(data.as_of, false)
   if (!Array.isArray(data.observations) || lookup.source === 'media' && data.observations.length) return invalid()
   if (lookup.source === 'media' && lookup.attempts.length > 1) {
@@ -63,7 +68,8 @@ export function parseRequestProfit(value: unknown, id: string, tenant = '', sour
     return { attempt_id, phase, observed_at: commerceTime(item.observed_at, false), conflict: item.conflict,
       downstream_id_recorded: item.downstream_id_recorded as boolean | null }
   })
-  return { lookup, report, as_of, observations }
+  const zq_credit = hasCredit ? parseZQCredit(data.zq_credit, lookup.attempts[0].id) : undefined
+  return { lookup, report, as_of, observations, zq_credit }
 }
 
 export type RequestProfit = Extract<ReturnType<typeof parseRequestProfit>, { report: OperatingRequest }>

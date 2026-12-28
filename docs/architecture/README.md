@@ -235,6 +235,8 @@ flowchart LR
 
 [供应商账单工具](../../scripts/supplier-credit-audit/README.md)在隔离环境下[按摘要一一关联](../../scripts/supplier-credit-audit/main.go)并[按原单位核对](../../scripts/supplier-credit-audit/credits.go)。无数据库、网络或客户账务写入路径。[取消专项](../../internal/billing/cancellation_audit_integration_test.go)守住唯一结算、待核对与逾期释放边界。[流式出口](../../internal/server/gateway.go)在写失败时将仍处于 pending 的协议标为 incomplete，避免丢失终态。[断开回归](../../internal/server/stream_write_failure_integration_test.go)覆盖缓冲帧先于读取消到达的竞态。
 
+[ZQ 原单位账单](../../specs/041-profit-hybrid-platform/p3-zq-credit-statements.md)由[请求与利润](../../internal/server/request_profit.go)读取本地观察。仅管理员和财务操作员可[发起核对](../../internal/server/zq_credit_handlers.go)。服务端按执行证据选择原始直连凭据，经[同源只读客户端](../../internal/provider/zq_statement.go)获取价目和单笔消费，再[复核关联并留痕](../../internal/server/zq_credit_store.go)。[追加表](../../migrations/current_037_zq_credit_statements.sql)限制一次消费只能关联一条尝试。[原单位计价](../../internal/server/zq_credit.go)分开展示实扣、线性金额和差额。高峰按账单时间与价目交叉验证，最低收费和取整保留未知。该观察不进入法币成本与零售结算，取消不重放。[核对面板](../../web/src/components/ZQCreditPanel.vue)和[数据校验](../../web/src/zq-credit.ts)由[专项浏览器测试](../../internal/server/zq_credit_browser_test.go)连接真实本地应用验证。
+
 技术栈为 Go/Gin、pgx/PostgreSQL、Vue 3/TypeScript/Element Plus；前端构建嵌入单个 Go 可执行文件。无需 Redis/Kafka。PostgreSQL 同时承担事务事实源、恢复任务与 outbox；累计钱包统计通过独立角色投影，026经营报表经APP读取同一业务快照，两者不直接参与模型响应的网络过程。
 
 <!-- architecture:modules -->

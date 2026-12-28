@@ -427,6 +427,10 @@ stateDiagram-v2
 
 [原单位核对命令](../../scripts/supplier-credit-audit/README.md)只读两个私有 JSON 文件。精确匹配相同供应商、模型和下游 ID 摘要，一对多、缺行、无效数据整批拒绝。缓存读写分开计价，推理属于输出。逐笔对比线性值、带依据的舍入及最低额假设和实际 credits。未证实的零值、半单位边界、未确认用量、单侧扣费及逐行差异均保留待核对。取消沿用既有终态策略，禁止重试或自动补扣。写帧失败且上游尚在 pending 时，先标记 incomplete 并保留已交付内容与进度，否则账务会拒绝非终态。已观测客户端断开与平台写失败分开记因。
 
+[ZQ 供应商账单](../../specs/041-profit-hybrid-platform/p3-zq-credit-statements.md)在 `GET /api/platform/requests/:id/profit` 同一只读快照返回可选 `zq_credit`。状态为未读取、不可读取或已留存待核对。管理员、财务操作员用近期验证及 `Idempotency-Key` 调用 `POST /api/platform/requests/:id/zq-credit`，仅交 `tenant_id`、`attempt_id`。无资格、证据冲突或无法唯一匹配时分别返回 404、409、502，禁止以零替代。平台只读值班和审批人可查看，不能发起读取。
+
+只允许冻结模型合同绑定的单次直连。查询外部服务前归还数据库连接，写入前重新核对渠道版本、凭据和证据。调用同源 `/api/pricing` 与 `/api/log/token`，合计最多 10 秒，每个响应最多 4 MiB，最多 1000 条日志，禁止重定向。只存白名单用量、价目、实扣、执行标识摘要和操作者，按尝试和消费摘要分别唯一，与审计事件一同提交。只比较原始终态的供应商确认用量。普通输入扣除缓存读写，输出含推理。四项乘以账单每百万费率得到微 credits，实扣减线性金额得到差额。所有金额和用量以十进制字符串传输。观察不更改采购法币金额、客户账本或预占。
+
 人工核对如会新增客户收费，必须申请/复核分离：保存绑定原请求schema的完整retail QuantitiesWire及其canonical/digest，由不同财务账号批准后进入T2，仍遵守截止时间和收费上界。HTTP/UI拒绝input_tokens/output_tokens等旧平铺字段；批准只确认客户侧并保持supplier missing，不能借resolve确认供应商成本。释放未消费冻结不增加客户净入账，可由审批员带理由执行；已经结算的退款仍走T3双人审批，不能用resolve绕过退款流程。
 
 ## 8. 路由、健康与重试

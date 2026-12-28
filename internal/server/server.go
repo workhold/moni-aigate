@@ -319,6 +319,7 @@ func (s *Server) Engine() *gin.Engine {
 	p.POST("/procurement-cost-proposals/:id/approve", s.approveProcurementCost)
 	p.GET("/requests/:id", s.platformRequestLookup)
 	p.GET("/requests/:id/profit", s.platformRequestProfit)
+	p.POST("/requests/:id/zq-credit", s.platformZQCredit)
 	p.GET("/gateway-monitor/requests", s.gatewayRequestImpact)
 	p.GET("/gateway-monitor/upstream", s.gatewayUpstreamQuality)
 	p.GET("/requests/:id/attempts", s.attempts)

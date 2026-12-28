@@ -58,6 +58,11 @@ func newGatewayFixtureProfileConfigured(t *testing.T, handlers []http.HandlerFun
 
 func newGatewayFixtureWithBindings(t *testing.T, handlers []http.HandlerFunc, noConsumption []int, maxConnections int32, protocol string, configureProfile func(*provider.Profile), configureBindings func(*provider.Profile, []catalog.BindingInput)) *gatewayFixture {
 	t.Helper()
+	return newGatewayFixtureWithBindingsAndGET(t, handlers, noConsumption, maxConnections, protocol, configureProfile, configureBindings, nil)
+}
+
+func newGatewayFixtureWithBindingsAndGET(t *testing.T, handlers []http.HandlerFunc, noConsumption []int, maxConnections int32, protocol string, configureProfile func(*provider.Profile), configureBindings func(*provider.Profile, []catalog.BindingInput), get http.HandlerFunc) *gatewayFixture {
+	t.Helper()
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
 	if databaseURL == "" {
 		t.Skip("TEST_DATABASE_URL is required for real PostgreSQL gateway tests")
@@ -126,6 +131,10 @@ func newGatewayFixtureWithBindings(t *testing.T, handlers []http.HandlerFunc, no
 	bindings := make([]catalog.BindingInput, 0, len(handlers))
 	for i, handler := range handlers {
 		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodGet && get != nil {
+				get(w, r)
+				return
+			}
 			suffix := "/chat/completions"
 			prefix := "/v1"
 			if protocol == provider.ProtocolResponses {

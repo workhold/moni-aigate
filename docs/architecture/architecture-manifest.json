@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-28T06:57:40Z",
-  "review_reason": "以不可变渠道 ID 续页并安全显示历史标签，实测双端渠道选择、试调、旧版记录和请求下钻，不改变路由或计费路径",
-  "snapshot_sha256": "90997793578df904ca5af37eb49142a9d47a57af49b6bac0c2a580f38705577d",
-  "architecture_sha256": "a8734fcaad74245383d29207d57bebbe841ec0676956d7c9a931ea4597c6f6b5",
-  "history_sha256": "9e85bf7453aefec7602ffa3855b1b9dd3e57c06fe0dd113a1741ae7df5cc6046",
+  "reviewed_at": "2026-12-28T08:30:03Z",
+  "review_reason": "ZQ 单次直连的账单实扣、原单位计价与取消核对。新增只读供应商客户端、不可变观察表、工作台权限及独立双端联动验收，客户结算与法币采购保持隔离。",
+  "snapshot_sha256": "98e539834d8a7ce7dc27b24b531811e576cd21507ada37093737ad1fa6b4f72f",
+  "architecture_sha256": "1531cd4cf4176638f3ebfa4e43a2a1e1aea688204f26f4eec009795489182c19",
+  "history_sha256": "526e48283b398dd4103c3e9bfcf594f7edc927e9fc7eec7314574d6b58a15b2b",
   "files": [
     {
       "path": ".dockerignore",
@@ -165,11 +165,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "a8b8e573dc7d4d2236e28a4f96209069dc0e85539edabb403ef4e766f660c657"
+      "sha256": "1cb142c7c01dfd05d9a5ca58ee347b7d87179397598a0645e320642bba682d5b"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "f0706d4b62424d0dc1540bc649d9aced213aaa0681a748b896f3a07e6a7087c2"
+      "sha256": "ae192ec9637fed6e6510aa4ab09ff08ddfc247f0690baabb992f8a95ec2a51a0"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -3621,7 +3621,7 @@
     },
     {
       "path": "internal/operations/operations.go",
-      "sha256": "82aceb41e22538cc6042adeaae19b6994457685a44c4dbe21e3f72fe58fe4af8"
+      "sha256": "514ed9323ba4aab6dbf183cb487631b14ccda630dc4e95387f1d51c0cb722fca"
     },
     {
       "path": "internal/operations/operations_integration_test.go",
@@ -4468,6 +4468,14 @@
       "sha256": "800229f2d82f374ea44a11bf16fb5d30dd92cf0d3bc3a8a5750b52b186758130"
     },
     {
+      "path": "internal/provider/zq_statement.go",
+      "sha256": "891da08fb79e209071ffdac7531d1d4f440535bc651bfd0daaca47d01db9eb79"
+    },
+    {
+      "path": "internal/provider/zq_statement_test.go",
+      "sha256": "c2a42d05009275aab0ed1e8f9c7d50961033053013b62fd8d8f41daaf743e5a0"
+    },
+    {
       "path": "internal/provider/zq_usage_test.go",
       "sha256": "b8a7071a07317b1b81bb437825cd40f3b15c77ed29e30328dbb9e5faa845d453"
     },
@@ -4873,7 +4881,7 @@
     },
     {
       "path": "internal/server/gateway_integration_test.go",
-      "sha256": "68e7c1f97f142b53b38a8809a302d5ba8e50ea34834dfb6a4a25ef0010a2702f"
+      "sha256": "a78580af093ec3d025bd3a104dbb9923a3f0988ac6d98c42716aa4d75cdd233b"
     },
     {
       "path": "internal/server/gateway_onboarding.go",
@@ -5269,7 +5277,7 @@
     },
     {
       "path": "internal/server/request_lookup.go",
-      "sha256": "c513a802f6f49b568a8851ffbccfa32db9a6e9940e2b9c61d5fadba4e44e952d"
+      "sha256": "0948d2cbb5a7deb0a7749f8bdadac153ddd3e2cc308d11ce601287b0c1a709f5"
     },
     {
       "path": "internal/server/request_lookup_e2e_integration_test.go",
@@ -5289,7 +5297,7 @@
     },
     {
       "path": "internal/server/request_profit.go",
-      "sha256": "1c6bc58f485f12dd0f53cd7714098583625860ecd73064bfb475424c25c74ecd"
+      "sha256": "341c0446eb46de11563c4c5a4809677a9cdd1c56f3935afc1c9bcc38f803af01"
     },
     {
       "path": "internal/server/request_profit_integration_test.go",
@@ -5341,7 +5349,7 @@
     },
     {
       "path": "internal/server/server.go",
-      "sha256": "dd629b39fc45e80f79c8f475c6f78e520a167d5d4cc137841c496f277c1fd4dc"
+      "sha256": "68e30de6ac693534e4291c02a8b11dd563f659bee4362ebb7e3a9b595017fac5"
     },
     {
       "path": "internal/server/static.go",
@@ -5442,6 +5450,30 @@
     {
       "path": "internal/server/wallet_sources_integration_test.go",
       "sha256": "fc6765bbee847614b881606cbf08abccd543a9c32e2fa82aad8f0f44e4d734dd"
+    },
+    {
+      "path": "internal/server/zq_credit.go",
+      "sha256": "385a01bdffa151449702c54cee4d08b99dcc18a6635bfca21467f73600d36160"
+    },
+    {
+      "path": "internal/server/zq_credit_browser_test.go",
+      "sha256": "997e3ce6b2a004072df40615df8bf00e18673a3f65890ad4453e0552684c171c"
+    },
+    {
+      "path": "internal/server/zq_credit_handlers.go",
+      "sha256": "5e0fccf8a2751fb0df8830f2eab79200add9a16caa042aaca285538e396acacf"
+    },
+    {
+      "path": "internal/server/zq_credit_integration_test.go",
+      "sha256": "7822f125deebae818fc882c8951eb6e3fb3da7d0d665fdbc0044abaa689e7d58"
+    },
+    {
+      "path": "internal/server/zq_credit_store.go",
+      "sha256": "4b98f19ec4580cf5763d7fe6ca0f8cee36d81db7bb2f3223c9635e616be52e05"
+    },
+    {
+      "path": "internal/server/zq_credit_test.go",
+      "sha256": "9a0ebbe95fd160f6c90e4980e797fb08bdd5876fd6546dea535e0cbc3774bfa1"
     },
     {
       "path": "internal/server/zq_usage_integration_test.go",
@@ -5814,6 +5846,10 @@
     {
       "path": "migrations/current_036_supply_attempts.sql",
       "sha256": "2f0bf39898ec464688b03af1d8d23dae3074d2bb827e693aff771b618eeed105"
+    },
+    {
+      "path": "migrations/current_037_zq_credit_statements.sql",
+      "sha256": "68d6434f0f9e785c392c05c1f6e95f2baa946fd09395dd17b58f4be6177f4d0b"
     },
     {
       "path": "migrations/current_mvp.sql",
@@ -6326,6 +6362,10 @@
     {
       "path": "scripts/verify_current_mvp_attested.py",
       "sha256": "2202bec98af701b0e55fe6a82d1875a189dcda0b595785c9e1265a06c5716fac"
+    },
+    {
+      "path": "scripts/zq_credit_browser.py",
+      "sha256": "fc0786dafdafba37fdf093dd3a44e8bed24254f5348a8d6ca0887e356e843097"
     },
     {
       "path": "specs/001-commercial-mvp/acceptance.md",
@@ -7140,6 +7180,10 @@
       "sha256": "e1ca0dc9fc54e1f3ff0ffb7f2c49da27e4a18cdf1d234dcf4e36e2badb0b4843"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p3-zq-credit-statements.md",
+      "sha256": "cf8d52d4dcdc783cd155e00710e207d28bdbce22975c80515d6f5cb596eb042c"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p3-zq-direct-usage.md",
       "sha256": "6f417d014a09f8484abf698c0dc66405fe9fbd64dc1f36f4669f6d3d659eeb4b"
     },
@@ -7149,7 +7193,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "a367c3db7e8502a590c22bc734f723f8d76b7bab5a30f4fdf8c71e50b87b6382"
+      "sha256": "b88cac7087e1cff9425b045c3aae0d9c704ed3e0830d7ce902617e36f1d0f59c"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -7417,7 +7461,7 @@
     },
     {
       "path": "web/src/components/PlatformRequestLookup.vue",
-      "sha256": "7f09f168dc1dced6e792d4cb1730d660edbc43e1ccfe3f40fe45ab701a3dbb86"
+      "sha256": "0c990dce72f8cf1e98387d85c8de91412a12b21b39ccfbc676454432e5d22316"
     },
     {
       "path": "web/src/components/PlatformRoleEditor.vue",
@@ -7490,6 +7534,10 @@
     {
       "path": "web/src/components/WalletSources.vue",
       "sha256": "03bb4bce946bac58c7e6ef093be15ea6d2527d0d02ffd59c2305f05495e5c92c"
+    },
+    {
+      "path": "web/src/components/ZQCreditPanel.vue",
+      "sha256": "f1e1f435a6f34c7e240c0f0ab41ebfae3b8daa0b8bf501727a93c8930ecc1436"
     },
     {
       "path": "web/src/console-lifecycle.ts",
@@ -7693,7 +7741,7 @@
     },
     {
       "path": "web/src/request-profit.ts",
-      "sha256": "d0025d57b584cc4c56b7465ee5d1b183b9944b277e8456fcf0f03b03ac207d22"
+      "sha256": "ff5928e4458227aa9d674fb865ac0413d865c81f959c9c0afad13c4a4a175c93"
     },
     {
       "path": "web/src/request-reconciliation.ts",
@@ -7846,6 +7894,10 @@
     {
       "path": "web/src/wallet-sources.ts",
       "sha256": "223eea072983aff6ed3745b2726b5d3d1c17bbc066491e4769cca15288a437df"
+    },
+    {
+      "path": "web/src/zq-credit.ts",
+      "sha256": "b2fe3bc0999c959d209a0d352d8472df769a5b12c3dbb160d3920ff95a7618c2"
     },
     {
       "path": "web/static/index.html",
@@ -8089,7 +8141,7 @@
     },
     {
       "path": "web/tests/request-profit.test.mjs",
-      "sha256": "ddffafc4e062938c73f7d2e43e2d641547671812eeeba26e5fff43522ba5bc71"
+      "sha256": "691bd91619260f5cf88e7cb6bcb1b1a701db560a707158cd731a38e84871628e"
     },
     {
       "path": "web/tests/request-reconciliation.test.mjs",

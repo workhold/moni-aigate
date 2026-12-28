@@ -102,6 +102,7 @@ func (s *Server) platformRequestLookup(c *gin.Context) {
 }
 
 func (s *Server) platformRequestProfit(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
 	s.serveRequestLookup(c, true)
 }
 
@@ -124,6 +125,9 @@ func (s *Server) serveRequestLookup(c *gin.Context, withProfit bool) {
 		return
 	}
 	if withProfit {
+		if result.ZQCredit != nil && !zqReader(c) {
+			result.ZQCredit.CanFetch = false
+		}
 		s.ok(c, result)
 		return
 	}
