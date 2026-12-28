@@ -7,7 +7,7 @@ import { request, errorText } from '../api'
 import { canReadPlatformHistory, isAdmin, session } from '../session'
 import { parseSupplyExecutionChannels, parseSupplyExecutionDetail, requestLookupPath, channelVersionHistoryPath } from '../supply-execution'
 import type { SupplyChannel } from '../supply-execution'
-const executionFields = executionFields as const
+const executionFields = ['attempts', 'completed', 'failed', 'pending', 'unknown', 'conflicts'] as const
 const channels = ref<SupplyChannel[]>([]), selected = ref(''), detail = ref<ReturnType<typeof parseSupplyExecutionDetail> | null>(null)
 const loading = ref(false), error = ref('')
 async function loadChannels() { if (!canReadPlatformHistory.value) return; loading.value=true; error.value=''; try { const response=await request('/platform/supply-execution/channels'); channels.value=parseSupplyExecutionChannels(response.data).channels; if (!selected.value || !channels.value.some(row=>row.id===selected.value)) selected.value=channels.value[0]?.id || '' } catch (e) { error.value=errorText(e) } finally { loading.value=false } }
