@@ -56,7 +56,7 @@ router.beforeEach(async to => {
   if (to.meta.owner && session.me?.tenant?.role !== 'owner' &&
       !(to.path === '/members' && pendingOwnership(session.me?.user.id, session.me?.tenant?.id))) return '/'
   if (to.meta.platform && !hasPlatform.value) return '/'
-  if (['/platform/gateway-monitor', '/platform/offer-routing'].includes(to.path) && !isAdmin.value && !isObserver.value) return '/'
+  if (['/platform/gateway-monitor', '/platform/offer-routing', '/platform/supply-execution'].includes(to.path) && !isAdmin.value && !isObserver.value) return '/'
   if (['/platform/periodic-budget', '/platform/payments', '/platform/wallet-sources', '/platform/cash-refunds'].includes(to.path) && !['admin','finance_operator','finance_approver'].includes(session.me?.user.platform_role || '')) return '/'
   if (['/platform/alerts', '/platform/reports', '/platform/request-profit'].includes(to.path) && !isAdmin.value && !isObserver.value && !isFinance.value) return '/'
   if (to.path === '/payments' && !['owner','billing_viewer'].includes(session.me?.tenant?.role || '')) return '/'

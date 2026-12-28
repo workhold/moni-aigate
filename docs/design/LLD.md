@@ -597,7 +597,7 @@ SSRF 防护覆盖主调用、探测、模型发现：限制 scheme/port、拒绝
 
 [商品与路由只读查询](../../specs/041-profit-hybrid-platform/p2-offer-routing-workbench.md)仅允许管理员与值班观察员。GET `/api/platform/offer-routing?q=…` 搜索名称或完整 ID。GET `/api/platform/models/:id/offer-routing` 读取当前路由、商品、原价格作用域、资格及近 24 小时最多 50 个文本请求。GET 同路径下 `/:requestID?tenant_id=…&revision=…` 按原版本复算，证据缺失不推断。未新增模型派发或写授权。
 
-[供应与执行只读投影](../../specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md)使用 `GET /api/platform/supply-execution/channels` 和 `GET /api/platform/supply-execution/channels/:id`。服务端在 `REPEATABLE READ` 只读事务中按渠道版本读取白名单字段，最近两次成功的 New API `channels` 或 LiteLLM `deployments` 快照只计算有证据的差异标记。最近尝试按租户、请求和 attempt 关联终态，ExecutionEvidence 只暴露阶段计数、冲突标志及下游请求标识是否存在。`admin` 与 `platform_observer` 可读，任何探测、发现、下游刷新和写入均不在该接口。
+[供应与执行只读投影](../../specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md)使用 `GET /api/platform/supply-execution/channels` 和 `GET /api/platform/supply-execution/channels/:id`。服务端在 `REPEATABLE READ` 只读事务中按渠道版本读取白名单字段，列表按名称和 ID 以 200 个渠道为一页，详情展示当前版和近 19 个历史版本。只有同版本、同连接名、同管理站点的两次成功 New API 或 LiteLLM 快照才能计算资源差异数，未观察与缺基线保留 null。凭据、发现及试调均限定在当前版本，近 24 小时派发汇总与最近 50 次文本尝试跨版本，使用 `current_036` 的渠道时间索引。最近尝试按租户、请求和 attempt 关联终态，ExecutionEvidence 只暴露阶段计数、冲突标志及下游请求标识是否存在。`admin` 与 `platform_observer` 可读，任何探测、发现、下游刷新和写入均不在该接口。
 
 请求明细与收费核对通过已持久化请求关联。进入精确核对视图时按所属客户和请求 ID 读取原单，回查附文本来源以消解偶然同 ID 的媒体请求。链接只读取已有事实，核对写操作仍在原资源执行。[联动合同](../../specs/041-profit-hybrid-platform/p2-request-reconciliation-links.md)
 

@@ -101,6 +101,7 @@ func TestLiteLLMAdminReadOnly(t *testing.T) {
 	}
 	check("POST", path+"/refresh", input(""), fixture.session, fixture.csrf, 200)
 	first := read()
+	assertSupplySnapshot(t, fixture, channel, 2, -1)
 	if first.Current == nil || first.Previous != nil || len(first.Current.Deployments) != 2 || !first.Current.Deployments[0].DBModel || first.Current.Deployments[0].InputCostPerToken == nil {
 		t.Fatalf("incorrect initial snapshot: %+v", first.Current)
 	}
@@ -115,6 +116,7 @@ func TestLiteLLMAdminReadOnly(t *testing.T) {
 	}
 	check("POST", path+"/refresh", input(second.ObservationID), fixture.session, fixture.csrf, 200)
 	failed := read()
+	assertSupplySnapshot(t, fixture, channel, len(second.Current.Deployments), 1)
 	if failed.ErrorCode != "access_denied" || failed.Previous == nil || failed.Current == nil || calls.Load() != 3 {
 		t.Fatalf("failed refresh lost snapshot history: %+v", failed)
 	}

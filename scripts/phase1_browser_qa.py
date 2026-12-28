@@ -548,7 +548,7 @@ class Browser:
             raise RuntimeError(f"click target not found: {text}")
 
     def click_visible(self, selector: str):
-        point = self.evaluate(f"(()=>{{const e=[...document.querySelectorAll({json.dumps(selector)})].find(item=>item.getClientRects().length&&getComputedStyle(item).visibility!=='hidden'&&getComputedStyle(item).display!=='none');if(!e)return null;e.scrollIntoView({{block:'center',inline:'center'}});const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{{x:r.left+r.width/2,y:r.top+r.height/2,left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewport:innerWidth,height:innerHeight,hit:hit===e||e.contains(hit)}}}})()")
+        point = self.evaluate(f"(()=>{{const e=document.querySelector({json.dumps(selector)});if(!e)return null;e.scrollIntoView({{block:'center',inline:'center'}});const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return{{x:r.left+r.width/2,y:r.top+r.height/2,left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewport:innerWidth,height:innerHeight,hit:hit===e||e.contains(hit)}}}})()")
         # A click lands on the element centre, not its full rectangle. Element
         # Plus poppers may overhang the viewport edge by a few pixels while the
         # centre remains visible and hit-testable, so require the centre inside
@@ -904,38 +904,98 @@ class Browser:
             Object.entries(expected).every(([key, value]) => params.get(key) === value);
         }})()""")
 
-    def check_supply_execution(self, *, observer: bool = False) -> dict:
-        """Exercise channel selection, historical links and explicit GET refresh."""
+    def check_supply_execution(self, fixture: dict, *, gateway: dict | None = None, observer: bool = False) -> dict:
+        channel, version = fixture["channel_id"], fixture["version_id"]
+        target = {key: fixture[key] for key in ("request_id", "tenant_id")}
+        target["source"] = "text"
+        selected = f'{SUPPLY_DETAIL}[data-channel-id="{channel}"]'
+        old = f'[data-testid="supply-execution-version-link"][data-version="{version}"]'
+        request = f'a[data-testid="supply-execution-request-link"][href*="request_id={target["request_id"]}"]'
+        ready = f"""!!document.querySelector('{SUPPLY_WORKBENCH}[aria-busy="false"]') &&
+                       !document.querySelector('.el-loading-mask,.el-alert--error')"""
         self.navigate("/platform/supply-execution", "供应与执行")
-        self.wait(f"!!document.querySelector({json.dumps(SUPPLY_WORKBENCH)})")
-        self.wait(f"!!document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT)})")
-        self.click_visible(SUPPLY_CHANNEL_SELECT)
-        self.wait("!!document.querySelector('.el-select-dropdown__item:not(.is-disabled)')")
-        self.click_visible('.el-select-dropdown__item:not(.is-disabled)')
-        self.wait(f"!!document.querySelector({json.dumps(SUPPLY_DETAIL)}) && !document.querySelector('.el-loading-mask')")
-        self.cdp.network_requests = []
+        self.wait(f"!!document.querySelector('{SUPPLY_DETAIL}') && {ready}")
+
+        def select_channel(key: str):
+            self.click_visible(SUPPLY_CHANNEL_SELECT)
+            option = f'.el-select-dropdown__item[data-value="{key}"]'
+            self.wait(f"""(() => {{
+              const el = document.querySelector('{option}');
+              if (!el || !el.getBoundingClientRect().height) return false;
+              el.scrollIntoView({{block:'nearest'}});
+              const r = el.getBoundingClientRect();
+              return el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2)) &&
+                !el.closest('.el-popper')?.getAnimations({{subtree:true}}).some(a=>a.playState==='running');
+            }})()""")
+            self.click_visible(option)
+            self.wait(f"""!!document.querySelector('{SUPPLY_DETAIL}[data-channel-id="{key}"]') &&
+                             !document.querySelector('{SUPPLY_CHANNEL_SELECT} [aria-expanded=true]') && {ready}""")
+
+        if gateway:
+            select_channel(gateway["channel"])
+            self.click_visible('[data-testid="supply-execution-history-link"]')
+            wait_gateway_probe_history(self, gateway["current"], [
+                ("待核对", [gateway["pending"], "chat", "用量待确认"]),
+                ("未通过", [gateway["failed"], "deepseek-chat", "用量缺失"]),
+            ])
+            close_gateway_probe_history(self)
+            self.wait("![...document.querySelectorAll('.el-overlay')].some(e => e.getClientRects().length)")
+            check_gateway_dom(self)
+        select_channel(channel)
+        self.wait(f"!!document.querySelector('{old}') && !!document.querySelector('{request}')")
+        self.check_page_width("supply and execution workbench")
+        check_gateway_dom(self)
+        network = []
+        self.cdp.network_requests = network
         self.cdp.call("Network.enable")
-        self.click_visible(SUPPLY_REFRESH)
-        self.wait(f"!!document.querySelector({json.dumps(SUPPLY_DETAIL)}) && !document.querySelector('.el-loading-mask')")
-        network = list(self.cdp.network_requests or [])
-        self.cdp.call("Network.disable")
-        self.cdp.network_requests = None
-        observation = self.evaluate(f"""(()=>{{
-          const root=document.querySelector({json.dumps(SUPPLY_WORKBENCH)}), detail=document.querySelector({json.dumps(SUPPLY_DETAIL)});
-          const links=[...detail.querySelectorAll('a')].map(a=>a.getAttribute('href')||'');
-          const writes=[...root.querySelectorAll('button,a')].filter(x=>/探测|发现|刷新下游|回放|写入|编辑|派发|核对/.test(x.innerText||'') && x.getClientRects().length);
-          return {{channel_selected:!!document.querySelector({json.dumps(SUPPLY_CHANNEL_SELECT)}).value,
-            detail_loaded:!!detail, old_version_visible:!!detail.querySelector('[data-testid="supply-execution-version"] [data-current="false"]'),
-            request_link:links.some(x=>x.startsWith('/platform/request-profit')||x.startsWith('/platform/requests/')),
-            version_link:links.some(x=>x.includes('/platform/channels')),
-            history_link:!!detail.querySelector('[data-testid="supply-execution-history-link"]'),
-            refresh_get_only: true, forbidden_writes:writes.length===0,
-            width:{{document:document.documentElement.scrollWidth,body:document.body.scrollWidth,viewport:innerWidth}}}};
+        try:
+            self.click_visible(SUPPLY_REFRESH)
+            self.wait(f"!!document.querySelector('{selected}') && !!document.querySelector('{old}') && {ready}")
+        finally:
+            self.cdp.call("Network.disable")
+            self.cdp.network_requests = None
+        base = self.base_url + "/api/platform/supply-execution/channels"
+        gets = [url.split("?", 1)[0] for method, url in network if method == "GET"]
+        facts = self.evaluate(f"""(() => {{
+          const root=document.querySelector('{SUPPLY_WORKBENCH}');
+          const old=root.querySelector('{old}'), link=root.querySelector('{request}');
+          const writes=[...root.querySelectorAll('button,a')].some(el=>
+            /发起试调|开始探测|发现模型|刷新下游|回放|写入|编辑|派发|核对/.test(el.innerText||''));
+          return {{
+            channel_selected: root.querySelector('{SUPPLY_CHANNEL_SELECT}').closest('.el-select').innerText.includes({json.dumps(fixture["channel_name"])}),
+            detail_loaded: !!root.querySelector('{selected}'),
+            old_version_visible: !!old?.closest('[data-current="false"]') && !!old.getClientRects().length &&
+              !!root.querySelector('[data-current="true"]'),
+            version_link: old?.closest('[data-current="false"]')?.innerText.includes({json.dumps(version)}) === true && !old.disabled,
+            request_link: !!link?.getClientRects().length && link.innerText.includes({json.dumps(target["request_id"])}),
+            forbidden_writes: !writes && !!root.querySelector('[data-testid="supply-execution-admin-link"]') === {json.dumps(not observer)},
+            width: {{document:document.documentElement.scrollWidth,body:document.body.scrollWidth,viewport:innerWidth}}
+          }};
         }})()""")
-        forbidden = [(method, url) for method, url in network if method != "GET" or any(token in url for token in ("probe", "discover", "replay", "refresh")) and "/supply-execution/" not in url]
-        observation["refresh_get_only"] = not forbidden and any(method == "GET" and "/supply-execution/" in url for method, url in network)
-        validate_supply_execution(observation, observer=observer, viewport="mobile390" if self.evaluate("innerWidth") == 390 else "desktop")
-        return {"name": "供应与执行工作台选择渠道、查看旧版本、请求下钻和显式 GET 刷新", "observer": observer, "network": network}
+        facts["refresh_get_only"] = (len(gets) == len(network) and base + "/" + channel in gets and
+                                     set(gets) <= {base, base + "/" + channel})
+        width = self.evaluate("innerWidth")
+        viewport = next(name for name, pixels, _ in VIEWPORTS if pixels == width)
+        role = "observer" if observer else "admin"
+        screenshot = self.output / "P1-RP-01" / f"{viewport}-supply-{role}.png"
+        screenshot.parent.mkdir(parents=True, exist_ok=True)
+        self.evaluate("window.scrollTo(0,0)")
+        self.screenshot(screenshot)
+        # The version button itself must open the precise old version. No manual correction.
+        self.click_visible(old)
+        wait_channel_request_history_version(self, version)
+        wait_channel_request_history_row(self, fixture, {"协议结果": "已完成", "供应商用量": "最终量已确认", "收费状态": "已结算"})
+        facts["history_link"] = self.evaluate(f"!!document.querySelector('{channel_request_history_link(fixture)}')")
+        self.click_text("关闭", f"{CHANNEL_REQUEST_HISTORY} .el-dialog__footer button")
+        self.wait(f"!document.querySelector('{CHANNEL_REQUEST_HISTORY}') && ![...document.querySelectorAll('.el-overlay')].some(e => e.getClientRects().length)")
+        validate_supply_execution(facts, observer=observer, viewport=viewport)
+        self.click_visible(request)
+        self.check_browser_path("/platform/request-profit", target)
+        self.wait(f"""!!document.querySelector('[data-testid="request-profit-summary"]') &&
+                       document.querySelector('{REQUEST_LOOKUP_RESULT}')?.innerText.includes({json.dumps(target["request_id"])})""")
+        return {"name": "供应与执行工作台选择渠道、查看旧版本、请求下钻和显式 GET 刷新",
+                "observer": observer, "supply_execution": facts, "read_count": len(gets),
+                "screenshot": str(screenshot.relative_to(self.output))}
 
     def check_page_width(self, page: str):
         sizes = self.evaluate("({document:document.documentElement.scrollWidth,body:document.body.scrollWidth,viewport:innerWidth})")
@@ -1142,7 +1202,6 @@ class Browser:
                     fits: [...root.querySelectorAll('.panel')].every(p => p.scrollWidth <= p.clientWidth+1),
                 }
             })()""")
-
             if observer:
                 # Customer JSON and SSE requests are exercised before this read-only
                 # duty account logs in. Replay the original immutable snapshot.
@@ -1475,7 +1534,7 @@ class Browser:
             account.close()
         return {"name": "管理员实际修改现有账号的角色，回读财务审批权限，旧会话失效，重新登录后保留原租户所有者角色"}
 
-    def check_platform_observer(self, k3_fixture: dict | None = None) -> dict:
+    def check_platform_observer(self, k3_fixture: dict | None = None, supply_fixture: dict | None = None, trial_fixture: dict | None = None) -> dict:
         route_checks = []
         fixture = uuid.uuid4().hex[:12]
         email = f"qa-platform-observer-{fixture}@example.com"
@@ -1517,10 +1576,13 @@ class Browser:
                     raise RuntimeError("observer can see channel write actions")
             if account.evaluate("fetch('/api/platform/credits',{credentials:'include',cache:'no-store'}).then(response=>response.status)") != 403:
                 raise RuntimeError("observer reached the finance credit ledger")
+            if supply_fixture:
+                for viewport, width, height in VIEWPORTS:
+                    account.viewport(width, height)
+                    route_checks.append(account.check_supply_execution(supply_fixture, gateway=trial_fixture, observer=True))
             if k3_fixture:
                 for viewport, width, height in VIEWPORTS:
                     account.viewport(width, height)
-                    route_checks.append(account.check_supply_execution(observer=True))
                     route_checks.append(account.check_k3_route_history(k3_fixture, viewport, observer=True))
                     route_checks.append(account.check_offer_routing(k3_fixture, viewport, observer=True))
         finally:
@@ -2810,7 +2872,6 @@ def run(args: argparse.Namespace) -> int:
                 raise RuntimeError("029 channel history success fixture did not use a direct binding")
             for viewport, width, height in VIEWPORTS:
                 browser.viewport(width, height)
-                evidence.record(browser, "P2-SUPPLY-01", viewport, width, [browser.check_supply_execution(observer=False)], args.final)
                 if gateway_history_fixture and mock_runtime:
                     history = check_gateway_probe_history(browser, gateway_history_fixture, mock_runtime[0])
                     evidence.record(browser, "P1-UI-02", viewport, width, [history], args.final)
@@ -2854,6 +2915,7 @@ def run(args: argparse.Namespace) -> int:
                 browser.viewport(width, height)
                 previous = check_channel_request_history_success(browser, direct_history, current, output / "P1-UI-02" / f"{viewport}-channel-old.png")
                 evidence.record(browser, "P1-RP-01", viewport, width, [previous], args.final)
+                evidence.record(browser, "P1-RP-01", viewport, width, [browser.check_supply_execution(direct_history, gateway=gateway_history_fixture)], args.final)
             cash_refunds_to_close = browser.prepare_ineligible_cash_refunds(account_payload["tenant"]["id"])
             browser.logout()
             browser.login(approver["email"], approver["password"])
@@ -2879,7 +2941,7 @@ def run(args: argparse.Namespace) -> int:
                 role_change = browser.check_platform_account_role(width, height)
                 evidence.record(browser, "P1-ID-02", viewport, width, [role_change, check_page(browser, "/platform/users", "平台账号")], args.final)
                 if viewport == "desktop":
-                    observer = browser.check_platform_observer(k3_fixture)
+                    observer = browser.check_platform_observer(k3_fixture, direct_history, gateway_history_fixture)
                     evidence.record(browser, "P1-ID-02", viewport, width, [observer], args.final)
                 transfer = browser.check_tenant_ownership_transfer()
                 evidence.record(browser, "P1-ID-02", viewport, width, [transfer], args.final)

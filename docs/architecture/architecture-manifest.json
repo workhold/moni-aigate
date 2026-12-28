@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-28T06:13:37Z",
-  "review_reason": "修复浏览器验收对 Element Plus 隐藏下拉项的选择，确保供应工作台验收点击真实可见选项",
-  "snapshot_sha256": "70d4d19b92e648072b9b6c2ce33a2c2d921cc71b3e2fa99714e6a47f79b375c6",
-  "architecture_sha256": "dd058a92d6bfcfa6abbbe5724a3af3406b6a078c522fb27183c7811b174cf35a",
-  "history_sha256": "2c563fd62db5bdff9122151dfba4ca96c8498578c4504a60bfef500f027ec6a9",
+  "reviewed_at": "2026-12-28T06:43:56Z",
+  "review_reason": "复用同版本同管理站点的快照资源差异，按渠道时间索引投影执行事实，限定当前版本凭据和试调范围，验证原单与旧版本只读下钻",
+  "snapshot_sha256": "b6801b92b385cdde65f89de89c8cd6c64ea081085b7194e704afef2e2df34d23",
+  "architecture_sha256": "2eb9db79489600c99db69e8acc70c5f235009d4fb79d751d10c73af170911967",
+  "history_sha256": "e1d182b0824c7900b7a9025fdbdda03cbca147a5c21cbcb85404fa0870589197",
   "files": [
     {
       "path": ".dockerignore",
@@ -165,11 +165,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "6b83390cc5ba747eae404ccb1463b6cdd1e8b89df2766809febc853c00d091c3"
+      "sha256": "a8b8e573dc7d4d2236e28a4f96209069dc0e85539edabb403ef4e766f660c657"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "55e02302f150f9cf22508608ffb77444d247da133b39532d222ba4bb0c3bf12f"
+      "sha256": "0f1d553ec2318eb90e09790b67189bd8e2a346cc35a0eb9abec121ab0718dbe5"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -2989,7 +2989,7 @@
     },
     {
       "path": "internal/catalog/litellm_observations.go",
-      "sha256": "d63efbcabf495ed90c132c0c4c5faa824575e1e01cabbec989c08246223514a5"
+      "sha256": "3e73e2417997306e6305db702960917c008986b91a68030d157f285e5550fb67"
     },
     {
       "path": "internal/catalog/model_alias.go",
@@ -3001,7 +3001,7 @@
     },
     {
       "path": "internal/catalog/new_api_observations.go",
-      "sha256": "6af3be4fc94e8a0a077d132262d9e99a93a64e6b5c73d6d93e39e9cfbee744c3"
+      "sha256": "3efd90d46d1cbade68f0d48b864c64376bb005448dc32c563f8475c8df3b2749"
     },
     {
       "path": "internal/catalog/offer_routing.go",
@@ -4953,7 +4953,7 @@
     },
     {
       "path": "internal/server/litellm_admin_integration_test.go",
-      "sha256": "8cb29445d43c11c61f4e83b8ea16767094e4e1fcef26d79166b9e438405ace17"
+      "sha256": "4f3e9ca7cb29089eca3a9717ebac7883463653012a2c02ac76a33c96718136ab"
     },
     {
       "path": "internal/server/main_shutdown_integration_test.go",
@@ -5005,7 +5005,7 @@
     },
     {
       "path": "internal/server/new_api_admin_integration_test.go",
-      "sha256": "dd01597f610d42e048fdc5e22b5236c774e7ce0310a0b52199958ebafbefadf8"
+      "sha256": "5ed0f5b7404ea3520140b27f25d8d807c0f9c3ac950d3403cbd459d92864a793"
     },
     {
       "path": "internal/server/no_channel_alert_integration_test.go",
@@ -5356,12 +5356,24 @@
       "sha256": "4d9edf07b787d522ce66c3587b6f515c059a019f9cb5fd16af126a15a5960faf"
     },
     {
+      "path": "internal/server/supply_attempts_integration_test.go",
+      "sha256": "9a4c12f59f9ec14f21c01060b56412f07aade300b7e1728d1648372129a1f82d"
+    },
+    {
+      "path": "internal/server/supply_connector_test.go",
+      "sha256": "ea583db44d39112f7287f143bab7047e77244bd80e2aa45219db0bc8a8e8e0d1"
+    },
+    {
       "path": "internal/server/supply_execution.go",
-      "sha256": "74df743e4f656a888c9ab462dd77e883f219213312cd10fab69a49ead26139d1"
+      "sha256": "60eca02d2bc203459d4a118865041df20ba8930dce25329bd438c3fa313c4f50"
     },
     {
       "path": "internal/server/supply_execution_integration_test.go",
-      "sha256": "32a7d754726d0ea0de4c21181a4e7cce9654afa40283f65baef3e3964260451f"
+      "sha256": "d200990114ecb7abc3bcd5f1c7dd90f41e7821fd3083f5f5e50e48d1f75b99f3"
+    },
+    {
+      "path": "internal/server/supply_page_integration_test.go",
+      "sha256": "d14634f0e730ed6a7b5ee208845d99042b64086e7dd224a0949a5bd9ccb9a763"
     },
     {
       "path": "internal/server/task_error_test.go",
@@ -5800,6 +5812,10 @@
       "sha256": "8585ff99a52868d1e8369511bea37ad39b12a2741238bed79a7edfb7a53d58a4"
     },
     {
+      "path": "migrations/current_036_supply_attempts.sql",
+      "sha256": "2f0bf39898ec464688b03af1d8d23dae3074d2bb827e693aff771b618eeed105"
+    },
+    {
       "path": "migrations/current_mvp.sql",
       "sha256": "c3aba37f5fa194bf6f66018e25d1124fe3fd2ab886969d4349d440e85d35381e"
     },
@@ -6197,7 +6213,7 @@
     },
     {
       "path": "scripts/phase1_browser_qa.py",
-      "sha256": "89594e20d2808f547f7075d0e74d9ab891ae78b766dd4b7c885b6965fc498ff3"
+      "sha256": "cffdfa27f536ccef1d4018cdda372c9eddb2026299ab2e67379d3f288e7325f5"
     },
     {
       "path": "scripts/phase1_browser_qa_test.py",
@@ -7109,7 +7125,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md",
-      "sha256": "d71bdc59f0a0181749ed84b645db32377a1edc8298a52295928462816f31259f"
+      "sha256": "d5cd739f7a9b56ea64dea8b5dc5ff280349c71bbc11eebcc4b1d31ff02f7eb1f"
     },
     {
       "path": "specs/041-profit-hybrid-platform/p2-upstream-quality-alerts.md",
@@ -7133,7 +7149,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "669a6a7b965523371b37899170d31ade6fdbc6b50d2b474553c79daa6495d9e0"
+      "sha256": "a367c3db7e8502a590c22bc734f723f8d76b7bab5a30f4fdf8c71e50b87b6382"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",
@@ -7693,7 +7709,7 @@
     },
     {
       "path": "web/src/router.ts",
-      "sha256": "67e5514439c12b475b1caad186f8b49d96dabdcd37ddc1069a1459d6ff4e6266"
+      "sha256": "2090aa6053cb5f73c3cdf7b96ebce17bcb74af5be20e35a6b08eb474c7c40b15"
     },
     {
       "path": "web/src/session.ts",
@@ -7705,7 +7721,7 @@
     },
     {
       "path": "web/src/supply-execution.ts",
-      "sha256": "7a20c94f805642a326f3a6dd25f329c7f15e612dfb42d3ee6153a31c44947d73"
+      "sha256": "7a8516ada631b3223daab3f1ece67e45f0e3fd42c6095a96c1464775eb582793"
     },
     {
       "path": "web/src/tenant-access.ts",
@@ -7801,7 +7817,7 @@
     },
     {
       "path": "web/src/views/SupplyExecutionView.vue",
-      "sha256": "1054cec0eaf1cd39869095984a09659e5e8f3f98a4e5760ad554710d5c330d34"
+      "sha256": "b8e84f2084def27db5ecf149834c15d568d3a08153b1dc37e4ea916afb626ada"
     },
     {
       "path": "web/src/views/VouchersView.vue",
@@ -8097,7 +8113,7 @@
     },
     {
       "path": "web/tests/supply-execution.test.mjs",
-      "sha256": "553f5288480b324a2d19dac483a203d73217bfd33631233ea6a32cc5fe739756"
+      "sha256": "4c0b3593e218fdce966eed4286eb2761f3ffaef0ea1148fcc08e5a2957de5e4b"
     },
     {
       "path": "web/tests/tenant-access.test.mjs",

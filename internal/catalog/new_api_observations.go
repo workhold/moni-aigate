@@ -79,26 +79,9 @@ func (store *Store) NewAPIView(ctx context.Context, channel string) (NewAPIView,
 		if view.ObservationID == "" {
 			return nil
 		}
-		rows, err := tx.Query(ctx, `SELECT connection_name,admin_url,observed_at,channels FROM new_api_observations
-            WHERE channel_version_id=$1 AND error_code='' AND (connection_name,admin_url)=(
-                SELECT connection_name,admin_url FROM new_api_observations WHERE channel_version_id=$1 AND error_code=''
-                ORDER BY observed_at DESC,id DESC LIMIT 1)
-            ORDER BY observed_at DESC,id DESC LIMIT 2`, view.VersionID)
-		if err != nil {
+		view.Current, view.Previous, err = NewAPISnapshots(ctx, tx, view.VersionID)
+		if err != nil || view.Current == nil {
 			return err
-		}
-		snapshots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[NewAPISnapshot])
-		if err != nil || len(snapshots) == 0 {
-			return err
-		}
-		// Both observations share one connection and admin URL. Old files
-		// could echo another connection's scoped token in these fields.
-		if !provider.SafeAdminText(snapshots[0].Connection, 80) || !provider.SafeAdminText(snapshots[0].AdminURL, 512) {
-			return nil
-		}
-		view.Current = &snapshots[0]
-		if len(snapshots) == 2 {
-			view.Previous = &snapshots[1]
 		}
 		var bindings []DiscoveryBinding
 		if err := tx.QueryRow(ctx, discoveryBindingsSQL, channel).Scan(&bindings); err != nil {
@@ -146,4 +129,32 @@ func (store *Store) RecordNewAPIObservation(ctx context.Context, target NewAPITa
 		}
 		return audit(ctx, tx, actor, action, id)
 	})
+}
+
+// NewAPISnapshots compares only successful observations from the same version,
+// connection and site. The caller owns the read snapshot.
+func NewAPISnapshots(ctx context.Context, tx pgx.Tx, version string) (current, previous *NewAPISnapshot, err error) {
+	rows, err := tx.Query(ctx, `SELECT connection_name,admin_url,observed_at,channels FROM new_api_observations
+            WHERE channel_version_id=$1 AND error_code='' AND (connection_name,admin_url)=(
+                SELECT connection_name,admin_url FROM new_api_observations WHERE channel_version_id=$1 AND error_code=''
+                ORDER BY observed_at DESC,id DESC LIMIT 1)
+            ORDER BY observed_at DESC,id DESC LIMIT 2`, version)
+	if err != nil {
+		return nil, nil, err
+	}
+	snapshots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[NewAPISnapshot])
+	if err != nil || len(snapshots) == 0 {
+		return nil, nil, err
+	}
+	// Both observations share one connection and admin URL. Old files
+	// could echo another connection's scoped token in these fields.
+	if !provider.SafeAdminText(snapshots[0].Connection, 80) || !provider.SafeAdminText(snapshots[0].AdminURL, 512) {
+		return nil, nil, nil
+	}
+	current = &snapshots[0]
+	if len(snapshots) == 2 {
+		previous = &snapshots[1]
+	}
+
+	return current, previous, nil
 }

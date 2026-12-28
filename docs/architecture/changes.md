@@ -11847,3 +11847,33 @@ ZQ 实测存在累计进度帧。只为该合同校验进度与最终独立帧�
 - modified `scripts/phase1_browser_qa.py`
 
 </details>
+
+## 2026-12-28T06:43:56Z · b6801b92b385
+
+复用同版本同管理站点的快照资源差异，按渠道时间索引投影执行事实，限定当前版本凭据和试调范围，验证原单与旧版本只读下钻
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2036 个源文件；本次 19 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/catalog/litellm_observations.go`
+- modified `internal/catalog/new_api_observations.go`
+- modified `internal/server/litellm_admin_integration_test.go`
+- modified `internal/server/new_api_admin_integration_test.go`
+- added `internal/server/supply_attempts_integration_test.go`
+- added `internal/server/supply_connector_test.go`
+- modified `internal/server/supply_execution.go`
+- modified `internal/server/supply_execution_integration_test.go`
+- added `internal/server/supply_page_integration_test.go`
+- added `migrations/current_036_supply_attempts.sql`
+- modified `scripts/phase1_browser_qa.py`
+- modified `specs/041-profit-hybrid-platform/p2-supply-execution-workbench.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/router.ts`
+- modified `web/src/supply-execution.ts`
+- modified `web/src/views/SupplyExecutionView.vue`
+- modified `web/tests/supply-execution.test.mjs`
+
+</details>

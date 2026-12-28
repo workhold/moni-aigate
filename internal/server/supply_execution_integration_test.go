@@ -2,53 +2,58 @@ package server
 
 import (
 	"encoding/json"
-	"github.com/google/uuid"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 func TestSupplyExecutionProjectionRolesAndRedaction(t *testing.T) {
 	f := newGatewayFixture(t, []http.HandlerFunc{gatewaySuccess(t)}, nil)
-	admin, _ := probeAdmin(t, f)
-	observerID := uuid.NewString()
-	authExec(t, f.pool, `INSERT INTO users(id,email,password_hash,platform_role) VALUES($1,$2,'fixture','platform_observer')`, observerID, observerID+"@observer.invalid")
-	observer, csrf := authSession(t, f.server, f.pool, observerID, "", true, false)
-	financeID, _ := authUser(t, f.server, f.pool, "finance_operator")
-	finance, financeCSRF := authSession(t, f.server, f.pool, financeID, "", true, false)
-	call := func(raw, token, path string) *httptest.ResponseRecorder {
-		return authHTTP(t, f.server, http.MethodGet, path, raw, token, f.server.Config.Origin, nil)
-	}
-	_ = admin
-	list := call(observer, csrf, "/api/platform/supply-execution/channels")
-	if list.Code != 200 {
-		t.Fatalf("observer list: %d", list.Code)
-	}
-	var envelope struct {
-		Data []struct {
-			ID string `json:"id"`
-		} `json:"data"`
-	}
-	if err := json.NewDecoder(list.Body).Decode(&envelope); err != nil {
+	var channel string
+	if err := f.pool.QueryRow(t.Context(), "SELECT id FROM channels").Scan(&channel); err != nil {
 		t.Fatal(err)
 	}
-	if len(envelope.Data) == 0 {
-		t.Skip("fixture has no channels")
+	session := func(role string) string {
+		id, _ := authUser(t, f.server, f.pool, role)
+		raw, _ := authSession(t, f.server, f.pool, id, "", true, false)
+		return raw
 	}
-	id := envelope.Data[0].ID
-	detail := call(observer, csrf, "/api/platform/supply-execution/channels/"+id)
-	if detail.Code != 200 {
-		t.Fatalf("observer detail: %d", detail.Code)
+	admin, _ := probeAdmin(t, f)
+	observer := session("platform_observer")
+	finance, customer := session("finance_operator"), session("none")
+	procurementMeterApplication(t, f)
+	get := func(raw, suffix string, expected int) []byte {
+		t.Helper()
+		r := authHTTP(t, f.server, http.MethodGet, supplyPath+suffix, raw, "", "", nil)
+		requireAuthStatus(t, r, expected)
+		return r.Body.Bytes()
 	}
-	body := detail.Body.String()
-	for _, secret := range []string{"secret_ciphertext", "allowed_cidrs", "base_url", "downstream_request_id"} {
-		if strings.Contains(body, secret) {
-			t.Fatalf("secret field leaked: %s", secret)
-		}
+	for _, suffix := range []string{"", "/" + channel} {
+		get("", suffix, 401)
+		get(finance, suffix, 403)
+		get(customer, suffix, 403)
+		get(admin, suffix, 200)
 	}
-	denied := call(finance, financeCSRF, "/api/platform/supply-execution/channels")
-	if denied.Code != http.StatusForbidden {
-		t.Fatalf("finance status=%d", denied.Code)
+	for _, bad := range []string{"?key=value", "?cursor=", "?cursor=bad", "?cursor=" + channel + "&cursor=" + channel, "?cursor=" + uuid.NewString(), "/bad", "/" + channel + "?expand=secret"} {
+		get(observer, bad, 400)
+	}
+	get(observer, "/"+uuid.NewString(), 404)
+	list := get(observer, "", 200)
+	var page struct {
+		Data []supplyListResponse `json:"data"`
+	}
+	if err := json.Unmarshal(list, &page); err != nil || len(page.Data) != 1 || page.Data[0].ID != channel || page.Data[0].LastExecutionAt != nil ||
+		strings.Contains(string(list), "local-fixture-secret") || strings.Contains(string(list), "127.0.0.1") {
+		t.Fatalf("list scope or redaction: %v", err)
+	}
+	d := readSupplyDetail(t, f, observer, channel)
+	if d.Discovery != nil || d.Trial != nil || d.RecentAttempts == nil || len(d.RecentAttempts) != 0 || d.Execution24h != (supplyExecutionCounts{}) || d.CredentialPool.Active != 1 {
+		t.Fatal("empty history must stay empty")
+	}
+	c := d.Connector
+	if c.ReadSnapshot || c.BuildChangePlan || c.Write || c.ResourceCount != nil || c.DiffCount != nil || f.posts.Load() != 0 {
+		t.Fatal("direct channel reported a snapshot or sent requests")
 	}
 }
