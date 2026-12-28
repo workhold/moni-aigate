@@ -210,8 +210,14 @@ func (s *Server) supplyExecutionChannel(c *gin.Context) {
 		}
 	}
 	_ = tx.QueryRow(ctx, `SELECT o.observed_at,COALESCE(jsonb_array_length(o.channels),0),0 FROM new_api_observations o WHERE o.channel_id=$1 AND o.error_code='' ORDER BY o.observed_at DESC,o.id DESC LIMIT 1`, id).Scan(&d.Connector.ObservedAt, &d.Connector.ResourceCount)
+	if d.Connector.ObservedAt != nil {
+		_ = tx.QueryRow(ctx, `SELECT CASE WHEN count(*)=2 AND min(payload::text)<>max(payload::text) THEN 1 ELSE 0 END FROM (SELECT o.channels AS payload FROM new_api_observations o WHERE o.channel_id=$1 AND o.error_code='' ORDER BY o.observed_at DESC,o.id DESC LIMIT 2) q`, id).Scan(&d.Connector.DiffCount)
+	}
 	if d.Connector.ObservedAt == nil {
 		_ = tx.QueryRow(ctx, `SELECT o.observed_at,COALESCE(jsonb_array_length(o.deployments),0),0 FROM litellm_model_observations o WHERE o.channel_id=$1 AND o.error_code='' ORDER BY o.observed_at DESC,o.id DESC LIMIT 1`, id).Scan(&d.Connector.ObservedAt, &d.Connector.ResourceCount)
+		if d.Connector.ObservedAt != nil {
+			_ = tx.QueryRow(ctx, `SELECT CASE WHEN count(*)=2 AND min(payload::text)<>max(payload::text) THEN 1 ELSE 0 END FROM (SELECT o.deployments AS payload FROM litellm_model_observations o WHERE o.channel_id=$1 AND o.error_code='' ORDER BY o.observed_at DESC,o.id DESC LIMIT 2) q`, id).Scan(&d.Connector.DiffCount)
+		}
 	}
 	_ = tx.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE a.delivery_state='completed'),count(*) FILTER(WHERE a.delivery_state='failed'),count(*) FILTER(WHERE a.delivery_state IN ('prepared','sending')),count(*) FILTER(WHERE a.delivery_state='unknown'),count(*) FILTER(WHERE EXISTS(SELECT 1 FROM execution_evidence e JOIN execution_evidence_conflicts x ON x.evidence_id=e.id WHERE e.outer_attempt_id=a.id)) FROM upstream_attempts a WHERE a.channel_id=$1 AND a.created_at >= CURRENT_TIMESTAMP - interval '24 hours'`, id).Scan(&d.Execution24h.Attempts, &d.Execution24h.Completed, &d.Execution24h.Failed, &d.Execution24h.Pending, &d.Execution24h.Unknown, &d.Execution24h.Conflicts)
 	d.RecentAttempts = []supplyAttempt{}
