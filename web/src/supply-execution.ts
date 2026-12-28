@@ -3,7 +3,7 @@ const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\
 function object(value: unknown, fields: readonly string[]) { if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('供应与执行响应格式无效。'); const row = value as Record<string, unknown>; if (Object.keys(row).length !== fields.length || fields.some(field => !Object.hasOwn(row, field))) throw new Error('供应与执行响应字段与合同不一致。'); return row }
 function text(value: unknown): string { if (typeof value !== 'string' || !value || /\p{Cc}/u.test(value)) throw new Error('供应与执行响应文本无效。'); return value }
 function uuid(value: unknown): string { const result = text(value); if (!UUID.test(result)) throw new Error('供应与执行响应标识无效。'); return result }
-function nullableText(value: unknown): string | null { return value === null ? null : text(value) }
+function nullableText(value: unknown): string | null { return value === null || value === '' ? null : text(value) }
 function time(value: unknown): string { const result = text(value); if (!TIME.test(result) || !Number.isFinite(Date.parse(result))) throw new Error('供应与执行响应时间无效。'); return result }
 function nullableTime(value: unknown): string | null { return value === null ? null : time(value) }
 function count(value: unknown): number { if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new Error('供应与执行响应计数无效。'); return value }
