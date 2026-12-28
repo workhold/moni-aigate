@@ -2,7 +2,7 @@
 
 Status: PASS (focused verification)
 
-Commit: `15ca575cc7731b58f39e765af9a351a76e6c4ea6`
+Commit: `538d7c24e6081fd6467bd954987c6f8d8bc8c75b`
 
 Added `phase1_browser_qa.py` selectors and browser flow for channel selection, detail loading, historical version visibility, request/version/history links, explicit GET-only refresh, same-origin read checks, and observer write-control absence. Added desktop and 390px viewport validation plus unit coverage for incomplete observations and horizontal overflow.
 
