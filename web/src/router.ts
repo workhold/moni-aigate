@@ -26,6 +26,7 @@ export const router = createRouter({
     { path: '/reports', component: () => import('./views/ReportsView.vue'), meta: { title: '用量与资金报表', tenant: true } },
     { path: '/members', component: () => import('./views/MembersView.vue'), meta: { title: '成员与权限', tenant: true, owner: true } },
     { path: '/security', component: () => import('./views/SecurityView.vue'), meta: { title: '账号安全' } },
+    { path: '/platform/supply-execution', component: () => import('./views/SupplyExecutionView.vue'), meta: { title: '供应与执行', platform: true } },
     { path: '/platform/request-profit', component: () => import('./components/PlatformRequestLookup.vue'), props: { workbench: true }, meta: { title: '请求与利润', platform: true } },
     { path: '/platform/reports', component: () => import('./views/ReportsView.vue'), meta: { title: '运营与成本报表', platform: true } },
     { path: '/platform/offer-routing', component: () => import('./views/OfferRoutingView.vue'), meta: { title: '商品与路由', platform: true } },
