@@ -12001,3 +12001,49 @@ Harden fixed-pool evidence validation for reserved aliases and exact member mapp
 - modified `specs/033-text-dynamic-routing/tasks.md`
 
 </details>
+
+## 2026-12-29T16:55:36Z · 21814d4b9025
+
+增加 032 固定资源性能 profile、三轮严格入口、资源证据模板和部署门禁说明，不改变业务运行时；明确固定资源与 50ms 性能结果仍待外部核验
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2064 个源文件；本次 8 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- added `docs/verification/phase2-baseline-gate.md`
+- added `scripts/performance-parity/run.sh`
+- added `scripts/performance-parity/run.test.sh`
+- added `scripts/phase2-baseline/fixed-resource-profile.example.json`
+- added `scripts/phase2-baseline/resource-evidence.example.json`
+- added `scripts/phase2-baseline/run-fixed-profile.sh`
+- modified `specs/002-performance-parity/acceptance.md`
+- modified `specs/002-performance-parity/plan.md`
+
+</details>
+
+## 2026-12-29T16:57:43Z · 3801a53d8b93
+
+明确 032 burst 诊断入口与 phase2 持续基线入口的边界，并说明 source.tree_clean 未满足时只能保留诊断报告
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2065 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/verification/phase2-baseline-gate.md`
+- added `scripts/performance-parity/README.md`
+
+</details>
+
+## 2026-12-29T16:59:53Z · d3fdb90a0837
+
+严格性能入口绑定 resource profile 与当前源码 commit/tree，并补来源不匹配测试
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2065 个源文件；本次 3 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/performance-parity/README.md`
+- modified `scripts/performance-parity/run.sh`
+- modified `scripts/performance-parity/run.test.sh`
+
+</details>
