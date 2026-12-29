@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-28T08:30:03Z",
-  "review_reason": "ZQ 单次直连的账单实扣、原单位计价与取消核对。新增只读供应商客户端、不可变观察表、工作台权限及独立双端联动验收，客户结算与法币采购保持隔离。",
-  "snapshot_sha256": "98e539834d8a7ce7dc27b24b531811e576cd21507ada37093737ad1fa6b4f72f",
-  "architecture_sha256": "1531cd4cf4176638f3ebfa4e43a2a1e1aea688204f26f4eec009795489182c19",
-  "history_sha256": "526e48283b398dd4103c3e9bfcf594f7edc927e9fc7eec7314574d6b58a15b2b",
+  "reviewed_at": "2026-12-29T11:57:05Z",
+  "review_reason": "整理本次验证记录日志；不改变架构正文或运行时路径",
+  "snapshot_sha256": "9bffd324072094c36269eb6ef4a230f24a4462a34ff77ff273798acd2760e8c3",
+  "architecture_sha256": "27152d6389a5d4853541b78d7d7c763ab55a3c881aa273d8a8ea23f99f6301d4",
+  "history_sha256": "c2e48035d2fdf9c2503743a1423e2583539c437351ed9c3a1557a4b02c5e6182",
   "files": [
     {
       "path": ".dockerignore",
@@ -165,11 +165,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "1cb142c7c01dfd05d9a5ca58ee347b7d87179397598a0645e320642bba682d5b"
+      "sha256": "c521cc086289ee39b7c9372f04f0ecc8a03d921b21505f9bd119d67cb3f7654a"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "ae192ec9637fed6e6510aa4ab09ff08ddfc247f0690baabb992f8a95ec2a51a0"
+      "sha256": "6f7033026a33f059796bddb3b341282813a34ccfde23366c784cdb265779d488"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -322,6 +322,10 @@
     {
       "path": "docs/verification/041-p2-new-api-readonly.md",
       "sha256": "643ce52350947eeeed64060eacef739161b32e729212c00625e9e0ed9fd667c1"
+    },
+    {
+      "path": "docs/verification/041-p3-deepseek-direct.md",
+      "sha256": "e5e5bf8b2bc7f8f5520d4cec1db835bbca1a98c2b0ea98af974ae04cf7189036"
     },
     {
       "path": "docs/verification/acceptance-container-runner.md",
@@ -7176,6 +7180,10 @@
       "sha256": "dc6956a8d69147546fafa7c3c87ee8eb4b9f6de626cfefb7fe39679b669b5465"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p3-deepseek-direct-profile.md",
+      "sha256": "9f8191314cdcf1a9f1ab6227124746739c5d067764abdd56e37d0ff601378f65"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md",
       "sha256": "e1ca0dc9fc54e1f3ff0ffb7f2c49da27e4a18cdf1d234dcf4e36e2badb0b4843"
     },
@@ -7193,7 +7201,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "b88cac7087e1cff9425b045c3aae0d9c704ed3e0830d7ce902617e36f1d0f59c"
+      "sha256": "e1828e6d2819b787e2d3a3ad9464f731755d1742248a0ad9d0c65f8751724e9a"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",

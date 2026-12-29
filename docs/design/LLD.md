@@ -431,6 +431,8 @@ stateDiagram-v2
 
 只允许冻结模型合同绑定的单次直连。查询外部服务前归还数据库连接，写入前重新核对渠道版本、凭据和证据。调用同源 `/api/pricing` 与 `/api/log/token`，合计最多 10 秒，每个响应最多 4 MiB，最多 1000 条日志，禁止重定向。只存白名单用量、价目、实扣、执行标识摘要和操作者，按尝试和消费摘要分别唯一，与审计事件一同提交。只比较原始终态的供应商确认用量。普通输入扣除缓存读写，输出含推理。四项乘以账单每百万费率得到微 credits，实扣减线性金额得到差额。所有金额和用量以十进制字符串传输。观察不更改采购法币金额、客户账本或预占。
 
+真实 profile 验证要求四种真实场景各只有一次 outer attempt，并把供应商单笔 credits 观察与客户状态分列。成功 JSON、完整 SSE 和真实 `tool_calls` 进入 `confirmed_final` 后各有一个唯一客户结算；首段后取消保持 `client_cancelled`、`pending_reconciliation` 和未结算预占。工作台回读必须在首次读取后刷新恢复，刷新只发 GET，不重新调用模型。ZQ 价目窗口已实测，但最低额、取整和 credits 到法币仍为 `unverified`。
+
 人工核对如会新增客户收费，必须申请/复核分离：保存绑定原请求schema的完整retail QuantitiesWire及其canonical/digest，由不同财务账号批准后进入T2，仍遵守截止时间和收费上界。HTTP/UI拒绝input_tokens/output_tokens等旧平铺字段；批准只确认客户侧并保持supplier missing，不能借resolve确认供应商成本。释放未消费冻结不增加客户净入账，可由审批员带理由执行；已经结算的退款仍走T3双人审批，不能用resolve绕过退款流程。
 
 ## 8. 路由、健康与重试
