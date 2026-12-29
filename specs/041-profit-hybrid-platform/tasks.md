@@ -66,6 +66,7 @@
 - [x] [供应与执行工作台](p2-supply-execution-workbench.md)只读聚合当前渠道供应状态、连接器快照和文本尝试证据。完整 029 和双端浏览器结果见对应 PR。
 - [x] AdminConnector 只读层落地 `Capabilities/ReadSnapshot/BuildChangePlan`，按 `channel_kind` 注册适配器，New API 为首个实现；写能力恒为 false，未注册类型拒绝。[子规格](p2-admin-connector-readonly.md)
 - [x] LiteLLM 作为第二种管理连接器接入统一管理面，按 deployment 读取 `/model/info`、比较配置并标出 `config.yaml` 与数据库来源；验证契约对不同资源模型的通用性。[子规格](p2-lite-llm-readonly.md)
+- [x] Sub2API 只读管理连接接入统一管理面，按受限 `x-api-key` 读取账号、分组和代理白名单快照；OAuth/session、凭证、代理认证信息保持 `not_readable`，只保留追加观察和配置差异。[子规格](p2-sub2api-readonly.md)
 - [x] 每资源一个写者，operation 持久化、基线摘要、read-back 和 unknown 原操作核查；本片只落状态机与持久化，不调用下游写接口。[子规格](p2-admin-operation-journal.md)
 - [x] New API 与 LiteLLM 网关配置页使用 aigate 同源读取，管理快照与操作日志按白名单投影。合成标记回归覆盖 DTO、DOM、操作事件、日志、导出与截图前检查。[边界与验收范围](p2-admin-same-origin.md)
 

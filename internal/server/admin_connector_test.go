@@ -23,6 +23,7 @@ func TestAdminConnectorEmptyConnections(t *testing.T) {
 		config := func() string { return scenario.config }
 		for _, connector := range []adminconnector.Connector{
 			newAPIConnector{connectionsFile: config}, liteLLMConnector{connectionsFile: config},
+			sub2APIConnector{connectionsFile: config},
 		} {
 			t.Run(connector.Kind()+"/"+scenario.reason, func(t *testing.T) {
 				caps, err := connector.Capabilities(t.Context(), adminconnector.Target{Enabled: scenario.enabled})
@@ -39,13 +40,15 @@ func TestAdminConnectorEmptyConnections(t *testing.T) {
 }
 
 func TestAdminConnectionsRejectOtherTokenInPublicMetadata(t *testing.T) {
-	for _, kind := range []string{"new_api", "litellm"} {
+	for _, kind := range []string{"new_api", "litellm", "sub2api"} {
 		for _, field := range []string{"name", "admin_url"} {
 			t.Run(kind+"/"+field, func(t *testing.T) {
 				const service = "https://gateway.invalid/v1"
 				one, two := "opaque-reader-one", "opaque-reader-two"
 				if kind == "new_api" {
 					one, two = "nap_"+strings.Repeat("a", 43), "nap_"+strings.Repeat("b", 43)
+				} else if kind == "sub2api" {
+					one, two = "adm_sc_"+strings.Repeat("a", 24)+"_"+strings.Repeat("b", 64), "adm_sc_"+strings.Repeat("c", 24)+"_"+strings.Repeat("d", 64)
 				}
 				entries := []map[string]string{
 					{"name": "reader", "service_url": service, "admin_url": "https://management.invalid", "token": one},
@@ -63,8 +66,10 @@ func TestAdminConnectionsRejectOtherTokenInPublicMetadata(t *testing.T) {
 				var valid bool
 				if kind == "new_api" {
 					_, valid = loadNewAPIConnections(path, service, nil)
-				} else {
+				} else if kind == "litellm" {
 					_, valid = loadLiteLLMConnections(path, service, nil)
+				} else {
+					_, valid = loadSub2APIConnections(path, service, nil)
 				}
 				if valid {
 					t.Error("credential from another connection was accepted in public metadata")

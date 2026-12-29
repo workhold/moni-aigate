@@ -50,6 +50,7 @@ type Field struct {
 // Resource is an adapter-neutral projection of one downstream configuration
 // entry. Raw provider payloads never reach this type.
 type Resource struct {
+	Type   string   `json:"type,omitempty"`
 	ID     string   `json:"id"`
 	Name   string   `json:"name"`
 	Fields []Field  `json:"fields"`

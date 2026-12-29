@@ -38,6 +38,7 @@ type Config struct {
 	GatewayOnboardingProbeEnabled bool
 	NewAPIAdminConnectionsFile    string
 	LiteLLMAdminConnectionsFile   string
+	Sub2APIAdminConnectionsFile   string
 }
 
 const (
@@ -89,6 +90,7 @@ func Load() (Config, error) {
 	}
 	c.NewAPIAdminConnectionsFile = os.Getenv("NEW_API_ADMIN_CONNECTIONS_FILE")
 	c.LiteLLMAdminConnectionsFile = os.Getenv("LITELLM_ADMIN_CONNECTIONS_FILE")
+	c.Sub2APIAdminConnectionsFile = os.Getenv("SUB2API_ADMIN_CONNECTIONS_FILE")
 	c.MFAEnforcePlatform, err = strconv.ParseBool(env("MFA_ENFORCE_PLATFORM", "false"))
 	if err != nil {
 		return c, errors.New("MFA_ENFORCE_PLATFORM must be a boolean")

@@ -65,7 +65,7 @@ test('LiteLLM route impact matches public model names and flags config-source dr
 test('gateway config kind guard only admits connectors with a management surface', () => {
   assert.equal(gatewayConfigKind('new_api'), true)
   assert.equal(gatewayConfigKind('litellm'), true)
-  assert.equal(gatewayConfigKind('sub2api'), false)
+  assert.equal(gatewayConfigKind('sub2api'), true)
   assert.equal(gatewayConfigKind('direct'), false)
 })
 

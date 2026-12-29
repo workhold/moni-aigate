@@ -298,6 +298,20 @@ func (server *Server) adminConnectorView(ctx *gin.Context) {
 				previous = &convertedPrevious
 			}
 		}
+	case "sub2api":
+		sub2api, err := server.Catalog.Sub2APIView(ctx.Request.Context(), ctx.Param("id"))
+		if server.channelRequestHistoryError(ctx, err) {
+			return
+		}
+		observedAt, errorCode = sub2api.LastAttempt, sub2api.ErrorCode
+		if sub2api.Current != nil {
+			converted := sub2APISnapshotToGeneric(*sub2api.Current, sub2api.Current.Connection, sub2api.Current.AdminURL)
+			current = &converted
+			if sub2api.Previous != nil {
+				convertedPrevious := sub2APISnapshotToGeneric(*sub2api.Previous, sub2api.Previous.Connection, sub2api.Previous.AdminURL)
+				previous = &convertedPrevious
+			}
+		}
 	}
 	view.ObservedAt, view.ErrorCode, view.Current, view.Previous = observedAt, errorCode, current, previous
 	if current != nil && previous != nil {

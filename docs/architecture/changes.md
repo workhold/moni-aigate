@@ -12047,3 +12047,52 @@ Harden fixed-pool evidence validation for reserved aliases and exact member mapp
 - modified `scripts/performance-parity/run.test.sh`
 
 </details>
+
+## 2026-12-29T19:00:42Z · 07294b388fe3
+
+接入 Sub2API 受限管理面的只读观察、白名单投影与同源配置页
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2075 个源文件；本次 24 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `internal/adminconnector/adminconnector.go`
+- added `internal/catalog/sub2api_observations.go`
+- added `internal/catalog/sub2api_observations_test.go`
+- modified `internal/config/config.go`
+- modified `internal/operations/operations.go`
+- added `internal/provider/sub2api_admin.go`
+- added `internal/provider/sub2api_admin_test.go`
+- modified `internal/server/admin_connector.go`
+- modified `internal/server/admin_connector_test.go`
+- modified `internal/server/server.go`
+- added `internal/server/sub2api_admin.go`
+- added `internal/server/sub2api_admin_integration_test.go`
+- modified `internal/server/supply_execution.go`
+- added `migrations/current_038_sub2api_admin_observations.sql`
+- modified `scripts/phase1_browser_qa.py`
+- added `specs/041-profit-hybrid-platform/p2-sub2api-readonly.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+- modified `web/src/components/GatewayConfig.vue`
+- modified `web/src/gateway-config.ts`
+- added `web/src/sub2api-admin.ts`
+- modified `web/tests/gateway-config.test.mjs`
+- added `web/tests/sub2api-admin.test.mjs`
+
+</details>
+
+## 2026-12-29T19:02:22Z · 61b21139d98c
+
+补齐 Sub2API 管理连接环境变量与只读验收记录
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2076 个源文件；本次 3 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `compose.yaml`
+- added `docs/verification/041-p2-sub2api-readonly.md`
+- modified `web/src/components/GatewayConfig.vue`
+
+</details>
