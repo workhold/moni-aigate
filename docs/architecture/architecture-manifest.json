@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-29T13:58:15Z",
-  "review_reason": "Harden fixed-pool evidence validation for reserved aliases and exact member mappings",
-  "snapshot_sha256": "87e29b9271ec6de0ea998636a43c083904bc07d9160143cd8266227f2eb875d3",
-  "architecture_sha256": "2abe6e52f6b820073f682fa3dd64ddff07dce3a1ac19c431b9ca6c0eab9ea744",
-  "history_sha256": "16f5208c3ddf3cdcdd63ab88c5b4d5411528b8b7762ac604414f5836e0e2cf7b",
+  "reviewed_at": "2026-12-29T15:48:26Z",
+  "review_reason": "补齐 033 动态路由组合矩阵的过滤原因、权限选择器、粘性打破和回退/未知消费测试与规格，未改变运行时、迁移、权限或供应商资格",
+  "snapshot_sha256": "f2c953cde959e545c7aa0add521458b3a3f9cedfb28ab718871a770fad8bc49c",
+  "architecture_sha256": "89e6bdcb97f4e9c9bd01dc473d227675fe29f016a3e3cc9d78929a672381d439",
+  "history_sha256": "b07a9c052308408d716e83913f5aabe69425417002c3ab746477c2bd1c4c0035",
   "files": [
     {
       "path": ".dockerignore",
@@ -4564,6 +4564,10 @@
       "sha256": "745517ecc839eacaca5e689618abd14283222eb19406c52a9b07e7accdb1cc16"
     },
     {
+      "path": "internal/routing/dynamic_combination_matrix_test.go",
+      "sha256": "f141a7f07ee7df8c1a9acfc7418283cb3b9aade399212910cb1c18e19034b3b2"
+    },
+    {
       "path": "internal/routing/dynamic_test.go",
       "sha256": "5fc6a3547c2c871aa787d91fb016768514f6499ea3ae5bfebc9f4c4b78fb09e1"
     },
@@ -7028,6 +7032,10 @@
       "sha256": "e30059e68b2e010e2a79ec2ad7bec4cf14cba9a23cb452a502568284e26ad1e3"
     },
     {
+      "path": "specs/033-text-dynamic-routing/combination-matrix.md",
+      "sha256": "60b31c0daab8166a48cd33ff69ff2ce24a318140d8b9fde148a3894e6588f5a6"
+    },
+    {
       "path": "specs/033-text-dynamic-routing/design.md",
       "sha256": "919351b579b374fb5bfae52b0617e708a9fc2843eb2b62ddc68733422c2ad6fe"
     },
@@ -7041,7 +7049,7 @@
     },
     {
       "path": "specs/033-text-dynamic-routing/tasks.md",
-      "sha256": "7ccf834e3d9e38a0427dc5c7e6f939d51e4e4bff026799ac024e83cdb14273be"
+      "sha256": "51e3784744f8d71f4b394c5f14e99de6b825e7a3c51aa1e5bdcba334c5394a11"
     },
     {
       "path": "specs/034-virtual-coin/close-ineligible-cash-refund.md",

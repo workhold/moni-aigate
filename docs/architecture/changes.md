@@ -11983,3 +11983,21 @@ Harden fixed-pool evidence validation for reserved aliases and exact member mapp
 - modified `scripts/new-api-fixed-pool/main_test.go`
 
 </details>
+
+## 2026-12-28 · 033 动态路由组合矩阵
+
+补充纯路由组合验收测试和规格说明。测试覆盖拒绝原因优先级、授权/任务范围、三类粘性打破、自动路由 fallback 限制与未知消费不可重试，保持运行时、迁移、权限和外部供应商资格边界不变。固定资源性能和真实供应商仍未验收。
+
+## 2026-12-29T15:48:26Z · f2c953cde959
+
+补齐 033 动态路由组合矩阵的过滤原因、权限选择器、粘性打破和回退/未知消费测试与规格，未改变运行时、迁移、权限或供应商资格
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2058 个源文件；本次 3 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- added `internal/routing/dynamic_combination_matrix_test.go`
+- added `specs/033-text-dynamic-routing/combination-matrix.md`
+- modified `specs/033-text-dynamic-routing/tasks.md`
+
+</details>
