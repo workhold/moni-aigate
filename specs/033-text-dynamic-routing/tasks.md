@@ -15,5 +15,6 @@
 - [x] 3.7 实现只读 ReplayRoute 与 route-replay CLI，切换平台 API/前端候选解释。
 - [x] 完成 routing/provider/catalog/billing/server/migrations 相关 race、专用 PostgreSQL、前端和真实 main 专项；逐项结果见 `docs/verification/phase3-dynamic-routing.md`。
 - [x] 语义复核并刷新统一架构；记录与 032 合并后重跑的验收及历史失败边界。
+- [x] 补齐过滤原因、权限选择器、三类粘性打破以及回退/未知消费组合矩阵，保持运行时语义不变。[组合矩阵](combination-matrix.md)
 - [x] 干净提交完成完整 029：r21 run `78a97ecd77d34a348ddffadb6e3c64da`，41/41、0 必需 SKIP、current-MVP 100/100、桌面/390px 浏览器 10/10。
 - [x] 创建 PR workhold/moni-aigate#31，明确 base、依赖、已验证和未验收范围；不自动 merge，审查与 CI 状态另以 PR 为准。

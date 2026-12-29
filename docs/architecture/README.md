@@ -1259,3 +1259,5 @@ make architecture-check
 现行文档索引、工程规则和在用合同纳入架构快照。[归档索引](../archive/README.md)也在快照内。其余归档只允许不可执行的常规 `.md`、`.json`、`.sql` 和 `.png` 文件，排除在现行快照外。程序、符号链接与可执行文件会使检查失败。默认检查不会修改任何文件，CI 只运行默认检查；不能用自动 refresh 掩盖缺失的设计。覆盖 `cmd/internal/migrations/scripts/deploy/.github/web`、`specs`、`docs/design/runbooks/verification/decisions`、`docs/architecture` 下后续支持文档/图和根级依赖/构建/部署配置；新目录中的常见代码与配置扩展名也自动纳入，避免新增模块漏检。排除 `.git`、`.local`、`bin`、依赖缓存、`node_modules`、精确 `.vite` 缓存目录组件、`web/dist` 等产物、架构写入临时文件和私密 `.env*`（保留 `.env.example`），不以修改时间判断。正文要求主要架构章节与至少三张 Mermaid 图，并检查本地链接没有失效或越出仓库；正文、演化记录也有独立摘要。
 
 工具可以发现“源代码或设计已经变化，但架构快照尚未复核”，不能证明自然语言与实现语义一致。`--reviewed` 是执行人的明确复核声明；需要阅读代码、图与验证边界，不能机械刷新。修改覆盖策略也属于代码变更，必须解释原因并复核本文件。机器清单本身不参与自己的哈希，演化记录只引用源快照摘要，避免循环依赖。
+
+2026-12-28 033 组合矩阵验收补片：`internal/routing/dynamic_combination_matrix_test.go` 通过同一 `NewDynamicPlan`/`Engine` 入口覆盖授权、任务范围、质量证据、区域/禁用、容量、熔断、凭据冷却、采购状态与成本未知的拒绝优先级，分别验证 quality/cost/health 粘性打破及 fallback/unknown consumption 边界。该片只增加测试与规格，不改变运行时、数据表、权限或供应商资格；032 固定资源性能和真实上游资格仍按原门禁。
