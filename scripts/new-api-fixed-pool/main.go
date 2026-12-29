@@ -208,6 +208,9 @@ func validatePool(m Manifest, o Observation) (string, []string) {
 				reasons = append(reasons, "pool_mapping_mismatch:"+member.ChannelID+":"+k)
 			}
 		}
+		if len(channel.Mapping) != len(member.Mapping) {
+			reasons = append(reasons, "pool_mapping_set_mismatch:"+member.ChannelID)
+		}
 	}
 	if len(reasons) > 0 {
 		return "mismatch", reasons
@@ -228,7 +231,8 @@ func validateDispatch(m Manifest, d []Dispatch) (string, []string) {
 	seenInner := map[string]bool{}
 	for _, x := range d {
 		placeholder := func(v string) bool {
-			return v == "" || v == "unknown" || v == "missing" || v == "unavailable"
+			v = strings.ToLower(strings.TrimSpace(v))
+			return v == "" || v == "unknown" || v == "missing" || v == "unavailable" || v == "anonymous" || v == "anon" || v == "none" || v == "null" || v == "n/a" || v == "na"
 		}
 		if !validRequest(x.OuterRequestID) || !validRequest(x.InnerRequestID) || !idPattern.MatchString(x.ChannelID) || !members[x.ChannelID] || !validModel(x.ActualModel) || !aliasPattern.MatchString(x.AccountAlias) || placeholder(x.AccountAlias) || x.PoolVersion != m.PoolVersion || x.PoolDigest != m.PoolDigest || x.RetryGeneration != m.RetryGeneration || !x.Terminal {
 			reasons = append(reasons, "inner_dispatch_evidence_invalid")

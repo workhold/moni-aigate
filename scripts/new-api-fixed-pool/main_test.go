@@ -66,3 +66,22 @@ func TestFixedPoolRejectsDispatchOutsidePoolOrPlaceholderAlias(t *testing.T) {
 		t.Fatalf("out-of-pool dispatch was accepted: %+v", got)
 	}
 }
+
+func TestFixedPoolRejectsCaseInsensitivePlaceholderAlias(t *testing.T) {
+	m := testManifest(t)
+	o := Observation{Channels: []provider.NewAPIChannel{{ID: "12", Name: "fixed", Status: 1, Models: []string{"deepseek-chat"}, Mapping: map[string]string{"deepseek-chat": "deepseek-chat"}}}}
+	d := []Dispatch{{OuterRequestID: "outer-1", InnerRequestID: "inner-1", ChannelID: "12", ActualModel: "deepseek-chat", AccountAlias: "Unknown", PoolVersion: m.PoolVersion, PoolDigest: m.PoolDigest, RetryGeneration: m.RetryGeneration, Terminal: true}}
+	got := audit(m, o, d)
+	if got.Status != "unproven" || got.CommercialEligible || got.DispatchStatus != "mismatch" {
+		t.Fatalf("case-insensitive placeholder alias was accepted: %+v", got)
+	}
+}
+
+func TestFixedPoolRejectsAdditionalObservedMapping(t *testing.T) {
+	m := testManifest(t)
+	o := Observation{Channels: []provider.NewAPIChannel{{ID: "12", Name: "fixed", Status: 1, Models: []string{"deepseek-chat"}, Mapping: map[string]string{"deepseek-chat": "deepseek-chat", "extra": "other"}}}}
+	got := audit(m, o, nil)
+	if got.Status != "unproven" || got.CommercialEligible || got.PoolStatus != "mismatch" {
+		t.Fatalf("additional observed mapping was accepted: %+v", got)
+	}
+}

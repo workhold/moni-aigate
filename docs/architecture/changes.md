@@ -11970,3 +11970,16 @@ ZQ 单次直连的账单实扣、原单位计价与取消核对。新增只读�
 - modified `specs/041-profit-hybrid-platform/tasks.md`
 
 </details>
+
+## 2026-12-29T13:58:15Z · 87e29b9271ec
+
+Harden fixed-pool evidence validation for reserved aliases and exact member mappings
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2056 个源文件；本次 2 个源文件变化，架构正文变化：false。
+
+<details><summary>源文件变化</summary>
+
+- modified `scripts/new-api-fixed-pool/main.go`
+- modified `scripts/new-api-fixed-pool/main_test.go`
+
+</details>
