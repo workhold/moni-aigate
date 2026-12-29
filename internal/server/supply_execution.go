@@ -352,6 +352,14 @@ func (s *Server) supplyConnectorSummary(ctx context.Context, tx pgx.Tx, out *sup
 			return err
 		}
 		return summarizeSupplySnapshots(out, now, previous, liteLLMSnapshotToGeneric)
+	case "sub2api":
+		now, previous, err := catalog.Sub2APISnapshots(ctx, tx, target.VersionID)
+		if err != nil {
+			return err
+		}
+		return summarizeSupplySnapshots(out, now, previous, func(snapshot catalog.Sub2APISnapshot) adminconnector.Snapshot {
+			return sub2APISnapshotToGeneric(snapshot, snapshot.Connection, snapshot.AdminURL)
+		})
 	}
 	return nil
 }

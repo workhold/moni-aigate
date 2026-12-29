@@ -1,14 +1,15 @@
 import { commerceObject, commerceText, commerceUUID } from './commerce.ts'
 import { historyTime } from './gateway-probe-history.ts'
 import type { GatewayConfig } from './new-api-admin.ts'
+import type { Sub2APIConfig } from './sub2api-admin.ts'
 
-export const gatewayConfigKinds = ['new_api', 'litellm'] as const
+export const gatewayConfigKinds = ['new_api', 'litellm', 'sub2api'] as const
 export type GatewayConfigKind = typeof gatewayConfigKinds[number]
 export function gatewayConfigKind(value: unknown): value is GatewayConfigKind {
   return gatewayConfigKinds.some(kind => kind === value)
 }
-export const gatewayConfigTitles: Record<GatewayConfigKind, string> = { new_api: 'New API', litellm: 'LiteLLM' }
-export const gatewayConfigPaths: Record<GatewayConfigKind, string> = { new_api: 'new-api', litellm: 'litellm' }
+export const gatewayConfigTitles: Record<GatewayConfigKind, string> = { new_api: 'New API', litellm: 'LiteLLM', sub2api: 'Sub2API' }
+export const gatewayConfigPaths: Record<GatewayConfigKind, string> = { new_api: 'new-api', litellm: 'litellm', sub2api: 'sub2api' }
 
 export interface LiteLLMDeployment {
   id: string; model_name: string; litellm_model: string; custom_llm_provider: string; api_base: string; db_model: boolean
@@ -135,4 +136,4 @@ export function liteLLMImpact(config: LiteLLMConfig, bindings: { model_name: str
   })
 }
 
-export type AnyGatewayConfig = { kind: 'new_api'; config: GatewayConfig } | { kind: 'litellm'; config: LiteLLMConfig }
+export type AnyGatewayConfig = { kind: 'new_api'; config: GatewayConfig } | { kind: 'litellm'; config: LiteLLMConfig } | { kind: 'sub2api'; config: Sub2APIConfig }

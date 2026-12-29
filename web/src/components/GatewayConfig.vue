@@ -8,11 +8,14 @@ import { channelStatus, gatewayChanges, gatewayImpact, modelLines, parseAdminCon
 import type { AdminConnectorView, GatewayConfig } from '../new-api-admin'
 import { gatewayConfigKind, gatewayConfigPaths, gatewayConfigTitles, liteLLMChanges, liteLLMCost, liteLLMImpact, parseLiteLLMConfig } from '../gateway-config'
 import type { LiteLLMConfig } from '../gateway-config'
+import { parseSub2APIConfig, sub2APIChanges } from '../sub2api-admin'
+import type { Sub2APIConfig } from '../sub2api-admin'
 
 const props = defineProps<{ channel: ProbeHistoryChannel }>()
 const emit = defineEmits<{ close: [] }>()
 const newAPI = shallowRef<GatewayConfig | null>(null)
 const liteLLM = shallowRef<LiteLLMConfig | null>(null)
+const sub2api = shallowRef<Sub2APIConfig | null>(null)
 const connector = shallowRef<AdminConnectorView | null>(null)
 const connection = ref(''), busy = ref(false), error = ref('')
 const tab = ref('channels'), page = ref(1), pageSize = 15
@@ -20,17 +23,19 @@ const kind = computed(() => gatewayConfigKind(props.channel.channelKind) ? props
 const title = computed(() => `${kind.value ? gatewayConfigTitles[kind.value] : '未知'} 网关配置`)
 const path = computed(() => `/platform/channels/${props.channel.id}/${kind.value ? gatewayConfigPaths[kind.value] : ''}`)
 const newAPIChanges = computed(() => newAPI.value?.current ? gatewayChanges(newAPI.value.current, newAPI.value.previous) : [])
+const sub2APIChangeRows = computed(() => sub2api.value?.current ? sub2APIChanges(sub2api.value.current, sub2api.value.previous) : [])
 const newAPIRoutes = computed(() => newAPI.value ? gatewayImpact(newAPI.value) : [])
 const litellmChanges = computed(() => liteLLM.value?.current ? liteLLMChanges(liteLLM.value.current, liteLLM.value.previous) : [])
-const litellmRoutes = computed(() => liteLLM.value ? liteLLMImpact(liteLLM.value, bindings.value) : [])
 const bindings = computed(() => newAPI.value?.bindings ?? [])
+const litellmRoutes = computed(() => liteLLM.value ? liteLLMImpact(liteLLM.value, bindings.value) : [])
 const newAPIRows = computed(() => newAPI.value?.current?.channels ?? [])
 const litellmRows = computed(() => liteLLM.value?.current?.deployments ?? [])
-const rows = computed(() => kind.value === 'litellm' ? litellmRows.value : newAPIRows.value)
-const changes = computed(() => kind.value === 'litellm' ? litellmChanges.value : newAPIChanges.value)
-const routes = computed(() => kind.value === 'litellm' ? litellmRoutes.value : newAPIRoutes.value)
+const sub2APIRows = computed(() => sub2api.value?.current?.resources ?? [])
+const rows = computed(() => kind.value === 'litellm' ? litellmRows.value : kind.value === 'sub2api' ? sub2APIRows.value : newAPIRows.value)
+const changes = computed(() => kind.value === 'litellm' ? litellmChanges.value : kind.value === 'sub2api' ? sub2APIChangeRows.value : newAPIChanges.value)
+const routes = computed(() => kind.value === 'sub2api' ? [] : kind.value === 'litellm' ? litellmRoutes.value : newAPIRoutes.value)
 const total = computed(() => tab.value === 'channels' ? rows.value.length : tab.value === 'changes' ? changes.value.length : routes.value.length)
-const observed = computed(() => kind.value === 'litellm' ? liteLLM.value : newAPI.value)
+const observed = computed(() => kind.value === 'litellm' ? liteLLM.value : kind.value === 'sub2api' ? sub2api.value : newAPI.value)
 const messages: Record<string, string> = {
   read_failed: '连接失败，请检查管理地址与网络。', incomplete: '响应不完整，请检查网关版本与响应大小。',
   access_denied: '读取被拒绝，请检查管理凭据及读取权限。',
@@ -56,6 +61,7 @@ async function load(refresh = false) {
     const result = await request(base, 'GET', undefined, undefined, active)
     if (!active()) return
     if (kind.value === 'litellm') liteLLM.value = parseLiteLLMConfig(result.data, channel)
+    else if (kind.value === 'sub2api') sub2api.value = parseSub2APIConfig(result.data, channel)
     else newAPI.value = parseGatewayConfig(result.data, channel)
     try {
       connector.value = parseAdminConnector((await request(`/platform/channels/${channel}/admin-connector`, 'GET', undefined, undefined, active)).data)
@@ -71,7 +77,7 @@ async function load(refresh = false) {
 }
 watch(tab, () => { page.value = 1 })
 watch(() => [props.channel.id, props.channel.channelKind], () => {
-  newAPI.value = null; liteLLM.value = null; connector.value = null
+  newAPI.value = null; liteLLM.value = null; sub2api.value = null; connector.value = null
   tab.value = 'channels'; connection.value = ''
   void load()
 }, { immediate: true, flush: 'sync' })
@@ -103,7 +109,7 @@ onBeforeUnmount(() => { generation++ })
         <template v-if="observed.current">
           <p class="saved">最近成功读取 {{ time(observed.current.observed_at) }} · {{ observed.current.connection }} · {{ observed.current.admin_url }}</p>
           <el-tabs v-model="tab">
-            <el-tab-pane name="channels" :label="kind === 'litellm' ? `Deployment (${rows.length})` : `内部渠道 (${rows.length})`">
+            <el-tab-pane name="channels" :label="kind === 'litellm' ? `Deployment (${rows.length})` : kind === 'sub2api' ? `账号与资源 (${rows.length})` : `内部渠道 (${rows.length})`">
               <template v-if="kind === 'litellm'">
                 <article v-for="row in visibleRows(litellmRows)" :key="row.id" data-testid="litellm-deployment">
                   <header>
@@ -114,6 +120,15 @@ onBeforeUnmount(() => { generation++ })
                   <div class="mono">{{ row.api_base || '接口地址未设置' }}</div>
                   <div class="mono">输入 {{ cost(row.input_cost_per_token) }} · 输出 {{ cost(row.output_cost_per_token) }} / token</div>
                   <div v-if="!row.db_model" class="muted">来源为 config.yaml，在 aigate 内只读，修改需编辑该文件并重启 LiteLLM。</div>
+                </article>
+              </template>
+              <template v-else-if="kind === 'sub2api'">
+                <article v-for="row in visibleRows(sub2APIRows)" :key="`${row.type}:${row.id}`" data-testid="sub2api-resource">
+                  <header><strong>{{ row.name }}</strong><el-tag size="small" type="info">{{ row.type }}</el-tag></header>
+                  <div class="muted">资源 ID {{ row.id }}</div>
+                  <div v-for="field in row.fields" :key="field.name" class="mono">{{ field.name }}：{{ field.value }}</div>
+                  <div v-if="row.models.length" class="mono">模型白名单：{{ row.models.join('、') }}</div>
+                  <div v-if="row.type === 'account'" class="muted">OAuth/session 凭证状态由 Sub2API 受限接口隐藏，平台显示为不可读取，不会推断 token 存在。</div>
                 </article>
               </template>
               <template v-else>

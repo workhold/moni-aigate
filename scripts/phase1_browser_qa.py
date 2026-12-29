@@ -1986,6 +1986,18 @@ def seed_gateway_config(browser: Browser, kind: str, existing: dict | None) -> d
         table, column = "new_api_observations", "channels"
         rows = [{"id": "7", "name": "qa-supplier", "models": ["glm-4.7-air"], "mapping": {},
                  "status": 1, "weight": "1", "priority": "1", "key": marker}]
+    elif kind == "sub2api":
+        table, column = "sub2api_admin_observations", "resources"
+        rows = [
+            {"type": "account", "id": "7", "name": "qa-account", "fields": [
+                {"name": "platform", "value": "openai"}, {"name": "status", "value": "active"},
+                {"name": "oauth_status", "value": "not_readable"}, {"name": "session_status", "value": "not_readable"}], "models": []},
+            {"type": "group", "id": "4", "name": "qa-group", "fields": [
+                {"name": "platform", "value": "openai"}, {"name": "status", "value": "active"}], "models": ["qa-model"]},
+            {"type": "proxy", "id": "9", "name": "qa-proxy", "fields": [
+                {"name": "protocol", "value": "http"}, {"name": "host", "value": "proxy.invalid"},
+                {"name": "port", "value": "8080"}, {"name": "status", "value": "active"}], "models": []},
+        ]
     else:
         table, column = "litellm_model_observations", "deployments"
         rows = [{"id": model, "model_name": model, "litellm_model": "openai/chat",
@@ -2038,7 +2050,7 @@ def check_gateway_dom(browser: Browser) -> None:
 
 def check_gateway_config(browser: Browser, fixture: dict) -> dict:
     kind = fixture["kind"]
-    endpoint = "new-api" if kind == "new_api" else "litellm"
+    endpoint = {"new_api": "new-api", "sub2api": "sub2api", "litellm": "litellm"}[kind]
     network = []
     browser.cdp.network_requests = network
     try:
@@ -2057,6 +2069,14 @@ def check_gateway_config(browser: Browser, fixture: dict) -> dict:
         check_gateway_dom(browser)
         if kind == "new_api":
             browser.wait("document.querySelector('[data-testid=new-api-channel]')?.innerText.includes('qa-supplier')")
+        elif kind == "sub2api":
+            browser.wait("""(() => {
+              const rows = [...document.querySelectorAll('[data-testid=sub2api-resource]')];
+              const text = rows.map(row => row.innerText).join('\\n');
+              return rows.length === 3 && text.includes('qa-account') && text.includes('qa-group') &&
+                text.includes('qa-proxy') && text.includes('OAuth/session 凭证状态') &&
+                !text.includes('qa-secret') && !text.includes('must-not-leak');
+            })()""")
         else:
             browser.wait("""(() => {
               const rows = [...document.querySelectorAll('[data-testid=litellm-deployment]')];
@@ -2076,7 +2096,7 @@ def check_gateway_config(browser: Browser, fixture: dict) -> dict:
 
 
 def record_gateway_boundaries(browser: Browser, evidence: Evidence, *, final: bool = False, new_api: dict | None = None):
-    for kind, existing in (("new_api", new_api), ("litellm", None)):
+    for kind, existing in (("new_api", new_api), ("sub2api", None), ("litellm", None)):
         try:
             fixture = seed_gateway_config(browser, kind, existing)
         except Exception:

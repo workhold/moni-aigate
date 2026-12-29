@@ -54,6 +54,7 @@ Gateway 编排依赖各领域接口，Provider 不依赖 Billing、数据库或 
 | `GET /api/platform/channels/{id}/version-impact` | 平台管理员 | 在同一只读快照比较两个版本的脱敏配置，分页列出所有引用旧版的活动路由绑定，见[读取合同](../../specs/041-profit-hybrid-platform/p2-channel-version-impact.md) |
 | `GET /api/platform/channels/{id}/new-api`、`POST .../new-api/refresh` | 平台管理员 | [New API 管理连接](../../specs/041-profit-hybrid-platform/p2-new-api-readonly.md)读取已存快照，显式刷新时仅向预配管理站点 GET 渠道列表，比较配置及活动绑定 |
 | `GET /api/platform/channels/{id}/litellm`、`POST .../litellm/refresh` | 平台管理员 | [LiteLLM 管理连接](../../specs/041-profit-hybrid-platform/p2-lite-llm-readonly.md)读取已存快照，显式刷新时仅向预配管理站点 GET `/model/info`；按 deployment 比较配置并标出 `config.yaml` 与数据库来源 |
+| `GET /api/platform/channels/{id}/sub2api`、`POST .../sub2api/refresh` | 平台管理员 | [Sub2API 管理连接](../../specs/041-profit-hybrid-platform/p2-sub2api-readonly.md)使用受限 `x-api-key` 读取账号、分组和代理白名单；OAuth/session、凭证和代理认证字段保持不可读，按渠道版本保存追加观察 |
 | `PUT /api/platform/models/{id}/bindings` | 平台管理员 | 原子替换账号池映射，需配置 revision 防覆盖 |
 | `POST /api/platform/price-versions` | 平台管理员 | 创建未来生效售价，不能原地修改生效版本 |
 | `POST /api/platform/credits`、`POST .../{id}/approve` | 财务制单/审批 | 记录已核款充值，审批入账；不同账号 |
@@ -221,7 +222,7 @@ AdminConnector 先只读快照和差异草稿，每资源一个日常写者；ty
 
 管理连接和操作日志的[输出合同](../../specs/041-profit-hybrid-platform/p2-admin-same-origin.md)覆盖连接元数据、当前与历史快照、差异计划和操作事件。LiteLLM 的 `api_base` 仅展示站点。管理操作只允许 New API 渠道的 `weight/priority` 与 LiteLLM deployment 的 `blocked`，核查摘要来源仍为管理员。浏览器策略禁止嵌入 frame 与 object。
 
-只读层已落地为 `internal/adminconnector`：`Registry` 按 `channel_kind` 注册适配器，`Capabilities` 恒不声明写能力，`BuildChangePlan` 只产出差异草稿（add/remove/change 与字段前后值），不生成 desired 版本、不持久化、不执行。New API 是首个适配器，复用其既有分页、脱敏与出站策略；LiteLLM 是第二个，用来验证契约对不同资源模型的通用性——它的资源是 deployment 而非渠道，字段里带 `config_source` 区分数据库与 `config.yaml`。`GET /api/platform/channels/:id/admin-connector` 对 admin 与 `platform_observer` 可读，按 `channel_kind` 分发到对应适配器的已存快照，未注册类型返回 `unsupported_kind`，直连渠道返回 404。external commercial、inner retry、订阅成本分摊、媒体/Realtime 动态路由和多币种均留后续独立 SDD。
+只读层已落地为 `internal/adminconnector`：`Registry` 按 `channel_kind` 注册适配器，`Capabilities` 恒不声明写能力，`BuildChangePlan` 只产出差异草稿（add/remove/change 与字段前后值），不生成 desired 版本、不持久化、不执行。New API 是首个适配器，复用其既有分页、脱敏与出站策略；LiteLLM 是第二个，用来验证契约对不同资源模型的通用性——它的资源是 deployment 而非渠道，字段里带 `config_source` 区分数据库与 `config.yaml`；Sub2API 以 account/group/proxy 为资源，只接受受限管理 Key，OAuth/session、凭证和代理认证字段永不进入投影。`GET /api/platform/channels/:id/admin-connector` 对 admin 与 `platform_observer` 可读，按 `channel_kind` 分发到对应适配器的已存快照，未注册类型返回 `unsupported_kind`，直连渠道返回 404。external commercial、inner retry、订阅成本分摊、媒体/Realtime 动态路由和多币种均留后续独立 SDD。
 
 New API 固定池仅增加 `scripts/new-api-fixed-pool` 的脱敏证据审计，不增加运行时 API、迁移或下游写入。审计要求固定池版本/摘要、成员观察和可信 inner dispatch 同时匹配；外层 `X-Request-Id` 或单次 relay POST 不替代内部请求 ID、账号伪名和实际模型。证据缺失输出 `unproven` 并维持 commercial 门禁。
 
