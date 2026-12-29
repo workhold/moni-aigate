@@ -237,6 +237,8 @@ flowchart LR
 
 [ZQ 原单位账单](../../specs/041-profit-hybrid-platform/p3-zq-credit-statements.md)由[请求与利润](../../internal/server/request_profit.go)读取本地观察。仅管理员和财务操作员可[发起核对](../../internal/server/zq_credit_handlers.go)。服务端按执行证据选择原始直连凭据，经[同源只读客户端](../../internal/provider/zq_statement.go)获取价目和单笔消费，再[复核关联并留痕](../../internal/server/zq_credit_store.go)。[追加表](../../migrations/current_037_zq_credit_statements.sql)限制一次消费只能关联一条尝试。[原单位计价](../../internal/server/zq_credit.go)分开展示实扣、线性金额和差额。高峰按账单时间与价目交叉验证，最低收费和取整保留未知。该观察不进入法币成本与零售结算，取消不重放。[核对面板](../../web/src/components/ZQCreditPanel.vue)和[数据校验](../../web/src/zq-credit.ts)由[专项浏览器测试](../../internal/server/zq_credit_browser_test.go)连接真实本地应用验证。
 
+[真实直连 profile 验证记录](../verification/041-p3-deepseek-direct.md)补充了用户授权 ZQ 渠道的四场景和两个工作台回读。工具调用以响应实际包含 `tool_calls` 为通过条件；取消的客户结算和供应商 credits 观察保持分离。该记录不扩展供应商资格，也不确认最低计费、取整或法币采购。
+
 技术栈为 Go/Gin、pgx/PostgreSQL、Vue 3/TypeScript/Element Plus；前端构建嵌入单个 Go 可执行文件。无需 Redis/Kafka。PostgreSQL 同时承担事务事实源、恢复任务与 outbox；累计钱包统计通过独立角色投影，026经营报表经APP读取同一业务快照，两者不直接参与模型响应的网络过程。
 
 <!-- architecture:modules -->
@@ -1208,6 +1210,7 @@ flowchart LR
 | 文本动态路由 | 033 已实现并完成本地完整 029；真实供应商与生产资格仍独立 | `current_015_phase3_dynamic_routing.sql`、物理模型、完整候选决策、auto、统计排序、粘性、最低毛利门禁和只读回放已进入当前代码；仅 Chat 接受 route 偏好，媒体/任务/Realtime 不参与。见[规格](../../specs/033-text-dynamic-routing/spec.md)与[验证](../verification/phase3-dynamic-routing.md)；P0 场景质量/现金经济基础见下项 |
 | 041-P0 经济基础 | direct test-only 内部接缝已实现；配置管理HTTP、真实供应商、external commercial与生产资格未开放 | 不可变 offer/task/quality/execution/economics/FX、Reserve 快照、fixed-full、单attempt、累计成本与统一贡献毛利报表；见[合同](../../specs/041-profit-hybrid-platform/p0-economic-foundation.md)、[迁移](../../migrations/current_016_profit_economics.sql)与[P0验证](../verification/041-p0-economic-foundation.md) |
 | 041-P1 K3-Dynamic | direct test-only 商品与公开披露已实现；配置管理HTTP、真实供应商、external commercial与生产资格未开放 | `k3_dynamic_rules_v1` 规则行披露发布/读取共用校验、branded_dynamic 无降档发布约束、严格 reasoning 拒绝、公开 `dynamic_offer` 字段与控制台规则行；见[合同](../../specs/041-profit-hybrid-platform/p1-k3-dynamic.md)与[P1验证](../verification/041-p1-k3-dynamic.md) |
+| 041-P3 ZQ DeepSeek Flash 真实 profile | 用户授权 ZQ 账户/渠道/模型四场景已验证；DeepSeek 官方、法币采购、最低额和取整规则仍未确认 | `zq_deepseek_flash_v1` 计量合同、原单位账单观察与两个工作台回读；见[验证合同](../../specs/041-profit-hybrid-platform/p3-deepseek-direct-profile.md)与[记录](../verification/041-p3-deepseek-direct.md) |
 | 媒体/任务/Realtime 路由 | 不参与路由（前三阶段） | 单 profile、单 adapter；`media_*` 表无 channel/binding；与文本共享钱包与账务；媒体动态路由需另立 SDD，见[HLD 结构边界](../design/HLD.md#文本与媒体的结构边界和路由范围2026-11-10) |
 | 共享采购账户/预算 | 019已实现，限定本地验收通过 | [冻结合同](../../specs/019-procurement-accounts/contract.md)；跨渠道/Key/租户共享累计预算、逐attempt预占、未知占用和双人更正；周期硬预算已由023-B扩展；余额仅人工证据，供应商余额/账单自动同步待后续 |
 | 公开模型目录 | 020已实现，限定本地验收通过 | 默认私有、安全DTO、当前价、筛选/分页、独立准入与admin公开CAS；[020验证](../verification/public-catalog.md) |

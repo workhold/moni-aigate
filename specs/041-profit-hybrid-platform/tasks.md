@@ -76,7 +76,7 @@
 - [x] [ZQ 原单位采购与取消核对](p3-zq-credit-statements.md)在请求与利润工作台按实际执行凭据读取唯一消费，分列实扣、按账单费率计算的金额、差额和客户结算。读取过真实高峰与非高峰价目及历史单据，未重放推理。
 - [ ] 取得 ZQ 明示的最低计费、取整、半单位和零用量合同，以及 credits 的采购入账依据。待核对期间不自动确认规则或计算法币毛利。
 
-- [ ] 首个 DeepSeek direct 真实 profile 完成请求、工具、取消/断流、usage、成本和账单核对。
+- [x] [首个 DeepSeek direct 真实 profile 验证](p3-deepseek-direct-profile.md)已在用户授权的 ZQ 直连上完成 JSON、SSE、真实工具调用和首段后取消四场景，逐笔匹配原单位账单并在两个工作台回读；ZQ 最低计费、取整和 credits 到法币仍保持待核对。
 - [ ] New API 固定池 test-only 纵切片；缺少 inner pool/dispatch 证据保持不可证明。
 - [ ] Sub2API 仅在专用账号/OAuth/session 增量和条款允许时试点；普通 Key 转发不部署。
 - [ ] 订阅账号成本分摊冻结前 cost_status=unknown，不进入利润敏感商业池。

@@ -157,6 +157,8 @@ v2 要求实际测试 SKIP 与审查过的 22 项基线完全相符。LiteLLM �
 
 [ZQ 实扣与取消核对](../../specs/041-profit-hybrid-platform/p3-zq-credit-statements.md)从请求与利润工作台显式发起。只读价目与同令牌消费，按执行证据匹配单次派发。供应商实扣是原单位事实，费率与时间窗口是独立校验，客户收费仍由零售终态和既有核对流程决定。取消时不以供应商输出量替代客户终量。尚未证实的最低计费、取整规则和法币成本均保留待核对。
 
+[首个真实直连 profile 验证](../../specs/041-profit-hybrid-platform/p3-deepseek-direct-profile.md)已在用户授权的 ZQ `deepseek-flash` 直连上完成 JSON、SSE、真实函数调用和首段后取消四场景，并在请求与利润、供应与执行两个工作台完成桌面与 390px 回读。该证据只适用于当前 ZQ 账户、渠道和模型；最低计费、取整、credits 到法币及 DeepSeek 官方资格仍未确认。
+
 [供应商逐笔核对](../../specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md)在平台外比对原单位账单和本地执行证据。客户终态、供应商扣费及估值独立呈现。未证实的采购金额不进入利润。流式输出写失败须持久化未完成状态，已发送内容且缺最终用量时保留预占待核对。
 
 [商品路由保护](../../specs/041-profit-hybrid-platform/p1-offer-route-guard.md)按逻辑模型管理。发布过商品或执行策略的模型只允许通过商品专属流程更新。公开披露和新请求都要求活动路由与商品一致，指针错位时停止新预占，保留历史事实和已冻结请求。

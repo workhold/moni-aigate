@@ -11929,3 +11929,25 @@ ZQ 单次直连的账单实扣、原单位计价与取消核对。新增只读�
 - modified `web/tests/request-profit.test.mjs`
 
 </details>
+
+## 2026-12-29T11:55:11Z · 9bffd3240720
+
+补充用户授权 ZQ DeepSeek Flash 真实 profile 四场景和两个工作台回读证据；不改变运行时资金、路由或供应商写入路径，最低计费、取整与法币换算继续保持未知
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2051 个源文件；本次 5 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `docs/verification/041-p3-deepseek-direct.md`
+- added `specs/041-profit-hybrid-platform/p3-deepseek-direct-profile.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+
+</details>
+
+## 2026-12-29T11:57:05Z · 9bffd3240720
+
+整理本次验证记录日志；不改变架构正文或运行时路径
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2051 个源文件；本次 0 个源文件变化，架构正文变化：false。
