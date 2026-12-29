@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-29T15:48:26Z",
-  "review_reason": "补齐 033 动态路由组合矩阵的过滤原因、权限选择器、粘性打破和回退/未知消费测试与规格，未改变运行时、迁移、权限或供应商资格",
-  "snapshot_sha256": "f2c953cde959e545c7aa0add521458b3a3f9cedfb28ab718871a770fad8bc49c",
+  "reviewed_at": "2026-12-29T16:59:53Z",
+  "review_reason": "严格性能入口绑定 resource profile 与当前源码 commit/tree，并补来源不匹配测试",
+  "snapshot_sha256": "d3fdb90a083756437fac7294ea0926da61e6a634a7cfe0419ece64b9b6b1ec32",
   "architecture_sha256": "89e6bdcb97f4e9c9bd01dc473d227675fe29f016a3e3cc9d78929a672381d439",
-  "history_sha256": "b07a9c052308408d716e83913f5aabe69425417002c3ab746477c2bd1c4c0035",
+  "history_sha256": "1ebacda9bb1446b99053629815bb4caf0b20ee53d95974828ce54a5dbd0c4b6d",
   "files": [
     {
       "path": ".dockerignore",
@@ -2198,6 +2198,10 @@
     {
       "path": "docs/verification/phase1/summary.json",
       "sha256": "9c5566e19c1a7e4dda9a6fed4d9d15c6d574acd71540584af93c0e52165fe05d"
+    },
+    {
+      "path": "docs/verification/phase2-baseline-gate.md",
+      "sha256": "dd28d28873e3faf2c3d1e1506d7e43af9fee05051db046b9c28e3fb4b69fc6fa"
     },
     {
       "path": "docs/verification/phase2/032-baseline.md",
@@ -6232,6 +6236,18 @@
       "sha256": "5af6379fd7bb77af22beb3211c6f3960ab9d62e42daefc9c3c2e6fdcf0eab5d0"
     },
     {
+      "path": "scripts/performance-parity/README.md",
+      "sha256": "aa8e27d4acaefe07caf19d3298ca1cd99d411a0c66139d4040925e550d8b865e"
+    },
+    {
+      "path": "scripts/performance-parity/run.sh",
+      "sha256": "c8dc132dd3331b718ce41d47a3a1c4c239e747280ae4fe2bde37cd9476e9beb5"
+    },
+    {
+      "path": "scripts/performance-parity/run.test.sh",
+      "sha256": "b63f2201e7e52a2aa1da5df1fa7411d8151f3adaa7a0fb8d62ca94d41cdc9f6c"
+    },
+    {
       "path": "scripts/phase1-acceptance-matrix.json",
       "sha256": "e8a40d1d46dc97861640ab093d2936241e9e4270c04651231031070f318a6e03"
     },
@@ -6304,6 +6320,10 @@
       "sha256": "5eb72be8a1ea1dbef47c3bf74971c4f7c46563973a1214e326cb02bab12d915d"
     },
     {
+      "path": "scripts/phase2-baseline/fixed-resource-profile.example.json",
+      "sha256": "5a23e62de1394d835947d237458aeafde81cb56b390b0fb414c01c51b7b99fe4"
+    },
+    {
       "path": "scripts/phase2-baseline/main.go",
       "sha256": "c6cdf9d9c07c0602fc90d37a7bcee404ba7f517836f26703d61f23236d1c7805"
     },
@@ -6316,8 +6336,16 @@
       "sha256": "01e4d404065d050391b2184f5f1cbd449cfecb0273e754f7636d3fba6eac53f7"
     },
     {
+      "path": "scripts/phase2-baseline/resource-evidence.example.json",
+      "sha256": "8bb17930a256211de10044630dbb6235d183e1b15995001f7a3bbe16d305b2a5"
+    },
+    {
       "path": "scripts/phase2-baseline/resource-samples.example.jsonl",
       "sha256": "ca1e4705f9b595e3f566d4b2b4a62195e4cae3f2e00cdff01b0b16baa26a292c"
+    },
+    {
+      "path": "scripts/phase2-baseline/run-fixed-profile.sh",
+      "sha256": "9fd2678e1728ca805674ff82174a34297bbfee80da1330aae3c32bf085ea45ef"
     },
     {
       "path": "scripts/phase2-baseline/run.go",
@@ -6433,11 +6461,11 @@
     },
     {
       "path": "specs/002-performance-parity/acceptance.md",
-      "sha256": "645c7b667616f790eab72bad285c1896ef54a70a5bc60bff91621ac9eadc4858"
+      "sha256": "69a1beeeee1f7cbf98c5d16a16d923fe5efb3794c27ae8ae3833613b72bcae29"
     },
     {
       "path": "specs/002-performance-parity/plan.md",
-      "sha256": "7fe27c80ac85751ae18ea90de31fbcc9e1664c241c3c3ec6be5c5ec7f9b12b65"
+      "sha256": "de60e53746d07c0a0b67640a6edd2f33dfdbcb92965d6f3cf1b8f28b5bcf5d61"
     },
     {
       "path": "specs/002-performance-parity/spec.md",

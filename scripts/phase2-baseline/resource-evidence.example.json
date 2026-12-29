@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "status": "not_verified",
+  "run_id": "replace-run-id",
+  "source_commit_sha": "replace-with-40-lowercase-hex",
+  "source_tree_sha256": "replace-with-64-lowercase-hex",
+  "profile_id": "fixed-4cpu-8gib-v1",
+  "verified_at": "2026-01-01T00:00:00Z",
+  "clock_source": "single-host-monotonic-process-clocks",
+  "clock_skew_verified": false,
+  "components": {
+    "application": {"service": "app", "cpu": "4", "memory": "8GiB", "verified": false, "samples_jsonl": ""},
+    "postgresql": {"service": "postgres", "cpu": "2", "memory": "4GiB", "verified": false, "samples_jsonl": ""},
+    "load_generator": {"service": "load-generator", "cpu": "2", "memory": "2GiB", "verified": false, "samples_jsonl": ""},
+    "mock": {"service": "mock-upstream", "cpu": "1", "memory": "1GiB", "verified": false, "samples_jsonl": ""}
+  },
+  "config_sha256": "replace-with-64-lowercase-hex",
+  "notes": "Template only. Populate from independent runtime inspection. Do not mark passed from declared Compose values."
+}
