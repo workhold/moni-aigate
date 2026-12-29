@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-29T11:57:05Z",
-  "review_reason": "整理本次验证记录日志；不改变架构正文或运行时路径",
-  "snapshot_sha256": "9bffd324072094c36269eb6ef4a230f24a4462a34ff77ff273798acd2760e8c3",
-  "architecture_sha256": "27152d6389a5d4853541b78d7d7c763ab55a3c881aa273d8a8ea23f99f6301d4",
-  "history_sha256": "c2e48035d2fdf9c2503743a1423e2583539c437351ed9c3a1557a4b02c5e6182",
+  "reviewed_at": "2026-12-29T13:54:56Z",
+  "review_reason": "新增 New API 固定池 test-only 脱敏证据审计与验证边界；无运行时 API、迁移或商业门禁变化，缺少 inner dispatch 证据时保持 unproven",
+  "snapshot_sha256": "6971cbef77d47bd4637d7064d1d961923e1c665ce0d42efe7224e82d68d5edbb",
+  "architecture_sha256": "2abe6e52f6b820073f682fa3dd64ddff07dce3a1ac19c431b9ca6c0eab9ea744",
+  "history_sha256": "eca5e38c372e25d16de4429c352d7b6cc4844079561d57cd45b05dc969f9ee3f",
   "files": [
     {
       "path": ".dockerignore",
@@ -165,11 +165,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "c521cc086289ee39b7c9372f04f0ecc8a03d921b21505f9bd119d67cb3f7654a"
+      "sha256": "00ea34ca114f1c0aa1e675bfdaaec4cb06ad9ba96394d2b7145387661d8ee908"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "6f7033026a33f059796bddb3b341282813a34ccfde23366c784cdb265779d488"
+      "sha256": "5700efa7ccc648a4991cb6c408410e0142efce3a3635ba1c0f0ec919cf3f9762"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -326,6 +326,10 @@
     {
       "path": "docs/verification/041-p3-deepseek-direct.md",
       "sha256": "e5e5bf8b2bc7f8f5520d4cec1db835bbca1a98c2b0ea98af974ae04cf7189036"
+    },
+    {
+      "path": "docs/verification/041-p3-new-api-fixed-pool.md",
+      "sha256": "536e36d3ae9c6e722975291f3cc1cd3a5aa48c513a72e1d16be74eb7247e055f"
     },
     {
       "path": "docs/verification/acceptance-container-runner.md",
@@ -6148,6 +6152,18 @@
       "sha256": "3d59cc836396f493abee2547f6a0818a609b91ba3af65f2801d030bee4d65fdc"
     },
     {
+      "path": "scripts/new-api-fixed-pool/README.md",
+      "sha256": "6f15d03ead31c7fd1df121be50516d734c05eca51e20674e8151ad0310772c49"
+    },
+    {
+      "path": "scripts/new-api-fixed-pool/main.go",
+      "sha256": "7790bef1b08a553843df8e4d7adb3186d14aa8b9e104ecacf993eba1760ad650"
+    },
+    {
+      "path": "scripts/new-api-fixed-pool/main_test.go",
+      "sha256": "4cc579c18cd9c052a49a7e532d5f98c742449041521211d0ac87517ac2091a84"
+    },
+    {
       "path": "scripts/online-dependency-qa/dependencies_test.go",
       "sha256": "c3c1ee3596d006e8d79557e60a18cd5cf4d3afcb893625aed24715d0de96d80a"
     },
@@ -7184,6 +7200,10 @@
       "sha256": "9f8191314cdcf1a9f1ab6227124746739c5d067764abdd56e37d0ff601378f65"
     },
     {
+      "path": "specs/041-profit-hybrid-platform/p3-new-api-fixed-pool.md",
+      "sha256": "45ebaa3801c944fbeb651aeb474a1dacafe26c388cb032bee035e1a739620f88"
+    },
+    {
       "path": "specs/041-profit-hybrid-platform/p3-supplier-credit-reconciliation.md",
       "sha256": "e1ca0dc9fc54e1f3ff0ffb7f2c49da27e4a18cdf1d234dcf4e36e2badb0b4843"
     },
@@ -7201,7 +7221,7 @@
     },
     {
       "path": "specs/041-profit-hybrid-platform/tasks.md",
-      "sha256": "e1828e6d2819b787e2d3a3ad9464f731755d1742248a0ad9d0c65f8751724e9a"
+      "sha256": "4f049b90e1e3a6bf274982908b25ae5a3bfe266afc3d6b03a765fab8703feff2"
     },
     {
       "path": "specs/042-operations-report-metadata-states/spec.md",

@@ -77,7 +77,7 @@
 - [ ] 取得 ZQ 明示的最低计费、取整、半单位和零用量合同，以及 credits 的采购入账依据。待核对期间不自动确认规则或计算法币毛利。
 
 - [x] [首个 DeepSeek direct 真实 profile 验证](p3-deepseek-direct-profile.md)已在用户授权的 ZQ 直连上完成 JSON、SSE、真实工具调用和首段后取消四场景，逐笔匹配原单位账单并在两个工作台回读；ZQ 最低计费、取整和 credits 到法币仍保持待核对。
-- [ ] New API 固定池 test-only 纵切片；缺少 inner pool/dispatch 证据保持不可证明。
+- [ ] New API 固定池 test-only 纵切片（已加入脱敏固定池/inner dispatch 审计工具与专项单测）；当前仍缺可信 inner pool/dispatch 证据，保持不可证明。
 - [ ] Sub2API 仅在专用账号/OAuth/session 增量和条款允许时试点；普通 Key 转发不部署。
 - [ ] 订阅账号成本分摊冻结前 cost_status=unknown，不进入利润敏感商业池。
 - [ ] external commercial 独立 SDD、追加迁移、服务端+DB 门禁和真实资格逐项通过后才开放。

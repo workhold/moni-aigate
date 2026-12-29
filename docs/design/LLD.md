@@ -223,6 +223,8 @@ AdminConnector 先只读快照和差异草稿，每资源一个日常写者；ty
 
 只读层已落地为 `internal/adminconnector`：`Registry` 按 `channel_kind` 注册适配器，`Capabilities` 恒不声明写能力，`BuildChangePlan` 只产出差异草稿（add/remove/change 与字段前后值），不生成 desired 版本、不持久化、不执行。New API 是首个适配器，复用其既有分页、脱敏与出站策略；LiteLLM 是第二个，用来验证契约对不同资源模型的通用性——它的资源是 deployment 而非渠道，字段里带 `config_source` 区分数据库与 `config.yaml`。`GET /api/platform/channels/:id/admin-connector` 对 admin 与 `platform_observer` 可读，按 `channel_kind` 分发到对应适配器的已存快照，未注册类型返回 `unsupported_kind`，直连渠道返回 404。external commercial、inner retry、订阅成本分摊、媒体/Realtime 动态路由和多币种均留后续独立 SDD。
 
+New API 固定池仅增加 `scripts/new-api-fixed-pool` 的脱敏证据审计，不增加运行时 API、迁移或下游写入。审计要求固定池版本/摘要、成员观察和可信 inner dispatch 同时匹配；外层 `X-Request-Id` 或单次 relay POST 不替代内部请求 ID、账号伪名和实际模型。证据缺失输出 `unproven` 并维持 commercial 门禁。
+
 ### 4.12 041-P0 物理合同与状态机
 
 [P0 子规格](../../specs/041-profit-hybrid-platform/p0-economic-foundation.md)冻结实际 DDL、错误、ACL 和恢复矩阵。`current_016_profit_economics.sql` 新增版本/证据/生命周期/请求快照与 inner 成本组件，route policy 引用 ExecutionPolicy，binding 引用 QualityEvidence；业务版本不可改删，生命周期以独立 revision 迁移。P0 只实现 test_active 与 withdrawn 的 direct 内部发布，commercial 迁移和未来配置 HTTP 不开放。

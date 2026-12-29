@@ -11951,3 +11951,22 @@ ZQ 单次直连的账单实扣、原单位计价与取消核对。新增只读�
 整理本次验证记录日志；不改变架构正文或运行时路径
 
 已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2051 个源文件；本次 0 个源文件变化，架构正文变化：false。
+
+## 2026-12-29T13:54:56Z · 6971cbef77d4
+
+新增 New API 固定池 test-only 脱敏证据审计与验证边界；无运行时 API、迁移或商业门禁变化，缺少 inner dispatch 证据时保持 unproven
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2056 个源文件；本次 8 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- added `docs/verification/041-p3-new-api-fixed-pool.md`
+- added `scripts/new-api-fixed-pool/README.md`
+- added `scripts/new-api-fixed-pool/main.go`
+- added `scripts/new-api-fixed-pool/main_test.go`
+- added `specs/041-profit-hybrid-platform/p3-new-api-fixed-pool.md`
+- modified `specs/041-profit-hybrid-platform/tasks.md`
+
+</details>
