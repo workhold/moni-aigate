@@ -49,7 +49,85 @@ docker compose up -d app worker
 
 不带数据库URL的Compose配置会在容器内部建立owner/app/projection连接。`deploy/init-roles.sh`仅在全新PG卷初始化运行，并先将`public` schema owner设为`moni_owner`，满足当前024/current MVP的迁移身份门禁；已有卷改密码须通过数据库角色维护同步，不能只改.env。数据库不映射公网端口，app仅映射宿主机127.0.0.1。若机器不安装Go，可在有Go的开发机构建/生成私有env后安全传入；本项目不把示例MASTER_KEY当作可用秘密。
 
-1Panel可使用“容器→编排”导入根 `compose.yaml`，编排项目目录与 `build: .` 的构建上下文均须指向完整仓库根目录；若导入界面把YAML保存到其他目录，须先将完整检出放入实际项目目录或按目标1Panel版本正确指定源目录，不能只复制YAML和初始化脚本。确认相对挂载路径 `deploy/init-roles.sh`、根Dockerfile/源码及私有 `.env` 均可被解析，先在测试目录验证变量注入、构建和依赖条件，再使用正式卷。当前容器运行与1Panel实装仍待目标环境验收，没有声称已上架1Panel应用商店或修改1Panel本体。
+## 可选网关
+
+根 [compose.yaml](../../compose.yaml) 的两个 [Compose profile](https://docs.docker.com/compose/how-tos/profiles/) 可以单独使用，也可以同时使用。默认不启用。完成上面的主站初始化后，在原项目目录执行。已有实例请沿用同一 Docker context、Compose 项目名与私有 `.env`。
+
+| Profile | 默认镜像 | 仅宿主机访问 | 项目网络内的服务地址 |
+| --- | --- | --- | --- |
+| `new-api` | `calciumion/new-api:v1.0.0-rc.53` | `http://127.0.0.1:3000` | `http://gateway-new-api:3000` |
+| `sub2api` | `weishaw/sub2api:0.2.33` | `http://127.0.0.1:8081` | `http://gateway-sub2api:8080` |
+
+### 启动与初始化
+
+三种启动方式任选其一。指定服务名可只启动所选网关及其依赖，避免重跑主站的迁移和授权。若需与主站一起启动，执行 `docker compose --profile new-api up -d` 或 `docker compose --profile sub2api up -d`。
+
+```sh
+docker compose --profile new-api up -d --wait gateway-new-api
+docker compose --profile sub2api up -d --wait gateway-sub2api
+docker compose --profile new-api --profile sub2api up -d --wait gateway-new-api gateway-sub2api
+```
+
+用 `docker compose --profile new-api --profile sub2api ps -a` 查看状态。端口冲突时只需修改 `.env` 中的 `NEW_API_PORT` 或 `SUB2API_PORT` 并重跑对应启动命令，内部地址不变。远程主机通过 SSH 本地转发访问管理端口。不要把下游管理页反代到公网。
+
+推荐使用 Docker Engine 28.0.0 或更新版。[Docker 端口发布说明](https://docs.docker.com/engine/network/port-publishing/)指出，较早版本可能允许同一二层网络的其他主机访问回环映射。项目网络内的其他容器也能访问网关，请只接入受信任的服务。
+
+- **New API** 使用独立 SQLite 卷。首次启动后立即从受信任的本机浏览器打开管理地址并完成管理员设置。健康检查通过时仍可能尚未设置管理员。
+- **Sub2API** 额外启动独立 PostgreSQL 18 和 Redis 8，二者只加入 `sub-backend` 内部网络，不发布端口。首次空卷安装的管理员邮箱为 `admin@sub2api.local`，可在首次启动前用 `SUB2API_ADMIN_EMAIL` 指定。安装后修改环境变量不会重置账号。
+
+在受信任的**本机终端**将 Sub2API 随机初始密码保存到私有文件。若主机由多人管理，避开会记录终端输出的面板，妥善保管文件。登录改密并确认新密码可用后删除临时文件和卷中的初始密码副本。
+
+```sh
+umask 077
+admin_file=$(mktemp)
+docker compose --profile sub2api exec -T gateway-sub2api cat /app/data/.initial-admin > "$admin_file"
+printf '初始密码文件 %s\n' "$admin_file"
+# 完成改密并验证后再执行以下两行
+# rm "$admin_file"
+# docker compose --profile sub2api exec -T gateway-sub2api rm /app/data/.initial-admin
+```
+
+**部署和渠道登记分开进行。** 不预置真实供应商凭据、OAuth/session，不自动写入路由或授予外部商业资格。仅在账号授权和供应商条款允许时接入。无需挂载 Docker socket，app 和 worker 不管理容器。
+
+登记渠道时使用服务地址及该网关对应的 API 路径，例如 New API 的 `http://gateway-new-api:3000/v1`。容器内的 `127.0.0.1` 指向容器自身。私网 HTTP 及自定义端口须按渠道显式配置 `allowed_cidrs`。用下列命令核实目标在项目默认网络的地址，仅放行所需 IP（IPv4 用 `/32`），重建后重新核实。推理 Key 与[只读管理凭据](../README.md#外部网关)须分别配置。
+
+```sh
+docker compose exec -T app getent hosts gateway-new-api
+docker compose exec -T app getent hosts gateway-sub2api
+```
+
+### 停用、升级与回滚
+
+先停用相关路由并排空在途请求。仅停止选定服务，保留数据。省略 profile 不会停止已运行的网关。若曾持久设置 `COMPOSE_PROFILES`，还需移除对应项，以免下次启动时重新拉起。`down` 会影响主站，`down -v` 还会删除卷。
+
+```sh
+docker compose --profile new-api stop gateway-new-api
+docker compose --profile sub2api stop gateway-sub2api gateway-sub-db gateway-sub-redis
+```
+
+升级前记录原镜像引用和摘要，停止相关组件后将下列卷连同对应版本的编排、[启动脚本](../../deploy/gateway-start.sh)及私有配置一起加密备份。主站的备份脚本不覆盖下游。卷名通常带 Compose 项目前缀。
+
+- New API 备份 `gateway-new-data`，内含 SQLite、会话及加密密钥。
+- Sub2API 同时备份 `gateway-sub-data`、`gateway-sub-db-data`、`gateway-sub-redis-data`、`gateway-sub-db-auth`、`gateway-sub-redis-auth`。独立服务首次安装生成随机口令。启动脚本会检查 Sub2API 应用卷和数据库是否同时已初始化，无法识别所有混用备份的情况。勿单独替换某个卷，发现密钥缺失时先恢复匹配的备份。
+
+在 `.env` 中把 `NEW_API_IMAGE` 或 `SUB2API_IMAGE` 改为已核对的完整版本引用或摘要。参考 [New API 发布记录](https://github.com/QuantumNous/new-api/releases)和 [Sub2API 发布记录](https://github.com/Wei-Shaw/sub2api/releases)，确认启动命令、用户权限、迁移及挂载兼容。按需选择一组，未修改版本时只会重新拉取原引用。
+
+```sh
+docker compose --profile new-api pull gateway-new-api &&
+  docker compose --profile new-api up -d --wait gateway-new-api
+docker compose --profile sub2api pull gateway-sub2api &&
+  docker compose --profile sub2api up -d --wait gateway-sub2api
+```
+
+重查健康状态、管理员登录和渠道地址后再恢复路由。**回滚**时，数据仍兼容才可把 `.env` 改回记录的旧镜像并重复对应的 `pull && up` 命令。若已发生不兼容迁移，停止相关服务，先在隔离项目恢复升级前的成套卷和旧版编排并验证，再切换。独立 PostgreSQL 和 Redis 的跨版本升级须另做数据迁移与恢复演练。
+
+## 在 1Panel 中部署
+
+1. 通过 [1Panel 终端](https://1panel.cn/docs/v2/user_manual/terminal/)连接目标节点，进入完整仓库。用 `docker context show` 和 `docker compose ls` 确认目标与项目名。按[首次安装](#首次安装)准备权限为 `0600` 的 `.env` 并引导管理员，已有实例跳过初始化。
+2. 在原目录按需运行上面的 profile 命令。使用[容器 → 编排](https://1panel.cn/docs/v2/user_manual/containers/compose/)核查服务，不要为同一项目再导入一份。若使用面板创建项目，确认项目目录包含完整源码、Dockerfile、`deploy/init-roles.sh`、`deploy/gateway-start.sh` 和私有配置。仅粘贴 YAML 无法完成构建。面板不支持 profile 参数时，回到终端使用同一项目名执行命令。
+3. 网站反向代理只指向主站，按下节配置 HTTPS、SSE 和可信代理。面板不需要向应用提供 Docker 控制权。本仓库未提供 1Panel 商店安装包，面板实机仍须在目标环境验收。
+
+## 反向代理与健康检查
 
 在1Panel网站/OpenResty建立HTTPS反向代理，合并[nginx.conf](../../deploy/nginx.conf)。示例上游 `127.0.0.1:8080` 要求代理能够访问宿主机环回；若 OpenResty 使用独立容器网络，该地址指向代理容器自身。须先在目标环境确认代理到应用的可达路径，再配置上游和可信代理 CIDR，保持数据库与应用上游端口不向公网开放。SSE需`proxy_buffering off`，`proxy_next_upstream off`，超时覆盖300s总deadline并留排空余量。其他CDN/负载均衡也应关闭生成POST自动重试，避免网关之外重复生成。安全Cookie和Origin必须与最终访问域名一致。
 
@@ -62,6 +140,8 @@ docker compose up -d app worker
 `/health/live`只说明进程存活；`/health/ready`检查应用实例守卫和数据库连接，并返回 `recovery_mode`。Compose 的 app healthcheck 使用同一个 readiness 地址，因此容器显示 healthy 代表应用已完成监听前的初始化。`recovery_mode=true`仍可登录只读/核对，但收费关闭。worker 没有 HTTP 端口，验收时要同时检查其容器处于 running；它通过数据库任务租约工作。
 
 ## 非浏览器部署验收
+
+在仓库根目录先运行 `scripts/deployment-profiles.test.sh`。该脚本用合成配置校验默认、业务模拟、单网关和双网关的渲染结果，无需启动容器。
 
 在仓库根目录运行一次性验收。脚本会检查 Compose 渲染，构建镜像，启动 PostgreSQL，完成一次 `migrate`，再次运行当前迁移计划并确认其幂等成功，再以 `--no-deps` 重复执行幂等 `provision`，创建首个管理员并确认重复 bootstrap 被拒绝，然后启动 app/worker。它会检查 live/ready、容器状态，重启 app/worker，再重启 PostgreSQL 并等待应用恢复。
 

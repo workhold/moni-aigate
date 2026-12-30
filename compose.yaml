@@ -218,5 +218,113 @@ services:
       start_period: 2s
     restart: unless-stopped
 
+  # Optional gateways. No control socket, app secrets or supplier credentials.
+  gateway-new-api:
+    profiles: [new-api]
+    image: ${NEW_API_IMAGE:-calciumion/new-api:v1.0.0-rc.53}
+    entrypoint: [/bin/sh, /gateway-start.sh, new-api]
+    environment:
+      SQLITE_PATH: /data/one-api.db
+      TRUSTED_PROXIES: none
+    volumes:
+      - ./deploy/gateway-start.sh:/gateway-start.sh:ro
+      - gateway-new-data:/data
+    ports:
+      - target: 3000
+        published: "${NEW_API_PORT:-3000}"
+        host_ip: 127.0.0.1
+    healthcheck:
+      test: [CMD, wget, -q, -T, "5", -O, /dev/null, http://127.0.0.1:3000/api/status]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  gateway-sub-db:
+    profiles: [sub2api]
+    image: postgres:18.7-alpine
+    entrypoint: [/bin/sh, /gateway-start.sh, sub-db]
+    environment:
+      POSTGRES_USER: sub2api
+      POSTGRES_DB: sub2api
+      POSTGRES_PASSWORD_FILE: /run/auth/key
+    networks: [sub-backend]
+    volumes:
+      - ./deploy/gateway-start.sh:/gateway-start.sh:ro
+      - gateway-sub-db-data:/var/lib/postgresql
+      - gateway-sub-db-auth:/run/auth
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, sub2api, -d, sub2api]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  gateway-sub-redis:
+    profiles: [sub2api]
+    image: redis:8.6.10-alpine
+    entrypoint: [/bin/sh, /gateway-start.sh, sub-redis]
+    networks: [sub-backend]
+    volumes:
+      - ./deploy/gateway-start.sh:/gateway-start.sh:ro
+      - gateway-sub-redis-data:/data
+      - gateway-sub-redis-auth:/run/auth
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH=$$(cat /run/auth/key) redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  gateway-sub2api:
+    profiles: [sub2api]
+    image: ${SUB2API_IMAGE:-weishaw/sub2api:0.2.33}
+    command: [/bin/sh, /gateway-start.sh, sub2api]
+    environment:
+      AUTO_SETUP: "true"
+      DATA_DIR: /app/data
+      ADMIN_EMAIL: ${SUB2API_ADMIN_EMAIL:-admin@sub2api.local}
+      DATABASE_HOST: gateway-sub-db
+      DATABASE_USER: sub2api
+      DATABASE_DBNAME: sub2api
+      DATABASE_SSLMODE: disable
+      REDIS_HOST: gateway-sub-redis
+      SECURITY_URL_ALLOWLIST_ENABLED: "true"
+      SECURITY_URL_ALLOWLIST_ALLOW_INSECURE_HTTP: "false"
+      SECURITY_URL_ALLOWLIST_ALLOW_PRIVATE_HOSTS: "false"
+    networks: [default, sub-backend]
+    volumes:
+      - ./deploy/gateway-start.sh:/gateway-start.sh:ro
+      - gateway-sub-data:/app/data
+      - gateway-sub-db-auth:/run/db-auth:ro
+      - gateway-sub-redis-auth:/run/redis-auth:ro
+    ports:
+      - target: 8080
+        published: "${SUB2API_PORT:-8081}"
+        host_ip: 127.0.0.1
+    depends_on:
+      gateway-sub-db:
+        condition: service_healthy
+      gateway-sub-redis:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -T, "5", -O, /dev/null, http://127.0.0.1:8080/health]
+      interval: 10s
+      timeout: 6s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+networks:
+  sub-backend:
+    internal: true
+
 volumes:
   postgres-data:
+  gateway-new-data:
+  gateway-sub-data:
+  gateway-sub-db-data:
+  gateway-sub-db-auth:
+  gateway-sub-redis-data:
+  gateway-sub-redis-auth:
