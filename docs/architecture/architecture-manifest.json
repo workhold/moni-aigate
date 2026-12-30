@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-30T04:13:26Z",
-  "review_reason": "重写首次使用与运维首页，保留研究链接并校正架构入口。已逐项核查 Compose 和源码启动、三个工作台及真实与模拟验收边界，运行路径、数据合同、权限和迁移均无变化。",
-  "snapshot_sha256": "fd6e7d7e705b862cec1b35f01b715a96421425266308f25b52ee8396dbcfd3db",
-  "architecture_sha256": "409853bbbdd3a539369b33cde8132f2b75b5f95eefa6559e027aaf30efdc2fae",
-  "history_sha256": "491db1127b7e6f963d3879f8c383aafacf19c08eaa08d40236ea1bd0bd2647e1",
+  "reviewed_at": "2026-12-30T05:57:15Z",
+  "review_reason": "按首次自部署、日常启停和首次调用重写项目首页，集中索引现行设计、部署与验证记录。已核对角色分离、网关只读边界、账单与商业资格，未改动业务、部署、数据库或接口。",
+  "snapshot_sha256": "1fde2af5ae1a5a5de36388e391ccd5d4eafde0414c6b54510129dd48fd47bfa0",
+  "architecture_sha256": "8e9c1178b65f257b02e9298d3eeef46d068d0b2a7a33201794b59a3b2194026d",
+  "history_sha256": "b48b192269a902288dca2073220609c66e3ed7b2eb527517bdd5872d2ceada27",
   "files": [
     {
       "path": ".dockerignore",
@@ -53,7 +53,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "63e756c8758de3600f93dce6b03863fd26ffbff9de22de71d629da113d8612e0"
+      "sha256": "21b42968b2736ff2f3f227db85eb4b7a3eb2afdc6dab3359d73f8c09f500b00d"
     },
     {
       "path": "cmd/moni-aigate/main.go",
@@ -121,7 +121,7 @@
     },
     {
       "path": "docs/README.md",
-      "sha256": "59753a1bf62a4bfb9fd8af2c38bfea1c793b7d836d8d9b1cc7ab12946845ab48"
+      "sha256": "79621bc3451b893bc301c1bcf968af8f64b83ef593f5cb6f3cd67644dbafae9c"
     },
     {
       "path": "docs/architecture/coin-display.md",
