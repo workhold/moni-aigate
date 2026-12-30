@@ -28,6 +28,8 @@ scripts/ deploy/     备份恢复、Compose、反向代理示例
 
 Gateway 编排依赖各领域接口，Provider 不依赖 Billing、数据库或 HTTP handler。跨领域写操作由明确的应用服务事务协调。
 
+[单机可选网关](../../specs/035-external-upstream-integration/spec.md#单机可选网关部署合同)使用项目默认网络。`gateway-new-api` 使用独立 SQLite，`gateway-sub2api` 另接内部网络 `sub-backend`，等待专属 PostgreSQL 和 Redis 健康。两个依赖只接内部网络，分别生成本服务口令，Sub2API 只读挂载两份口令。密钥不经 Compose 插值，主服务不挂任何下游卷。不新增运行时 API 或主库迁移。
+
 ## 2. 公共接口与认证
 
 | 接口 | 身份 | 语义 |

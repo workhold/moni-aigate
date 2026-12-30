@@ -19,7 +19,7 @@ moni-aigate 是一款可自部署的商业化 AI 网关，将 Vue 3 控制台嵌
 | 本地模拟上游 | Chat、Responses、Messages、Embeddings、Rerank、Gemini 文本，以及授权、预占、结算和退款 | 真实模型须逐项确认协议和用量 |
 | 本地媒体与支付沙箱 | 图片、TTS、视频任务、单轮 Realtime 和模拟支付 | 真实媒体供应商和正式支付商尚未认证 |
 | ZQ 直连 DeepSeek | JSON、SSE、函数调用、首段后取消四笔真实请求均匹配供应商账单，两个工作台可回查 | 仅覆盖指定 ZQ 渠道与测试钱包，尚未验证 DeepSeek 官方直连的法币毛利 |
-| 外部网关只读管理 | New API 内部渠道、LiteLLM 部署及来源已用本地真实进程验证。Sub2API 账号、分组和代理已通过隔离测试 | Sub2API 尚未实连，OAuth/session 凭证不可读。三种连接器均未开放下游配置写入 |
+| 外部网关只读管理 | New API 内部渠道、LiteLLM 部署及来源已用本地真实进程验证。Sub2API 账号、分组和代理已通过隔离测试 | Sub2API 只读管理尚未用专用账号实连，OAuth/session 凭证不可读。三种连接器均未开放下游配置写入 |
 | 自部署 | 本地 Compose 初始化、重启及独立数据库备份恢复演练 | 固定资源性能、生产部署和高可用（HA）尚未验收 |
 
 ZQ 测试中，前三笔各结算一次。取消的那笔仍被上游收取 1 credit，平台保留预占，未扣客户款。
@@ -69,16 +69,23 @@ Go 用于生成私有配置。镜像构建会编译前端，Compose 会创建 Po
 
 #### 日常启停
 
-在原目录用 `docker compose stop` 停止服务并保留数据。再次启动执行以下命令。
-
-```sh
-docker compose up -d --wait app worker
-docker compose ps
-```
+在原目录用 `docker compose stop` 停止主站并保留数据。再次启动用 `docker compose up -d --wait app worker`，通过 `docker compose ps` 查看状态。
 
 `init-env` 不覆盖已有 `.env`，`bootstrap` 仅限空用户库。
 若安装中断，用 `docker compose ps -a` 检查 `migrate` 和 `provision` 的退出状态。请保留原配置和密钥。
 **`docker compose down -v` 会删除数据库卷。** 升级或恢复前请先阅读[部署与恢复手册](docs/README.md#部署与恢复)。
+
+#### 可选网关
+
+默认不启动下游。首次安装后按需启用，管理端口仅绑定 `127.0.0.1`。1Panel 用户在目标机终端进入原项目目录执行同一套命令。
+
+| 网关 | 启用 | 停用并保留卷 |
+| --- | --- | --- |
+| New API · 3000 | `docker compose --profile new-api up -d gateway-new-api` | `docker compose --profile new-api stop gateway-new-api` |
+| Sub2API · 8081 | `docker compose --profile sub2api up -d gateway-sub2api` | `docker compose --profile sub2api stop gateway-sub2api gateway-sub-db gateway-sub-redis` |
+
+升级前备份下游卷，在 `.env` 固定 `NEW_API_IMAGE` 或 `SUB2API_IMAGE`。例如 `docker compose pull gateway-new-api && docker compose up -d gateway-new-api`，Sub2API 则将服务名换为 `gateway-sub2api`。数据兼容时改回旧版并重跑即可回滚。
+部署不附带供应商凭据、OAuth/session 或商业资格。管理员初始化、双开、升级及 1Panel 操作见[部署手册](docs/runbooks/deployment.md#可选网关)。
 
 ### 源码本地启动
 

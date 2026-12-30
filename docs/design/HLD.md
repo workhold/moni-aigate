@@ -35,7 +35,9 @@ flowchart TB
     App -->|受控出口| Direct[直接模型供应商]
     App -->|内部 OpenAI-compatible channel| NewAPI[New API]
     App -->|内部 OpenAI-compatible channel| Sub2API[Sub2API]
-    App --> PG[(PostgreSQL)]
+    NewAPI --> LocalDB[(独立 SQLite 卷)]
+    Sub2API --> SubDB[(独立 PostgreSQL 与 Redis)]
+    App --> PG[(PostgreSQL 16)]
     App --> Secret[外部挂载的主密钥]
     Panel[1Panel 等面板（可选）] -.->|可选编排 / TLS / 备份| Edge
     Panel -.-> App
@@ -46,6 +48,8 @@ flowchart TB
 ```
 
 部署和运维入口是仓库自带的 Compose/部署脚本，moni-aigate 独立运行。1Panel 等面板只是可选的部署环境：不依赖其插件源码、SSO 或席位系统，也不把 Compose 兼容等同于已经进入任何官方应用商店。
+
+根 Compose 默认只运行核心服务。可独立启用 [New API 和 Sub2API](../../specs/035-external-upstream-integration/spec.md#单机可选网关部署合同)，只在宿主机回环开放管理入口。生命周期和卷由部署者管理，应用不访问 Docker 控制接口。启用 profile 不登记渠道，也不改变结算或发布资格。
 
 ## 4. 应用结构与职责
 

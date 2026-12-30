@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-30T05:57:15Z",
-  "review_reason": "按首次自部署、日常启停和首次调用重写项目首页，集中索引现行设计、部署与验证记录。已核对角色分离、网关只读边界、账单与商业资格，未改动业务、部署、数据库或接口。",
-  "snapshot_sha256": "1fde2af5ae1a5a5de36388e391ccd5d4eafde0414c6b54510129dd48fd47bfa0",
-  "architecture_sha256": "8e9c1178b65f257b02e9298d3eeef46d068d0b2a7a33201794b59a3b2194026d",
-  "history_sha256": "b48b192269a902288dca2073220609c66e3ed7b2eb527517bdd5872d2ceada27",
+  "reviewed_at": "2026-12-30T07:19:21Z",
+  "review_reason": "可选网关仅由根 Compose profiles 启停，独立下游数据和密钥，管理端口仅映射回环。复核默认与业务模拟服务集、备份恢复及权限边界，主程序、资金链路和迁移无变化。",
+  "snapshot_sha256": "8b89744bf809b118edc8a9eb23a582e55c2687e9b0bcddc2774b3706cac7d9cb",
+  "architecture_sha256": "2bc736dcae1554bfad47ed234304b5ec272a3707664ddd948d4809a2f29d3b9f",
+  "history_sha256": "6e22e46f3ed7d76c3c0f69011ca5b07b95b0c2146c598ad9434e70973c4e397b",
   "files": [
     {
       "path": ".dockerignore",
@@ -13,7 +13,7 @@
     },
     {
       "path": ".env.example",
-      "sha256": "c99cf9d559d0de1c38ff01a79e4fbf8c2f7004ecfb6b329118d41753c3dcc033"
+      "sha256": "8c84b45b92a4995961a86c0f0aaaed193c9951125c5c71c8bf7339da99a35e76"
     },
     {
       "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
@@ -29,7 +29,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "989af72f4f49fb8678ad94e81a5986398bfacdb421fbcba6d31847412f9f9eb1"
+      "sha256": "31ddc99dc17e07fffeead7d3f399f8c994d171739eac4a57d5ede520760fe5be"
     },
     {
       "path": ".gitignore",
@@ -53,7 +53,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "21b42968b2736ff2f3f227db85eb4b7a3eb2afdc6dab3359d73f8c09f500b00d"
+      "sha256": "42b2812a9c8d2e8eb7ed9c202881bfaa0d53b11bcf58d7fe8bc2ae623ba4e530"
     },
     {
       "path": "cmd/moni-aigate/main.go",
@@ -105,11 +105,15 @@
     },
     {
       "path": "compose.yaml",
-      "sha256": "b8fe77593e4e4749353779a8ed14171d5a8d14b3b705354d3365cc0d2494a8a8"
+      "sha256": "f866df2ce9b8494c56570b3fe079c462ff8a290088cc95ca49d46fb659f5a7ab"
     },
     {
       "path": "deploy/external-upstreams.compose.yaml",
       "sha256": "90d514232b74b0f801f1eed69eee3c22626bf232f5db92e731d7b81d81330f52"
+    },
+    {
+      "path": "deploy/gateway-start.sh",
+      "sha256": "3127928ea2efb2af5be85345c6abce34373f266f5a10e34d3af29e4b9014c5a1"
     },
     {
       "path": "deploy/init-roles.sh",
@@ -121,7 +125,7 @@
     },
     {
       "path": "docs/README.md",
-      "sha256": "79621bc3451b893bc301c1bcf968af8f64b83ef593f5cb6f3cd67644dbafae9c"
+      "sha256": "2456126d51f380150c189c046bffe17c363e7fe1374ba41272a028da196cce0d"
     },
     {
       "path": "docs/architecture/coin-display.md",
@@ -165,11 +169,11 @@
     },
     {
       "path": "docs/design/HLD.md",
-      "sha256": "5bb66171deeba1acfce6f57138f6129d2c0cbe3c03b9399d338cde653d70e306"
+      "sha256": "862c609525f0006950261ade039eb7a33ad697099fa3b2fb4952fc41a93f8528"
     },
     {
       "path": "docs/design/LLD.md",
-      "sha256": "29342b3e61ab4166169425fe03ff91a292818cded05d8ea32ecd6866252befd9"
+      "sha256": "114fc2a6a028db7cab1d3095edeed2f7e0108e26922ba7ece9f37042107866ba"
     },
     {
       "path": "docs/design/delivery-plan.md",
@@ -253,7 +257,7 @@
     },
     {
       "path": "docs/runbooks/deployment.md",
-      "sha256": "c5b0a56245f9c8a1010bd05bbedca5741ab5537749d3b352ae96fc3a42a9f198"
+      "sha256": "ff58a639efd60624ce0228be10478004235d9ea3d926404eedc1e22cae85a0ee"
     },
     {
       "path": "docs/runbooks/development.md",
@@ -6160,8 +6164,12 @@
       "sha256": "c26cab34e0371d610ecfc196054233e04ed3aa02d8d876e24e18177f7a75f32c"
     },
     {
+      "path": "scripts/deployment-profiles.test.sh",
+      "sha256": "ddc6deab9c377a9c7bea01ab630ada303865a432e274ef8c7c61a9d424872434"
+    },
+    {
       "path": "scripts/deployment-qa.sh",
-      "sha256": "e77405f2a80f8128a055e8f16aa64b4b3a5dffca7d5fac60a43f2156606a5f52"
+      "sha256": "dc4a293d5ba21b6b3bb72f348f772e213cf94cc199fae2de860f7b7080d5ff5c"
     },
     {
       "path": "scripts/export-native-sdk-fixtures/main.go",
@@ -7125,7 +7133,7 @@
     },
     {
       "path": "specs/035-external-upstream-integration/spec.md",
-      "sha256": "0e7708c26e90dc7997c3dc1adcdf0fdddddd81c30eec631502cef30199a517dd"
+      "sha256": "37452e7f129ae1daaec277fa638d5a90ba5c217f993121b33d35676d6c7fe3f4"
     },
     {
       "path": "specs/038-new-api-capability-migration/capability-matrix.md",

@@ -43,15 +43,16 @@ rand_b64() {
 }
 
 run_compose() {
-  local -a profile_args=()
+  # Keep the disposable project independent of operator profiles and Bash 3 empty arrays.
+  local COMPOSE_PROFILES=
+  export COMPOSE_PROFILES
   if [ "$business" = true ]; then
-    profile_args+=(--profile business-qa)
+    set -- --profile business-qa "$@"
   fi
   "${compose[@]}" \
     --project-directory "$repo_dir" \
     --project-name "$project_name" \
     --env-file "$env_file" \
-    "${profile_args[@]}" \
     "$@"
 }
 

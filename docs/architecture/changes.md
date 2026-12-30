@@ -12121,3 +12121,26 @@ Harden fixed-pool evidence validation for reserved aliases and exact member mapp
 - modified `docs/README.md`
 
 </details>
+
+## 2026-12-30T07:19:21Z · 8b89744bf809
+
+可选网关仅由根 Compose profiles 启停，独立下游数据和密钥，管理端口仅映射回环。复核默认与业务模拟服务集、备份恢复及权限边界，主程序、资金链路和迁移无变化。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2078 个源文件；本次 12 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `.env.example`
+- modified `.github/workflows/ci.yml`
+- modified `README.md`
+- modified `compose.yaml`
+- added `deploy/gateway-start.sh`
+- modified `docs/README.md`
+- modified `docs/design/HLD.md`
+- modified `docs/design/LLD.md`
+- modified `docs/runbooks/deployment.md`
+- added `scripts/deployment-profiles.test.sh`
+- modified `scripts/deployment-qa.sh`
+- modified `specs/035-external-upstream-integration/spec.md`
+
+</details>

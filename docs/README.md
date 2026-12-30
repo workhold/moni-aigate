@@ -5,7 +5,7 @@
 ## 部署与恢复
 
 - [本地开发](runbooks/development.md)涵盖工具版本、独立数据库、登录角色和源码启动。
-- [Compose 部署手册](runbooks/deployment.md)涵盖首次安装、反向代理、升级和回滚。
+- [Compose 部署手册](runbooks/deployment.md)涵盖首次安装、[可选网关](runbooks/deployment.md#可选网关)、[1Panel 部署](runbooks/deployment.md#在-1panel-中部署)、反向代理、升级和回滚。
 - [备份与恢复](runbooks/backup-restore.md) · [平台账号恢复](runbooks/operator-account-recovery.md)
 
 ## 外部网关

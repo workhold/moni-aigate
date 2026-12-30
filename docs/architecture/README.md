@@ -14,6 +14,8 @@ moni-aigate 是对外提供 API 的商业运营平台。它借鉴 New API/One AP
 
 构建入口为 `./cmd/moni-aigate`，Compose 按 `migrate → provision → app/worker` 启动，默认应用命令为 `serve`。详见[当前 MVP 验收与路径审计](../verification/current-mvp.md)。
 
+[根编排](../../compose.yaml)的 `new-api` 和 `sub2api` 是两个独立可选 profile，不改变默认服务或业务模拟拓扑。两个网关加入项目网络，管理端口仅映射宿主机回环。New API 使用独立 SQLite 卷，Sub2API 另接专属内部网络的 PostgreSQL 与 Redis。[容器启动脚本](../../deploy/gateway-start.sh)仅处理下游首次启动和密钥复用，主应用与 worker 不管理容器、不挂载下游卷或 Docker socket。启停、升级和 1Panel 操作见[部署手册](../runbooks/deployment.md#可选网关)，[渲染测试](../../scripts/deployment-profiles.test.sh)检查服务集与隔离。渠道准入、商业资格和账务链路不变。
+
 当前 HTTP/WS 等价内测还提供只读 sidecar [`scripts/browser-qa/current-mvp-smoke.sh`](../../scripts/browser-qa/current-mvp-smoke.sh)，只消费已有部署的 API Key、模型和 Realtime URL，不调用 provisioning、不连接数据库；它与 55439 专库的 HTTP/WS smoke 一起证明 disposable/mock 内测边界，仍不等同真实浏览器或供应商验收。
 
 当前服务迁移和启动入口使用 `migrations.ApplyCurrent`/`VerifyCurrent`。安装器在空库执行 `migrations/current_mvp.sql` 和 `migrations/current_*.sql` 当前追加迁移，在已有合法当前 baseline 上只追加缺失的 current-only 文件，并在业务 DDL 前拒绝历史 `schema_migrations`、未知记录、错误 checksum 或其他用户关系。旧库不升级、不转换，`ApplyThrough` 只供隔离历史 fixture 使用。`serve`/`worker` 的只读 `VerifyCurrent` 接受完整当前计划，不把首次 baseline 当作永久版本上限。
