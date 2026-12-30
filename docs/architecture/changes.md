@@ -12108,3 +12108,16 @@ Harden fixed-pool evidence validation for reserved aliases and exact member mapp
 - modified `README.md`
 
 </details>
+
+## 2026-12-30T05:57:15Z · 1fde2af5ae1a
+
+按首次自部署、日常启停和首次调用重写项目首页，集中索引现行设计、部署与验证记录。已核对角色分离、网关只读边界、账单与商业资格，未改动业务、部署、数据库或接口。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2076 个源文件；本次 2 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `README.md`
+- modified `docs/README.md`
+
+</details>
