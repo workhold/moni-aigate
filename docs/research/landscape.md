@@ -1,6 +1,6 @@
 # 竞品研究汇总与 moni-aigate 的融合取舍
 
-状态：DRAFT / 设计输入；2026-10-30（Asia/Shanghai）。原始清单已放入 [README](../../README.md#竞品与相关项目)。
+状态：DRAFT / 设计输入；2026-10-30（Asia/Shanghai）。原始清单见[项目与资料链接](#项目与资料链接)。
 
 ## 1. 研究方式与深度
 
@@ -82,3 +82,24 @@
 - [深链路：资金与业务事件](calibration-billing.md)、[路由/重试/取消](calibration-routing.md)、[安全/观测](calibration-security-operations.md)、[Chat/SSE/usage/工具](calibration-protocol.md)
 
 各文档列出固定SHA、读取范围、许可和局限。各项目抓取时点不同，不能把不同提交的行为混写为一个“当前版本”；尤其新增清单的New API地址核查不改变首轮`e449cc7`代码分析的证据基线。
+
+## 项目与资料链接
+
+以下为研究时记录的项目地址和参考方向。当前功能与验收范围见[项目首页](../../README.md)。
+
+| 项目 | 主要参考方向 |
+| --- | --- |
+| [One API](https://github.com/songquanpeng/one-api) / [New API](https://github.com/QuantumNous/new-api) | 统一接口、渠道、客户/令牌、计价与预扣流程；可作为外部 channel 或按许可证逐项内收 |
+| [Sub2API](https://github.com/Wei-Shaw/sub2api) | 聚合上游账号池、模型映射、OpenAI-compatible relay；外部渠道接入与能力评估 |
+| [ChatAPI](https://github.com/ai365vip/chat-api) | 自托管令牌、渠道治理与简化运营流程 |
+| [Moni-AI（Gitee）](https://gitee.com/moni-ai/moni-ai) | 动态调度研究候选；给定地址未取得可核查源码，能力与许可待验证 |
+| [1Panel-Gateway](https://github.com/1Panel-dev/1Panel-Gateway) | 公开产品治理与自托管部署；给定固定公开树没有网关业务实现 |
+| [LiteLLM](https://github.com/BerriAI/litellm) / [Bifrost](https://github.com/maximhq/bifrost) / [Portkey](https://github.com/Portkey-AI/gateway) | 路由、预算、回退、成本与观测边界 |
+| [Higress](https://github.com/alibaba/higress) / [Apache APISIX](https://github.com/apache/apisix) | 网关策略阶段、流式处理与插件边界 |
+| [Lago](https://github.com/getlago/lago) / [OpenMeter](https://github.com/openmeterio/openmeter) | 计量事件身份、交易来源、更正与投影 |
+| [TensorZero](https://github.com/tensorzero/tensorzero) / [Plano](https://github.com/katanemo/plano) / [RouteLLM](https://github.com/lm-sys/RouteLLM) | 配置快照、候选评估与语义路由的后续边界 |
+| [Open WebUI](https://github.com/open-webui/open-webui) | 外部客户端的前端接入体验 |
+
+进一步阅读：[New API 源码分析](new-api-analysis.md)、[身份/商业源码笔记](implementation-auth-commerce-notes.md)、[协议源码笔记](implementation-protocol-notes.md)、[依赖来源](dependency-provenance.md)。
+
+[Calcium-Ion/new-api](https://github.com/Calcium-Ion/new-api) 是 New API 的旧地址，研究记录已归一到 QuantumNous/new-api；Moni-AI 的来源访问与未验证范围见[国内项目研究](ecosystem-domestic.md)。

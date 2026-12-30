@@ -4,7 +4,7 @@
 
 moni-aigate 是对外提供 API 的商业运营平台。它借鉴 New API/One API 的模型接入、渠道经营和客户控制台；核心账务和客户边界由 aigate 统一定义，同时允许在许可证和来源记录完整的前提下纳入上游组件。部署由仓库自带的 Compose/脚本完成，1Panel 等面板只是可选的运行环境，不构成产品定位或验收前提。当前以业务与资金正确性优先，先完善能力，再推进性能专项；竞品全功能、生产发布或性能对标均需独立验收。
 
-开发、部署与验收手册见[文档索引](../README.md)。建议先看系统上下文、请求时序和部署图，再按模块表进入源码。设计入口：[HLD](../design/HLD.md)、[LLD](../design/LLD.md)、[四阶段路线](../design/phase-roadmap.md)、[上游接入路线](../design/upstream-integration-plan.md)、[能力路线图](../design/new-api-roadmap.md)、[038 能力内收总合同与台账](../../specs/038-new-api-capability-migration/spec.md)、[PR-3 Chat profile](../../specs/038-new-api-capability-migration/openai-chat-profile.md)、[商业 MVP 合同](../../specs/001-commercial-mvp/spec.md)、[035 接入合同](../../specs/035-external-upstream-integration/spec.md)。当前验收入口：[MVP 状态](../verification/mvp-status.md)、[逐项验收边界](../verification/acceptance-execution.md)与[001–028整体盘点](../verification/overall-delivery-inventory.md)。
+首次安装和登录请从[项目首页](../../README.md#快速启动)开始。开发、部署与验收手册见[文档索引](../README.md)。建议先看系统上下文、请求时序和部署图，再按模块表进入源码。设计入口：[HLD](../design/HLD.md)、[LLD](../design/LLD.md)、[四阶段路线](../design/phase-roadmap.md)、[上游接入路线](../design/upstream-integration-plan.md)、[能力路线图](../design/new-api-roadmap.md)、[038 能力内收总合同与台账](../../specs/038-new-api-capability-migration/spec.md)、[PR-3 Chat profile](../../specs/038-new-api-capability-migration/openai-chat-profile.md)、[商业 MVP 合同](../../specs/001-commercial-mvp/spec.md)、[035 接入合同](../../specs/035-external-upstream-integration/spec.md)。当前验收入口：[MVP 状态](../verification/mvp-status.md)、[逐项验收边界](../verification/acceptance-execution.md)与[001–028整体盘点](../verification/overall-delivery-inventory.md)。
 
 [ADR-005](../decisions/ADR-005-pre-mvp-single-path.md) 规定现行模型、正式迁移和业务入口是开发基线。租户隔离、硬预占、唯一结算与未知消费不重放保持不变。
 

@@ -12096,3 +12096,15 @@ Harden fixed-pool evidence validation for reserved aliases and exact member mapp
 - modified `web/src/components/GatewayConfig.vue`
 
 </details>
+
+## 2026-12-30T04:13:26Z · fd6e7d7e705b
+
+重写首次使用与运维首页，保留研究链接并校正架构入口。已逐项核查 Compose 和源码启动、三个工作台及真实与模拟验收边界，运行路径、数据合同、权限和迁移均无变化。
+
+已显式复核统一架构正文、能力状态和源码链接。快照覆盖 2076 个源文件；本次 1 个源文件变化，架构正文变化：true。
+
+<details><summary>源文件变化</summary>
+
+- modified `README.md`
+
+</details>

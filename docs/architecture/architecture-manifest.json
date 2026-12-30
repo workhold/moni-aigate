@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "coverage": "source-and-design-v1",
-  "reviewed_at": "2026-12-29T19:02:22Z",
-  "review_reason": "补齐 Sub2API 管理连接环境变量与只读验收记录",
-  "snapshot_sha256": "61b21139d98c4e5255511bbaa3a61816725a76e389440acbb972f9ac80313d66",
-  "architecture_sha256": "2e82be0a3ec7747280ad47aa73cc10bd995fe86614f8df295c8195b8e4267efa",
-  "history_sha256": "0f49f9d0df35c50409d4288f59d0fe64dba9a0faf2b653086231c70d3559a805",
+  "reviewed_at": "2026-12-30T04:13:26Z",
+  "review_reason": "重写首次使用与运维首页，保留研究链接并校正架构入口。已逐项核查 Compose 和源码启动、三个工作台及真实与模拟验收边界，运行路径、数据合同、权限和迁移均无变化。",
+  "snapshot_sha256": "fd6e7d7e705b862cec1b35f01b715a96421425266308f25b52ee8396dbcfd3db",
+  "architecture_sha256": "409853bbbdd3a539369b33cde8132f2b75b5f95eefa6559e027aaf30efdc2fae",
+  "history_sha256": "491db1127b7e6f963d3879f8c383aafacf19c08eaa08d40236ea1bd0bd2647e1",
   "files": [
     {
       "path": ".dockerignore",
@@ -53,7 +53,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "6747cc95494be1620b3587ac8f43d4142ba4d6667b53a6d4e76e3f482f75d3c3"
+      "sha256": "63e756c8758de3600f93dce6b03863fd26ffbff9de22de71d629da113d8612e0"
     },
     {
       "path": "cmd/moni-aigate/main.go",
